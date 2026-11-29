@@ -1981,14 +1981,17 @@ export function installGlobalMockFetch() {
   if (typeof window === 'undefined') return;
 
   const originalFetch = window.fetch.bind(window);
-  const configuredApiBase =
+  const envApiUrl =
     import.meta.env && import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace(/\/+$/, '') : '';
+  const isLocalHost =
+    window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  const configuredApiBase = envApiUrl || (!isLocalHost ? 'https://goodbee-api.onrender.com' : '');
   const allowOfflineDemo = import.meta.env && import.meta.env.VITE_OFFLINE_DEMO === 'true';
 
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
   async function fetchWithColdStartRetry(targetUrl, init) {
-    const retryDelays = [1500, 3000, 5000];
+    const retryDelays = [2000, 4000, 6000, 8000];
     let lastError = null;
 
     for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
