@@ -1995,14 +1995,23 @@ export function installGlobalMockFetch() {
     let lastError = null;
 
     for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
+      let timeoutId = null;
       try {
-        const response = await originalFetch(targetUrl, init);
+        let fetchInit = init;
+        if (!init?.signal && typeof AbortController !== 'undefined') {
+          const controller = new AbortController();
+          timeoutId = setTimeout(() => controller.abort(), 15000);
+          fetchInit = { ...init, signal: controller.signal };
+        }
+        const response = await originalFetch(targetUrl, fetchInit);
         if (![502, 503, 504].includes(response.status) || attempt === retryDelays.length) {
           return response;
         }
       } catch (err) {
         lastError = err;
         if (attempt === retryDelays.length) break;
+      } finally {
+        if (timeoutId) clearTimeout(timeoutId);
       }
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('goodbee_server_waking', { detail: { attempt: attempt + 1 } }));

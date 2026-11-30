@@ -4,41 +4,91 @@ import QRCode from 'qrcode';
 import { INITIAL_PRODUCTS } from '../data/productsData.js';
 export { INITIAL_PRODUCTS };
 
+let liveProductsCache = null;
+let liveCatalogPromise = null;
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('goodbee_catalog_updated', (e) => {
+    if (e?.detail?.source !== 'live-sync') {
+      liveProductsCache = null;
+    }
+  });
+}
+
+function filterCatalogList(sourceList, params = {}) {
+  let list = [...(sourceList || [])];
+  if (params.category && params.category !== 'All') {
+    list = list.filter((p) => p.category?.toLowerCase() === params.category.toLowerCase());
+  }
+  if (params.concern && params.concern !== 'All') {
+    const q = params.concern.toLowerCase();
+    list = list.filter(
+      (p) =>
+        p.concerns?.some((c) => c.toLowerCase() === q || c.toLowerCase().includes(q) || q.includes(c.toLowerCase())) ||
+        p.category?.toLowerCase() === q
+    );
+  }
+  if (params.search) {
+    const q = params.search.toLowerCase();
+    list = list.filter(
+      (p) =>
+        p.title?.toLowerCase().includes(q) ||
+        p.subtitle?.toLowerCase().includes(q) ||
+        p.ingredients?.some((ing) => ing.toLowerCase().includes(q))
+    );
+  }
+  return list;
+}
+
+function loadLiveCatalogInBackground() {
+  if (liveCatalogPromise) return liveCatalogPromise;
+
+  liveCatalogPromise = fetch('/api/v1/products')
+    .then(async (res) => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const fetched = Array.isArray(data.products) ? data.products : [];
+      if (fetched.length > 0) {
+        liveProductsCache = fetched;
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('goodbee_catalog_updated', { detail: { source: 'live-sync' } }));
+        }
+      }
+      return fetched;
+    })
+    .finally(() => {
+      liveCatalogPromise = null;
+    });
+
+  return liveCatalogPromise;
+}
+
 export class GoodBeeApi {
   static async fetchProducts(params = {}) {
-    const query = new URLSearchParams(params).toString();
-    const res = await fetch(`/api/v1/products${query ? '?' + query : ''}`);
-    if (res.ok) {
-      const data = await res.json();
-      return data.products || [];
-    }
-
     if (import.meta.env && import.meta.env.VITE_OFFLINE_DEMO === 'true') {
-      let list = [...INITIAL_PRODUCTS];
-      if (params.category && params.category !== 'All') {
-        list = list.filter((p) => p.category.toLowerCase() === params.category.toLowerCase());
-      }
-      if (params.concern && params.concern !== 'All') {
-        const q = params.concern.toLowerCase();
-        list = list.filter(
-          (p) =>
-            p.concerns?.some((c) => c.toLowerCase() === q || c.toLowerCase().includes(q) || q.includes(c.toLowerCase())) ||
-            p.category?.toLowerCase() === q
-        );
-      }
-      if (params.search) {
-        const q = params.search.toLowerCase();
-        list = list.filter(
-          (p) =>
-            p.title.toLowerCase().includes(q) ||
-            p.subtitle.toLowerCase().includes(q) ||
-            p.ingredients.some((ing) => ing.toLowerCase().includes(q))
-        );
-      }
-      return list;
+      return filterCatalogList(INITIAL_PRODUCTS, params);
     }
 
-    throw new Error('Failed to load products from Good Bee API');
+    if (liveProductsCache && !params.forceRefresh) {
+      return filterCatalogList(liveProductsCache, params);
+    }
+
+    const liveFetch = loadLiveCatalogInBackground();
+
+    try {
+      // Fall back quickly to the bundled canonical catalog if the backend is cold-starting
+      const liveList = await Promise.race([
+        liveFetch,
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Catalog cold-start timeout')), 2500))
+      ]);
+      if (liveList && liveList.length > 0) {
+        return filterCatalogList(liveList, params);
+      }
+    } catch {
+      liveFetch.catch(() => {});
+    }
+
+    return filterCatalogList(INITIAL_PRODUCTS, params);
   }
 
   static async generateClientDynamicQr(orderId, amount) {

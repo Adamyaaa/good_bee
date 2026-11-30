@@ -81,6 +81,7 @@ CREATE TABLE IF NOT EXISTS products (
     accreditations JSONB DEFAULT '[]'::jsonb,
     farmer_story JSONB,
     manufacturing_process TEXT,
+    product_details JSONB DEFAULT '{}'::jsonb,
     producer_id VARCHAR(64),
     producer_name VARCHAR(255),
     status VARCHAR(32) DEFAULT 'PUBLISHED',
@@ -94,6 +95,7 @@ ALTER TABLE products ADD COLUMN IF NOT EXISTS processing_unit_photos JSONB DEFAU
 ALTER TABLE products ADD COLUMN IF NOT EXISTS accreditations JSONB DEFAULT '[]'::jsonb;
 ALTER TABLE products ADD COLUMN IF NOT EXISTS farmer_story JSONB;
 ALTER TABLE products ADD COLUMN IF NOT EXISTS manufacturing_process TEXT;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS product_details JSONB DEFAULT '{}'::jsonb;
 ALTER TABLE products ADD COLUMN IF NOT EXISTS producer_id VARCHAR(64);
 ALTER TABLE products ADD COLUMN IF NOT EXISTS producer_name VARCHAR(255);
 

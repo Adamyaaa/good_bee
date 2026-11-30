@@ -76,21 +76,34 @@ export async function seedNeonDatabase() {
           rating, reviews_count, stock, low_stock_threshold, badge, short_description,
           description, ingredients, ritual, research_notes, image, gallery,
           field_photos, field_videos, processing_unit_photos, accreditations,
-          farmer_story, manufacturing_process, producer_id, producer_name, status
+          farmer_story, manufacturing_process, product_details, producer_id, producer_name, status
         )
         VALUES (
           $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
           $11, $12, $13, $14, $15, $16,
           $17, $18, $19, $20, $21, $22,
           $23, $24, $25, $26,
-          $27, $28, $29, $30, $31
+          $27, $28, $29, $30, $31, $32
         )
         ON CONFLICT (id) DO UPDATE SET
+          title = EXCLUDED.title,
+          subtitle = EXCLUDED.subtitle,
           volume = EXCLUDED.volume,
+          short_description = EXCLUDED.short_description,
+          description = EXCLUDED.description,
+          ingredients = EXCLUDED.ingredients,
+          ritual = EXCLUDED.ritual,
+          research_notes = EXCLUDED.research_notes,
           image = EXCLUDED.image,
           gallery = EXCLUDED.gallery,
-          updated_at = CURRENT_TIMESTAMP
-        WHERE products.image LIKE '/images_ref/%';`,
+          field_photos = EXCLUDED.field_photos,
+          field_videos = EXCLUDED.field_videos,
+          processing_unit_photos = EXCLUDED.processing_unit_photos,
+          accreditations = EXCLUDED.accreditations,
+          farmer_story = EXCLUDED.farmer_story,
+          manufacturing_process = EXCLUDED.manufacturing_process,
+          product_details = EXCLUDED.product_details,
+          updated_at = CURRENT_TIMESTAMP;`,
         [
           p.id,
           p.title,
@@ -120,6 +133,7 @@ export async function seedNeonDatabase() {
           JSON.stringify(p.accreditations || []),
           p.farmerStory ? JSON.stringify(p.farmerStory) : null,
           p.manufacturingProcess || null,
+          p.productDetails ? JSON.stringify(p.productDetails) : '{}',
           p.producerId || null,
           p.producerName || null,
           p.status || 'PUBLISHED'

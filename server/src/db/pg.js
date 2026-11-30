@@ -19,7 +19,8 @@ if (connectionString) {
   try {
     pool = new Pool({
       connectionString,
-      ssl: process.env.DATABASE_SSL === 'false' ? false : { rejectUnauthorized: false }
+      ssl: process.env.DATABASE_SSL === 'false' ? false : { rejectUnauthorized: false },
+      connectionTimeoutMillis: 10000
     });
 
     pool.on('error', (err) => {

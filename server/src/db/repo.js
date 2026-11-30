@@ -85,6 +85,7 @@ export function mapProductRow(r) {
     accreditations: parseJson(r.accreditations, []),
     farmerStory: parseJson(r.farmer_story, null),
     manufacturingProcess: r.manufacturing_process || '',
+    productDetails: parseJson(r.product_details, null),
     producerId: r.producer_id || null,
     producerName: r.producer_name || null,
     status: r.status || PRODUCT_STATUS.PUBLISHED,
@@ -376,14 +377,14 @@ export async function createProduct(p) {
         rating, reviews_count, stock, low_stock_threshold, badge, short_description,
         description, ingredients, ritual, research_notes, image, gallery,
         field_photos, field_videos, processing_unit_photos, accreditations,
-        farmer_story, manufacturing_process, producer_id, producer_name, status
+        farmer_story, manufacturing_process, product_details, producer_id, producer_name, status
       )
       VALUES (
         $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,
         $11,$12,$13,$14,$15,$16,
         $17,$18,$19,$20,$21,$22,
         $23,$24,$25,$26,
-        $27,$28,$29,$30,$31
+        $27,$28,$29,$30,$31,$32
       )`,
       [
         p.id,
@@ -414,6 +415,7 @@ export async function createProduct(p) {
         JSON.stringify(p.accreditations || []),
         p.farmerStory ? JSON.stringify(p.farmerStory) : null,
         p.manufacturingProcess || '',
+        p.productDetails ? JSON.stringify(p.productDetails) : '{}',
         p.producerId || null,
         p.producerName || null,
         p.status || PRODUCT_STATUS.PUBLISHED
@@ -436,9 +438,9 @@ export async function updateProduct(idOrSlug, fields) {
         volume = $7, stock = $8, low_stock_threshold = $9, badge = $10,
         short_description = $11, description = $12, ingredients = $13, ritual = $14,
         research_notes = $15, image = $16, gallery = $17, field_photos = $18,
-        field_videos = $19, processing_unit_photos = $20, status = $21,
-        rating = $22, reviews_count = $23, updated_at = CURRENT_TIMESTAMP
-      WHERE id = $24`,
+        field_videos = $19, processing_unit_photos = $20, product_details = $21, status = $22,
+        rating = $23, reviews_count = $24, updated_at = CURRENT_TIMESTAMP
+      WHERE id = $25`,
       [
         m.title,
         m.subtitle || '',
@@ -460,6 +462,7 @@ export async function updateProduct(idOrSlug, fields) {
         JSON.stringify(m.fieldPhotos || []),
         JSON.stringify(m.fieldVideos || []),
         JSON.stringify(m.processingUnitPhotos || []),
+        JSON.stringify(m.productDetails || {}),
         m.status || PRODUCT_STATUS.PUBLISHED,
         m.rating ?? null,
         m.reviewsCount || 0,

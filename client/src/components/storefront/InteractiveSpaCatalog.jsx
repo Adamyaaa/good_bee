@@ -69,13 +69,13 @@ export default function InteractiveSpaCatalog({
 
   useEffect(() => {
     fetchProducts();
-    const handleCatalogUpdate = () => fetchProducts();
+    const handleCatalogUpdate = () => fetchProducts(true);
     window.addEventListener('goodbee_catalog_updated', handleCatalogUpdate);
     return () => window.removeEventListener('goodbee_catalog_updated', handleCatalogUpdate);
   }, [selectedCategory, selectedConcern, searchQuery]);
 
-  const fetchProducts = async () => {
-    setLoading(true);
+  const fetchProducts = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const params = {};
       if (selectedCategory !== 'All') params.category = selectedCategory;

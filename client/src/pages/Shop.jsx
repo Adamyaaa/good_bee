@@ -29,10 +29,13 @@ export default function Shop({ initialConcern, initialCategory, onSelectProduct 
 
   useEffect(() => {
     fetchProducts();
+    const handleCatalogUpdate = () => fetchProducts(true);
+    window.addEventListener('goodbee_catalog_updated', handleCatalogUpdate);
+    return () => window.removeEventListener('goodbee_catalog_updated', handleCatalogUpdate);
   }, [selectedCategory, selectedConcern, searchQuery, sortBy]);
 
-  const fetchProducts = async () => {
-    setLoading(true);
+  const fetchProducts = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const params = {};
       if (selectedCategory !== 'All') params.category = selectedCategory;

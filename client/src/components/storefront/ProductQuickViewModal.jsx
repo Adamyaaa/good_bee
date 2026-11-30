@@ -110,7 +110,7 @@ export default function ProductQuickViewModal({ product, onClose, onInstantBuy, 
                 ) : (
                   <span className="text-[11px] text-[#586959] font-semibold flex items-center gap-1.5">
                     <ShieldCheck className="w-3.5 h-3.5 text-[#586959]" />
-                    <span>100% Natural • Active-Stabilized Craft</span>
+                    <span>{product.category}</span>
                   </span>
                 )}
               </div>
@@ -138,17 +138,21 @@ export default function ProductQuickViewModal({ product, onClose, onInstantBuy, 
               )}
 
               <p className="text-xs text-brand-charcoal/80 leading-relaxed">
-                {product.shortDescription || product.description}
+                {product.productDetails?.description || product.description || product.shortDescription}
               </p>
 
-              {/* Disclosed Actives Snippet */}
-              {product.ingredients && (
+              {/* Key Highlights / About This Product Snippet */}
+              {(product.productDetails?.about?.length > 0 || (product.ingredients && product.ingredients.length > 0)) && (
                 <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 space-y-1">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-[#5B0868] block">
-                    Active Botanical Compounds:
+                    {product.productDetails?.aboutTitle || 'About This Product'}
                   </span>
                   <p className="text-xs text-brand-charcoal font-medium">
-                    {Array.isArray(product.ingredients) ? product.ingredients.slice(0, 3).join(' • ') : product.ingredients}
+                    {product.productDetails?.about?.length > 0
+                      ? product.productDetails.about.slice(0, 2).join(' • ')
+                      : Array.isArray(product.ingredients)
+                      ? product.ingredients.slice(0, 3).join(' • ')
+                      : product.ingredients}
                   </p>
                 </div>
               )}
@@ -211,7 +215,7 @@ export default function ProductQuickViewModal({ product, onClose, onInstantBuy, 
                 }}
                 className="w-full py-2.5 bg-brand-cream/80 hover:bg-brand-cream text-brand-charcoal text-xs font-semibold rounded-xl border border-brand-gold/40 transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-2xs mt-2"
               >
-                <span>View Dedicated Product Page (Ingredients & Process)</span>
+                <span>View Full Product Details</span>
                 <ArrowRight className="w-3.5 h-3.5 text-brand-gold-dark" />
               </button>
               <span className="hidden">

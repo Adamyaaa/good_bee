@@ -28,10 +28,10 @@ const HERO_SLIDES = [
     splitRight: false,
     spotlightProduct: {
       id: 'gb_prod_frankincense',
-      title: 'Frankincense Pure Essential Oil',
+      title: 'Goodbee Frankincense Essential Oil',
       price: 1450,
       mrp: 1750,
-      volume: '10 ml',
+      volume: '15 ml',
       category: 'Pure Essential Oils',
       image: '/product_media/frankincense-essential-oil.jpg'
     }

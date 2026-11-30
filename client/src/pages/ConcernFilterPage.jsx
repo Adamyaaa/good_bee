@@ -37,13 +37,16 @@ export default function ConcernFilterPage({
     }
   }, [initialConcernId]);
 
-  // Fetch and filter products whenever concern, subPill, or search changes
+  // Fetch and filter products whenever concern, subPill, or search changes (and sync on live updates)
   useEffect(() => {
     fetchFilteredProducts();
+    const handleCatalogUpdate = () => fetchFilteredProducts(true);
+    window.addEventListener('goodbee_catalog_updated', handleCatalogUpdate);
+    return () => window.removeEventListener('goodbee_catalog_updated', handleCatalogUpdate);
   }, [activeConcern, activeSubPill, searchQuery, sortBy]);
 
-  const fetchFilteredProducts = async () => {
-    setLoading(true);
+  const fetchFilteredProducts = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const allList = await GoodBeeApi.fetchProducts({});
       let filtered = [];
@@ -69,9 +72,9 @@ export default function ConcernFilterPage({
         const q = searchQuery.trim().toLowerCase();
         filtered = filtered.filter(
           (p) =>
-            p.title.toLowerCase().includes(q) ||
-            p.subtitle.toLowerCase().includes(q) ||
-            p.category.toLowerCase().includes(q) ||
+            p.title?.toLowerCase().includes(q) ||
+            p.subtitle?.toLowerCase().includes(q) ||
+            p.category?.toLowerCase().includes(q) ||
             p.ingredients?.some((ing) => ing.toLowerCase().includes(q))
         );
       }

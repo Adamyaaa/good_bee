@@ -83,22 +83,23 @@ app.use((err, req, res, next) => {
 });
 
 async function startServer() {
+  // Bind HTTP listener immediately so health checks and catalog reads never wait on database seeding
+  app.listen(PORT, () => {
+    console.log(`===============================================`);
+    console.log(`  GOOD BEE API Server running on port ${PORT}`);
+    console.log(`  Health Check: http://localhost:${PORT}/api/health`);
+    console.log(`===============================================`);
+  });
+
   try {
     const connected = await initPostgres();
     if (connected) {
       await seedNeonDatabase();
     }
+    console.log(`  Database Mode: ${isConnected() ? 'PostgreSQL (Persistent)' : 'In-Memory Fallback'}`);
   } catch (err) {
     console.warn('[Database Init Catch]', err.message);
   }
-
-  app.listen(PORT, () => {
-    console.log(`===============================================`);
-    console.log(`  GOOD BEE API Server running on port ${PORT}`);
-    console.log(`  Database Mode: ${isConnected() ? 'PostgreSQL (Persistent)' : 'In-Memory Fallback'}`);
-    console.log(`  Health Check: http://localhost:${PORT}/api/health`);
-    console.log(`===============================================`);
-  });
 }
 
 startServer();
