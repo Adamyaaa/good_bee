@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { PRESET_MEDIA_LIBRARY } from '../data/productsData';
 import {
   Package,
   Image as ImageIcon,
@@ -26,23 +27,7 @@ import {
   Clock
 } from 'lucide-react';
 
-const PRESET_IMAGES = [
-  { label: 'Frankincense & Myrrh Soap', url: '/images_ref/Frankin-300x300.webp', category: 'Cold Processed Soaps' },
-  { label: 'Donkey Milk & Saffron Soap', url: '/images_ref/Donkey-Milk-Soap-300x300.webp', category: 'Cold Processed Soaps' },
-  { label: 'Clear-Skin Neem & Basil Soap', url: '/images_ref/Clear-skin-300x300.webp', category: 'Cold Processed Soaps' },
-  { label: 'Arabica Coffee Scrub Soap', url: '/images_ref/Coffee-300x300.webp', category: 'Cold Processed Soaps' },
-  { label: 'Wild Turmeric Glow Soap', url: '/images_ref/WhatsApp-Image-2025-09-19-at-16.46.14-1-300x300.webp', category: 'Cold Processed Soaps' },
-  { label: 'Pure Baby Soap (Ultra Mild)', url: '/images_ref/WhatsApp-Image-2025-09-19-at-16.46.01-300x300.webp', category: 'Cold Processed Soaps' },
-  { label: 'Lemongrass Revitalizing Soap', url: '/images_ref/Lemongrass-300x300.webp', category: 'Cold Processed Soaps' },
-  { label: 'Pink Lotus Lip Butter', url: '/images_ref/Pink-Lotus-300x300.webp', category: 'Lip & Facial Care' },
-  { label: 'Lavender Night Lip Balm', url: '/images_ref/Levendor-300x300.webp', category: 'Lip & Facial Care' },
-  { label: 'Moisture Tint Lipstick', url: '/images_ref/Lipstick-600x600.webp', category: 'Lip & Facial Care' },
-  { label: 'Rosemary Cold-Pressed Hair Oil', url: '/images_ref/WhatsApp-Image-2025-09-19-at-16.45.56-300x300.webp', category: 'Hair & Scalp Rituals' },
-  { label: 'Rosemary Hydrosol Balancing Mist', url: '/images_ref/WhatsApp-Image-2025-09-19-at-16.46.23-300x300.webp', category: 'Botanical Mists' },
-  { label: 'Steam-Distilled Rose Hydrosol Mist', url: '/images_ref/WhatsApp-Image-2025-09-19-at-16.45.54-300x300.webp', category: 'Botanical Mists' },
-  { label: 'Pain Relief Roll-On', url: '/images_ref/WhatsApp-Image-2025-09-19-at-16.46.17-1-300x300.webp', category: 'Therapeutic Body Care' },
-  { label: 'Rosemary Essential Extract', url: '/images_ref/Rosmary-2-300x300.webp', category: 'Pure Essential Oils' }
-];
+const PRESET_IMAGES = PRESET_MEDIA_LIBRARY;
 
 const BADGE_OPTIONS = [
   '100% Natural',
@@ -527,7 +512,7 @@ export default function MediaManagerPortal({ onNavigateHome }) {
                         <td className="py-3 px-4">
                           <div className="flex items-center gap-3">
                             <img
-                              src={p.image || '/images_ref/Frankin-300x300.webp'}
+                              src={p.image || '/product_media/frankincense-essential-oil.jpg'}
                               alt={p.title}
                               className="w-10 h-10 rounded-xl object-cover border border-gray-200 shrink-0"
                             />
@@ -636,7 +621,7 @@ export default function MediaManagerPortal({ onNavigateHome }) {
                       {/* Primary Image Showcase */}
                       <div className="relative rounded-2xl overflow-hidden aspect-square bg-gray-50 border border-gray-100 group">
                         <img
-                          src={p.image || '/images_ref/Frankin-300x300.webp'}
+                          src={p.image || '/product_media/frankincense-essential-oil.jpg'}
                           alt={p.title}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
@@ -711,7 +696,7 @@ export default function MediaManagerPortal({ onNavigateHome }) {
                   <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <div className="flex items-start gap-4">
                       <img
-                        src={p.image || '/images_ref/Frankin-300x300.webp'}
+                        src={p.image || '/product_media/frankincense-essential-oil.jpg'}
                         alt={p.title}
                         className="w-16 h-16 rounded-2xl object-cover border border-gray-200 shrink-0"
                       />
@@ -883,7 +868,7 @@ export default function MediaManagerPortal({ onNavigateHome }) {
                     required
                     value={editingMediaProduct.image || ''}
                     onChange={(e) => setEditingMediaProduct({ ...editingMediaProduct, image: e.target.value })}
-                    placeholder="/images_ref/... or https://..."
+                    placeholder="/product_media/... or https://..."
                     className="flex-1 px-3.5 py-2.5 text-xs rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-[#5B0868]"
                   />
                   {editingMediaProduct.image && (

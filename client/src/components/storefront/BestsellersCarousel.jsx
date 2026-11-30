@@ -6,17 +6,22 @@ import { GoodBeeApi } from '../../services/api';
 const FILTER_TABS = [
   { id: 'all', label: 'Most Loved' },
   { id: 'Cold Processed Soaps', label: 'Cold-Cured Soaps' },
-  { id: 'Pure Essential Oils', label: 'Pure Oils' },
-  { id: 'mists-lips', label: 'Mists & Lip Care' },
-  { id: 'Hair & Wellness', label: 'Hair & Wellness' }
+  { id: 'all-oils', label: 'Pure Oils' },
+  { id: 'mists-body-lips', label: 'Body, Mists & Lip Care' },
+  { id: 'Hair & Wellness', label: 'Hair & Wellness' },
+  { id: 'powders-nutrition', label: 'Powders & Nutrition' }
 ];
 
 const CURATED_BESTSELLER_IDS = [
   'gb_prod_donkey_milk_soap',
   'gb_prod_frankincense',
+  'gb_prod_lavender_apricot_body_butter',
+  'gb_prod_happy_feet_cream',
   'gb_prod_clear_skin_soap',
   'gb_prod_pink_lip_balm',
   'gb_prod_hair_oil',
+  'gb_prod_almond_oil',
+  'gb_prod_abc_powder',
   'gb_prod_rose_mist',
   'gb_prod_turmeric_soap',
   'gb_prod_geranium'
@@ -58,9 +63,24 @@ export default function BestsellersCarousel({ onQuickView, onExploreAll }) {
         .filter(Boolean);
       return priority.length >= 4 ? priority : allProducts.slice(0, 8);
     }
-    if (activeTab === 'mists-lips') {
+    if (activeTab === 'all-oils') {
       return allProducts.filter(
-        (p) => p.category === 'Botanical Mists' || p.category === 'Lip & Facial Care'
+        (p) => p.category === 'Pure Essential Oils' || p.category === 'Cold-Pressed Oils'
+      );
+    }
+    if (activeTab === 'mists-body-lips') {
+      return allProducts.filter(
+        (p) =>
+          p.category === 'Botanical Mists' ||
+          p.category === 'Lip & Facial Care' ||
+          p.category === 'Body & Foot Care'
+      );
+    }
+    if (activeTab === 'powders-nutrition') {
+      return allProducts.filter(
+        (p) =>
+          p.category === 'Herbal Powders' ||
+          p.category === 'Herbal Drinks & Nutrition'
       );
     }
     return allProducts.filter((p) => p.category === activeTab);
@@ -110,7 +130,7 @@ export default function BestsellersCarousel({ onQuickView, onExploreAll }) {
               onClick={() => onExploreAll?.()}
               className="ml-1 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FAF7F2] hover:bg-[#5B0868] text-[#5B0868] hover:text-white border border-purple-200 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
             >
-              <span>View All 19</span>
+              <span>View All {allProducts.length || 49}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>

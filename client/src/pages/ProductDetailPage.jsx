@@ -34,9 +34,13 @@ import ProductCard from '../components/storefront/ProductCard';
 const CRAFT_PROOF_BY_CATEGORY = {
   'Cold Processed Soaps': '6-Week Cold Cured • Natural Glycerin & Beeswax',
   'Pure Essential Oils': 'Steam-Distilled • Single-Origin Harvest',
+  'Cold-Pressed Oils': 'Wooden-Ghani Cold Pressed • Unrefined Seeds',
   'Botanical Mists': 'Pure Hydro-Distillate • Zero Alcohol',
   'Lip & Facial Care': 'Unrefined Beeswax • Cold-Pressed Oils',
-  'Hair & Wellness': 'Slow Botanical Infusion • Zero Mineral Oil'
+  'Body & Foot Care': 'Raw Shea & Beeswax • Deep Barrier Care',
+  'Hair & Wellness': 'Slow Botanical Infusion • Zero Mineral Oil',
+  'Herbal Powders': 'Farmers Sourced • Shade Dried',
+  'Herbal Drinks & Nutrition': 'Small-Batch Botanical Concentrate'
 };
 
 export default function ProductDetailPage({ product, onBack, onInstantBuy, onSelectProduct }) {
@@ -229,7 +233,7 @@ export default function ProductDetailPage({ product, onBack, onInstantBuy, onSel
                 className="w-full h-full object-contain p-2 sm:p-3 transition-transform duration-500 group-hover:scale-105"
                 onError={(e) => {
                   e.currentTarget.onerror = null;
-                  e.currentTarget.src = '/images_ref/Frankin-300x300.webp';
+                  e.currentTarget.src = '/product_media/frankincense-essential-oil.jpg';
                 }}
               />
 
@@ -583,8 +587,8 @@ export default function ProductDetailPage({ product, onBack, onInstantBuy, onSel
 
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                     {(product.fieldPhotos && product.fieldPhotos.length > 0 ? product.fieldPhotos : [
-                      '/images_ref/Rosmary-2-300x300.webp',
-                      '/images_ref/Levendor-300x300.webp'
+                      '/product_media/rosemary-essential-oil.jpg',
+                      '/product_media/lavender-essential-oil.jpg'
                     ]).map((img, idx) => (
                       <div key={idx} className="relative rounded-2xl overflow-hidden aspect-square sm:aspect-video border border-brand-gold/25 bg-[#FAF7F2] group">
                         <img
@@ -593,7 +597,7 @@ export default function ProductDetailPage({ product, onBack, onInstantBuy, onSel
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                           onError={(e) => {
                             e.currentTarget.onerror = null;
-                            e.currentTarget.src = '/images_ref/Rosmary-2-300x300.webp';
+                            e.currentTarget.src = '/product_media/rosemary-essential-oil.jpg';
                           }}
                         />
                         <div className="absolute inset-x-0 bottom-0 bg-black/75 p-1.5 text-white text-[9px] font-medium">
@@ -603,7 +607,7 @@ export default function ProductDetailPage({ product, onBack, onInstantBuy, onSel
                     ))}
 
                     {(product.processingUnitPhotos && product.processingUnitPhotos.length > 0 ? product.processingUnitPhotos : [
-                      '/images_ref/Frankin-300x300.webp'
+                      '/product_media/frankincense-essential-oil.jpg'
                     ]).map((img, idx) => (
                       <div key={`unit-${idx}`} className="relative rounded-2xl overflow-hidden aspect-square sm:aspect-video border border-brand-gold/25 bg-[#FAF7F2] group">
                         <img
@@ -612,7 +616,7 @@ export default function ProductDetailPage({ product, onBack, onInstantBuy, onSel
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                           onError={(e) => {
                             e.currentTarget.onerror = null;
-                            e.currentTarget.src = '/images_ref/Frankin-300x300.webp';
+                            e.currentTarget.src = '/product_media/frankincense-essential-oil.jpg';
                           }}
                         />
                         <div className="absolute inset-x-0 bottom-0 bg-black/75 p-1.5 text-white text-[9px] font-medium">

@@ -8,7 +8,7 @@ const STORY_STEPS = [
     shortLabel: 'Mindful Sourcing',
     title: 'Single-Origin Botanicals',
     icon: Leaf,
-    image: '/images_ref/Rosmary-2-300x300.webp',
+    image: '/product_media/brahmi-neem-hair-oil.jpg',
     description:
       'Wild forest beeswax, cold-pressed oils, and herbs harvested at peak maturity.'
   },
@@ -17,7 +17,7 @@ const STORY_STEPS = [
     shortLabel: 'Active Isolation',
     title: 'Low-Temperature Extraction',
     icon: Search,
-    image: '/images_ref/Frankin-300x300.webp',
+    image: '/product_media/frankincense-essential-oil.jpg',
     description:
       'Steam hydro-distillation preserves active terpenes with zero synthetic solvents.'
   },
@@ -26,7 +26,7 @@ const STORY_STEPS = [
     shortLabel: 'Cold-Cure Aging',
     title: '6-Week Cold-Processed Bars',
     icon: FlaskConical,
-    image: '/images_ref/Clear-skin-300x300.webp',
+    image: '/product_media/clear-skin-soap-1.jpg',
     description:
       'Retains 100% natural glycerin—never stripped by sulfates or artificial foamers.'
   },

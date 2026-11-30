@@ -227,7 +227,7 @@ export default function Checkout({ onBack, onNavigateHome }) {
         price: it.price || it.product?.price || 0,
         quantity: it.quantity,
         volume: it.volume || it.product?.volume || 'Standard Pack',
-        image: it.image || it.product?.image || '/images_ref/Frankin-300x300.webp'
+        image: it.image || it.product?.image || '/product_media/frankincense-essential-oil.jpg'
       }))
     };
 

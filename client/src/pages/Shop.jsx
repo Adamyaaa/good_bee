@@ -1,15 +1,9 @@
 import ProductCard from '../components/storefront/ProductCard';
 import { GoodBeeApi } from '../services/api';
+import { PRODUCT_CATEGORIES } from '../data/productsData';
 import { Filter, Search, X, SlidersHorizontal } from 'lucide-react';
 
-const CATEGORIES = [
-  'All',
-  'Cold Processed Soaps',
-  'Pure Essential Oils',
-  'Lip & Facial Care',
-  'Botanical Mists',
-  'Hair & Wellness'
-];
+const CATEGORIES = PRODUCT_CATEGORIES;
 const CONCERNS = [
   'All',
   'Barrier Repair',

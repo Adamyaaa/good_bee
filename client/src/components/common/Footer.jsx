@@ -103,6 +103,26 @@ export default function Footer({ onNavigate, onOpenTrackOrder }) {
                 </button>
               </li>
               <li>
+                <button onClick={() => onNavigate('shop', { filterCategory: 'Cold-Pressed Oils' })} className="hover:text-brand-gold transition-colors">
+                  Cold-Pressed Oils
+                </button>
+              </li>
+              <li>
+                <button onClick={() => onNavigate('shop', { filterCategory: 'Body & Foot Care' })} className="hover:text-brand-gold transition-colors">
+                  Body & Foot Care
+                </button>
+              </li>
+              <li>
+                <button onClick={() => onNavigate('shop', { filterCategory: 'Herbal Powders' })} className="hover:text-brand-gold transition-colors">
+                  Herbal Powders
+                </button>
+              </li>
+              <li>
+                <button onClick={() => onNavigate('shop', { filterCategory: 'Herbal Drinks & Nutrition' })} className="hover:text-brand-gold transition-colors">
+                  Herbal Drinks & Nutrition
+                </button>
+              </li>
+              <li>
                 <button onClick={() => onNavigate('shop', { filterCategory: 'Botanical Mists' })} className="hover:text-brand-gold transition-colors">
                   Botanical Hydrosol Mists
                 </button>

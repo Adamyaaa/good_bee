@@ -156,8 +156,8 @@ router.post('/products', async (req, res, next) => {
         : ['Pure Botanical Extracts'],
       ritual: body.ritual || 'Massage gently into skin during your morning or evening routine.',
       researchNotes: body.researchNotes || 'Active-stabilization verified pure botanical extract.',
-      image: body.image || '/images_ref/Clear-skin-300x300.webp',
-      gallery: Array.isArray(body.gallery) && body.gallery.length > 0 ? body.gallery : [body.image || '/images_ref/Clear-skin-300x300.webp']
+      image: body.image || '/product_media/clear-skin-soap-1.jpg',
+      gallery: Array.isArray(body.gallery) && body.gallery.length > 0 ? body.gallery : [body.image || '/product_media/clear-skin-soap-1.jpg']
     };
 
     const created = await createProduct(newProduct);
@@ -291,8 +291,8 @@ router.post('/submissions/:id/decide', async (req, res, next) => {
           ? `${submission.batchDoc} verified by Good Bee Quality Review.`
           : 'Batch authenticated by Good Bee Quality Review.',
         manufacturingProcess: submission.manufacturingProcess || 'Artisanal low-temperature botanical processing.',
-        image: submission.image || '/images_ref/Clear-skin-300x300.webp',
-        gallery: submission.gallery && submission.gallery.length > 0 ? submission.gallery : [submission.image || '/images_ref/Clear-skin-300x300.webp'],
+        image: submission.image || '/product_media/clear-skin-soap-1.jpg',
+        gallery: submission.gallery && submission.gallery.length > 0 ? submission.gallery : [submission.image || '/product_media/clear-skin-soap-1.jpg'],
         fieldPhotos: submission.fieldPhotos || [],
         fieldVideos: submission.fieldVideos || [],
         processingUnitPhotos: submission.processingUnitPhotos || [],

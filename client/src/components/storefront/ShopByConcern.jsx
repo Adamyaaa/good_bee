@@ -3,14 +3,16 @@ import { ArrowRight } from 'lucide-react';
 import { CONCERNS_DATA } from '../../data/concernsData';
 
 const STARTING_PRICES = {
-  'flash-deals': 275,
-  'hair-care': 499,
-  'face-care': 270,
+  'flash-deals': 249,
+  'hair-care': 225,
+  'face-care': 275,
   'lip-care': 299,
   'body-soaps': 220,
   'winter-care': 299,
-  'pure-oils': 850,
-  'baby-care': 340
+  'pure-oils': 375,
+  'baby-care': 340,
+  'herbal-powders': 225,
+  'herbal-nutrition': 329
 };
 
 export default function ShopByConcern({ onSelectConcern }) {
@@ -30,12 +32,12 @@ export default function ShopByConcern({ onSelectConcern }) {
             Shop by Concern
           </h2>
           <span className="text-xs font-semibold text-[#5B0868] hidden sm:inline">
-            8 Targeted Collections
+            {CONCERNS_DATA.length} Targeted Collections
           </span>
         </div>
 
-        {/* 8-Card Compact Concern Grid */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        {/* 10-Card Compact Concern Grid */}
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
           {CONCERNS_DATA.map((concern) => {
             const startingAt = STARTING_PRICES[concern.id] || 275;
             return (

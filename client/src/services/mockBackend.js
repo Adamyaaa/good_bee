@@ -365,16 +365,16 @@ const DEFAULT_DELIVERY_ASSIGNMENTS = [
     },
     items: [
       {
-        title: 'Frankincense & Myrrh Cold Processed Soap',
+        title: 'Good Bee Frankincense Pure Essential Oil',
         quantity: 2,
-        price: 290,
-        image: '/images_ref/Frankin-300x300.webp'
+        price: 1450,
+        image: '/product_media/frankincense-essential-oil.jpg'
       },
       {
-        title: 'Steam-Distilled Pure Rose Hydrosol Mist',
+        title: 'Good Bee Damask Rose Hydrosol Mist',
         quantity: 1,
-        price: 490,
-        image: '/images_ref/WhatsApp-Image-2025-09-19-at-16.45.54-300x300.webp'
+        price: 549,
+        image: '/product_media/rose-mist.jpg'
       }
     ],
     totalAmount: 1070,
@@ -413,10 +413,10 @@ const DEFAULT_DELIVERY_ASSIGNMENTS = [
     },
     items: [
       {
-        title: 'Golden Royal Propolis Restorative Nectar',
+        title: 'Good Bee Brahmi & Neem Hair Oil',
         quantity: 1,
-        price: 1890,
-        image: '/images_ref/WhatsApp-Image-2025-09-19-at-16.45.56-300x300.webp'
+        price: 750,
+        image: '/product_media/brahmi-neem-hair-oil.jpg'
       }
     ],
     totalAmount: 1890,
@@ -455,16 +455,16 @@ const DEFAULT_DELIVERY_ASSIGNMENTS = [
     },
     items: [
       {
-        title: 'Donkey Milk & Saffron Soap',
+        title: 'Good Bee Donkey Milk Cold Processed Soap',
         quantity: 1,
-        price: 350,
-        image: '/images_ref/Donkey-Milk-Soap-300x300.webp'
+        price: 380,
+        image: '/product_media/donkey-milk-soap.jpg'
       },
       {
-        title: 'Pink Lotus Lip Butter',
+        title: 'Good Bee Tinted Pink Moisturizing Lip Balm',
         quantity: 2,
-        price: 260,
-        image: '/images_ref/Pink-Lotus-300x300.webp'
+        price: 349,
+        image: '/product_media/tinted-pink-lip-balm-1.jpg'
       }
     ],
     totalAmount: 870,
@@ -502,10 +502,10 @@ const DEFAULT_DELIVERY_ASSIGNMENTS = [
     },
     items: [
       {
-        title: 'Wild Turmeric Glow Soap',
+        title: 'Good Bee Turmeric Oil Cold Processed Soap',
         quantity: 2,
-        price: 320,
-        image: '/images_ref/WhatsApp-Image-2025-09-19-at-16.46.14-1-300x300.webp'
+        price: 295,
+        image: '/product_media/turmeric-oil-soap.jpg'
       }
     ],
     totalAmount: 640,
@@ -543,10 +543,10 @@ const DEFAULT_DELIVERY_ASSIGNMENTS = [
     },
     items: [
       {
-        title: 'Rosemary Hydrosol Balancing Mist',
+        title: 'Good Bee Rosemary Hydrosol Mist',
         quantity: 1,
-        price: 550,
-        image: '/images_ref/WhatsApp-Image-2025-09-19-at-16.46.23-300x300.webp'
+        price: 499,
+        image: '/product_media/rosemary-mist.jpg'
       }
     ],
     totalAmount: 550,
@@ -585,10 +585,10 @@ const DEFAULT_DELIVERY_ASSIGNMENTS = [
     },
     items: [
       {
-        title: 'Wild Turmeric Glow Soap',
+        title: 'Good Bee Turmeric Oil Cold Processed Soap',
         quantity: 1,
-        price: 320,
-        image: '/images_ref/WhatsApp-Image-2025-09-19-at-16.46.14-1-300x300.webp'
+        price: 295,
+        image: '/product_media/turmeric-oil-soap.jpg'
       }
     ],
     totalAmount: 320,
@@ -703,19 +703,19 @@ const DEFAULT_ORDERS = [
     items: [
       {
         product: {
-          id: 'prod_frankincense',
-          title: 'Frankincense & Myrrh Cold Processed Soap',
-          price: 290,
-          image: '/images_ref/Frankin-300x300.webp'
+          id: 'gb_prod_frankincense',
+          title: 'Good Bee Frankincense Pure Essential Oil',
+          price: 1450,
+          image: '/product_media/frankincense-essential-oil.jpg'
         },
         quantity: 2
       },
       {
         product: {
-          id: 'prod_rose_mist',
-          title: 'Steam-Distilled Pure Rose Hydrosol Mist',
-          price: 490,
-          image: '/images_ref/WhatsApp-Image-2025-09-19-at-16.45.54-300x300.webp'
+          id: 'gb_prod_rose_mist',
+          title: 'Good Bee Damask Rose Hydrosol Mist',
+          price: 549,
+          image: '/product_media/rose-mist.jpg'
         },
         quantity: 1
       }
@@ -735,19 +735,19 @@ const DEFAULT_ORDERS = [
     items: [
       {
         product: {
-          id: 'prod_donkey_milk',
-          title: 'Donkey Milk & Saffron Nourishing Bath Soap',
-          price: 350,
-          image: '/images_ref/Donkey-Milk-300x300.webp'
+          id: 'gb_prod_donkey_milk_soap',
+          title: 'Good Bee Donkey Milk Cold Processed Soap',
+          price: 380,
+          image: '/product_media/donkey-milk-soap.jpg'
         },
         quantity: 1
       },
       {
         product: {
-          id: 'prod_pink_lotus_lip',
-          title: 'Pink Lotus & Wild Honey Lip Butter',
-          price: 260,
-          image: '/images_ref/WhatsApp-Image-2025-09-19-at-16.46.12-300x300.webp'
+          id: 'gb_prod_pink_lip_balm',
+          title: 'Good Bee Tinted Pink Moisturizing Lip Balm',
+          price: 349,
+          image: '/product_media/tinted-pink-lip-balm-1.jpg'
         },
         quantity: 2
       }
@@ -767,10 +767,10 @@ const DEFAULT_ORDERS = [
     items: [
       {
         product: {
-          id: 'prod_rosemary_oil',
-          title: 'Rosemary & Cold-Pressed Herb Infused Hair Oil',
-          price: 520,
-          image: '/images_ref/WhatsApp-Image-2025-09-19-at-16.45.56-300x300.webp'
+          id: 'gb_prod_hair_oil',
+          title: 'Good Bee Brahmi & Neem Hair Oil',
+          price: 750,
+          image: '/product_media/brahmi-neem-hair-oil.jpg'
         },
         quantity: 1
       }
@@ -804,7 +804,7 @@ const DEFAULT_SUBMISSIONS = [
     ingredients: 'Brown Sea Kelp Bioferment, Copper Tripeptide-1 analogue, Witch Hazel Hydrosol, Hyaluronic Acid',
     description: 'Cold-fermented marine micro-algae extract designed for targeted skin barrier tightening and youth renewal.',
     adminNotes: '',
-    image: '/images_ref/WhatsApp-Image-2025-09-19-at-16.45.54-300x300.webp'
+    image: '/product_media/rose-mist.jpg'
   },
   {
     id: 'sub_002',
@@ -822,7 +822,7 @@ const DEFAULT_SUBMISSIONS = [
     ingredients: 'Wild Vetiver Root Extract, Kaolin Clay, Coconut Oil, Beeswax, Himalayan Deodar Oil',
     description: 'Slow-cured cold process soap combining grounding vetiver and detoxifying white kaolin clay.',
     adminNotes: '',
-    image: '/images_ref/WhatsApp-Image-2025-09-19-at-16.46.14-300x300.webp'
+    image: '/product_media/clear-skin-soap-1.jpg'
   }
 ];
 
@@ -1275,8 +1275,8 @@ export async function handleMockApiRequest(url, init = {}) {
       ingredients: Array.isArray(body.ingredients) ? body.ingredients : (typeof body.ingredients === 'string' ? body.ingredients.split(',').map((s) => s.trim()).filter(Boolean) : ['Pure Botanical Extracts']),
       ritual: body.ritual || 'Massage gently into skin during your morning or evening routine.',
       researchNotes: body.researchNotes || 'Active-stabilization verified pure botanical extract.',
-      image: body.image || '/images_ref/Clear-skin-300x300.webp',
-      gallery: [body.image || '/images_ref/Clear-skin-300x300.webp']
+      image: body.image || '/product_media/clear-skin-soap-1.jpg',
+      gallery: [body.image || '/product_media/clear-skin-soap-1.jpg']
     };
     products.unshift(newProduct);
     setStored('goodbee_products', products);
@@ -1522,7 +1522,7 @@ export async function handleMockApiRequest(url, init = {}) {
         ingredients: body.ingredients || '',
         description: body.description || '',
         adminNotes: '',
-        image: body.image || '/images_ref/Clear-skin-300x300.webp'
+        image: body.image || '/product_media/clear-skin-soap-1.jpg'
       };
       submissions.unshift(newSub);
       setStored('goodbee_submissions', submissions);

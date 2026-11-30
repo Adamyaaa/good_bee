@@ -10,33 +10,33 @@ export const REELS_DATA = [
     creator: '@goodbee.rituals',
     duration: '0:18',
     videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-hands-washing-with-soap-under-water-43286-large.mp4',
-    posterUrl: '/images_ref/Donkey-Milk-Soap-300x300.webp',
+    posterUrl: '/product_media/donkey-milk-soap.jpg',
     taggedProduct: {
       id: 'gb_prod_donkey_milk_soap',
       title: 'Good Bee Donkey Milk Cold Processed Soap',
       price: 380,
       mrp: 450,
       volume: '100 g',
-      image: '/images_ref/Donkey-Milk-Soap-300x300.webp',
+      image: '/product_media/donkey-milk-soap.jpg',
       badge: '6-Week Cold Cured'
     },
     lifeMoment: 'Post-sun dry skin barrier recovery with raw donkey milk ceramides & beeswax.'
   },
   {
     id: 'reel-2',
-    title: 'Beeswax & Lotus Barrier Seal',
-    subtitle: 'Unrefined Pink Lotus & Vitamin E Balm',
+    title: 'Beeswax & Vitamin E Lip Seal',
+    subtitle: 'Tinted Pink Almond & Virgin Coconut Balm',
     creator: '@botanical.glow',
     duration: '0:14',
     videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-woman-applying-a-face-tonic-43275-large.mp4',
-    posterUrl: '/images_ref/Pink-Lotus-300x300.webp',
+    posterUrl: '/product_media/tinted-pink-lip-balm-1.jpg',
     taggedProduct: {
       id: 'gb_prod_pink_lip_balm',
       title: 'Good Bee Tinted Pink Moisturizing Lip Balm',
       price: 349,
       mrp: 425,
       volume: '5 g',
-      image: '/images_ref/Pink-Lotus-300x300.webp',
+      image: '/product_media/tinted-pink-lip-balm-1.jpg',
       badge: 'Bestseller'
     },
     lifeMoment: 'Effortless rosy flush & breathable moisture lock without petrolatum.'
@@ -48,14 +48,14 @@ export const REELS_DATA = [
     creator: '@skin.science.lab',
     duration: '0:22',
     videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-close-up-of-cleansing-skin-with-foam-43280-large.mp4',
-    posterUrl: '/images_ref/Clear-skin-300x300.webp',
+    posterUrl: '/product_media/clear-skin-soap-1.jpg',
     taggedProduct: {
       id: 'gb_prod_clear_skin_soap',
       title: 'Good Bee Clear Skin Cold Processed Soap',
       price: 275,
       mrp: 325,
       volume: '100 g',
-      image: '/images_ref/Clear-skin-300x300.webp',
+      image: '/product_media/clear-skin-soap-1.jpg',
       badge: 'Acne Defense'
     },
     lifeMoment: 'Calms redness and clears congested pores without harsh SLS stripping.'
@@ -67,14 +67,14 @@ export const REELS_DATA = [
     creator: '@pure.aromatherapy',
     duration: '0:16',
     videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-applying-cosmetic-oil-to-skin-43277-large.mp4',
-    posterUrl: '/images_ref/Frankin-300x300.webp',
+    posterUrl: '/product_media/frankincense-essential-oil.jpg',
     taggedProduct: {
       id: 'gb_prod_frankincense',
       title: 'Good Bee Frankincense Pure Essential Oil',
       price: 1450,
       mrp: 1750,
-      volume: '15 ml',
-      image: '/images_ref/Frankin-300x300.webp',
+      volume: '10 ml',
+      image: '/product_media/frankincense-essential-oil.jpg',
       badge: '100% Pure'
     },
     lifeMoment: 'Nightly cellular renewal ritual that absorbs like liquid silk.'
@@ -82,18 +82,18 @@ export const REELS_DATA = [
   {
     id: 'reel-5',
     title: 'Nilgiri Rosemary Scalp Massage',
-    subtitle: 'Slow-Infused Brahmi, Amla & Kalonji',
+    subtitle: 'Slow-Infused Brahmi, Neem & Rosemary Oil',
     creator: '@herbal.heritage',
     duration: '0:19',
     videoUrl: 'https://assets.mixkit.co/videos/preview/mixkit-soap-bar-in-water-with-bubbles-43292-large.mp4',
-    posterUrl: '/images_ref/Rosmary-2-300x300.webp',
+    posterUrl: '/product_media/brahmi-neem-hair-oil.jpg',
     taggedProduct: {
       id: 'gb_prod_hair_oil',
       title: 'Good Bee Brahmi & Neem Hair Oil',
       price: 750,
       mrp: 890,
       volume: '100 ml',
-      image: '/images_ref/Rosmary-2-300x300.webp',
+      image: '/product_media/brahmi-neem-hair-oil.jpg',
       badge: 'Scalp Vitality'
     },
     lifeMoment: 'Invigorates dormant roots and calms flaky scalps naturally.'

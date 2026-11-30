@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { DEFAULT_SITE_CONTENT } from '../services/mockBackend';
+import { PRESET_MEDIA_LIBRARY, PRODUCT_CATEGORIES } from '../data/productsData';
 import WholesalerManager from '../components/admin/WholesalerManager';
 import SupplierApprovalQueue from '../components/admin/SupplierApprovalQueue';
 import RoleAccessManager from '../components/admin/RoleAccessManager';
@@ -41,31 +42,10 @@ import {
   ShoppingCart
 } from 'lucide-react';
 
-const PRESET_IMAGES = [
-  { label: 'Frankincense & Myrrh Soap', url: '/images_ref/Frankin-300x300.webp' },
-  { label: 'Donkey Milk & Saffron Soap', url: '/images_ref/Donkey-Milk-Soap-300x300.webp' },
-  { label: 'Clear-Skin Neem & Basil Soap', url: '/images_ref/Clear-skin-300x300.webp' },
-  { label: 'Arabica Coffee Scrub Soap', url: '/images_ref/Coffee-300x300.webp' },
-  { label: 'Pure Baby Soap (Ultra Mild)', url: '/images_ref/WhatsApp-Image-2025-09-19-at-16.46.01-300x300.webp' },
-  { label: 'Wild Turmeric Glow Soap', url: '/images_ref/WhatsApp-Image-2025-09-19-at-16.46.14-1-300x300.webp' },
-  { label: 'Pink Lotus Lip Butter', url: '/images_ref/Pink-Lotus-300x300.webp' },
-  { label: 'Lavender Night Lip Balm', url: '/images_ref/Levendor-300x300.webp' },
-  { label: 'Moisture Tint Lipstick', url: '/images_ref/Lipstick-600x600.webp' },
-  { label: 'Rosemary Cold-Pressed Hair Oil', url: '/images_ref/WhatsApp-Image-2025-09-19-at-16.45.56-300x300.webp' },
-  { label: 'Steam-Distilled Rose Hydrosol Mist', url: '/images_ref/WhatsApp-Image-2025-09-19-at-16.45.54-300x300.webp' },
-  { label: 'Rosemary Hydrosol Balancing Mist', url: '/images_ref/WhatsApp-Image-2025-09-19-at-16.46.23-300x300.webp' },
-  { label: 'Pain Relief Roll-On', url: '/images_ref/WhatsApp-Image-2025-09-19-at-16.46.17-1-300x300.webp' },
-  { label: 'Lemongrass Revitalizing Soap', url: '/images_ref/Lemongrass-300x300.webp' },
-  { label: 'Rosemary Essential Extract', url: '/images_ref/Rosmary-2-300x300.webp' }
-];
+const PRESET_IMAGES = PRESET_MEDIA_LIBRARY;
 
 const CATEGORIES = [
-  'Cold Processed Soaps',
-  'Pure Essential Oils',
-  'Lip & Facial Care',
-  'Botanical Mists',
-  'Hair & Scalp Rituals',
-  'Therapeutic Body Care',
+  ...PRODUCT_CATEGORIES.filter((c) => c !== 'All'),
   'Custom Category...'
 ];
 
@@ -182,7 +162,7 @@ export default function AdminDashboard({ onNavigateHome }) {
     stock: 50,
     lowStockThreshold: 10,
     volume: '100 g / 3.5 oz.',
-    image: '/images_ref/Frankin-300x300.webp',
+    image: '/product_media/frankincense-essential-oil.jpg',
     ingredients: '',
     description: '',
     ritual: '',

@@ -1,14 +1,7 @@
 import React, { useState } from 'react';
 import { Star, ShoppingBag, Eye, Check, ShieldCheck } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
-
-const CRAFT_TAG_BY_CATEGORY = {
-  'Cold Processed Soaps': '6-Week Cold Cured • Beeswax',
-  'Pure Essential Oils': 'Steam-Distilled • Single Origin',
-  'Botanical Mists': 'Pure Hydro-Distillate • Zero Alcohol',
-  'Lip & Facial Care': 'Raw Beeswax • Cold-Pressed Oils',
-  'Hair & Wellness': 'Slow Botanical Infusion'
-};
+import { CRAFT_TAG_BY_CATEGORY } from '../../data/productsData';
 
 export default function ProductCard({ product, onViewDetails, idx = 0 }) {
   const { addToCart } = useCart();
@@ -50,11 +43,11 @@ export default function ProductCard({ product, onViewDetails, idx = 0 }) {
         <img
           src={product.image}
           alt={product.title}
-          className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+          className="w-full h-full object-contain p-1.5 group-hover:scale-105 transition-transform duration-500"
           loading="lazy"
           onError={(e) => {
             e.currentTarget.onerror = null;
-            e.currentTarget.src = '/images_ref/Frankin-300x300.webp';
+            e.currentTarget.src = '/product_media/frankincense-essential-oil.jpg';
           }}
         />
 

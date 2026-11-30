@@ -65,7 +65,10 @@ export async function seedNeonDatabase() {
       );
     }
 
-    // 2. Seed Products (ON CONFLICT DO NOTHING so live stock/price/CMS edits are never overwritten)
+    // 2. Seed Products (Insert new SKUs, and auto-heal any legacy /images_ref/ rows)
+    const retiredIds = ['gb_prod_earthy_soap', 'gb_prod_lipstick'];
+    await query('DELETE FROM products WHERE id = ANY($1::text[]);', [retiredIds]);
+
     for (const p of store.products) {
       await query(
         `INSERT INTO products (
@@ -82,7 +85,12 @@ export async function seedNeonDatabase() {
           $23, $24, $25, $26,
           $27, $28, $29, $30, $31
         )
-        ON CONFLICT (id) DO NOTHING;`,
+        ON CONFLICT (id) DO UPDATE SET
+          volume = EXCLUDED.volume,
+          image = EXCLUDED.image,
+          gallery = EXCLUDED.gallery,
+          updated_at = CURRENT_TIMESTAMP
+        WHERE products.image LIKE '/images_ref/%';`,
         [
           p.id,
           p.title,
@@ -261,7 +269,10 @@ export async function seedNeonDatabase() {
           $15, $16, $17, $18,
           $19, $20, $21, $22, $23
         )
-        ON CONFLICT (id) DO NOTHING;`,
+        ON CONFLICT (id) DO UPDATE SET
+          items = EXCLUDED.items,
+          updated_at = CURRENT_TIMESTAMP
+        WHERE delivery_assignments.items::text LIKE '%/images_ref/%';`,
         [
           a.id,
           a.orderId,

@@ -9,7 +9,7 @@ console.log('========================================================\n');
 // 1. Verify UI-03 (BUG-UI-02): onError Fallback on images
 const productCardSrc = fs.readFileSync(path.join(__dirname, 'client/src/components/storefront/ProductCard.jsx'), 'utf8');
 assert(productCardSrc.includes('onError'), 'ProductCard.jsx must include onError handler');
-assert(productCardSrc.includes('/images_ref/Frankin-300x300.webp'), 'ProductCard.jsx must set fallback image');
+assert(productCardSrc.includes('/product_media/frankincense-essential-oil.jpg'), 'ProductCard.jsx must set fallback image');
 console.log('✅ [PASS] BUG-UI-02 (UI-03): ProductCard.jsx contains onError fallback image placeholder');
 
 // 2. Verify UI-12 (BUG-UI-01): App.jsx #checkout history pushState & popstate

@@ -65,7 +65,7 @@ router.post('/submissions', async (req, res, next) => {
       stock: Number(stock),
       ingredients: ingredients || '',
       description: description || '',
-      image: image || '/images_ref/Clear-skin-300x300.webp',
+      image: image || '/product_media/clear-skin-soap-1.jpg',
       fieldPhotos: Array.isArray(fieldPhotos) ? fieldPhotos : (fieldPhotos ? [fieldPhotos] : []),
       fieldVideos: Array.isArray(fieldVideos) ? fieldVideos : (fieldVideos ? [fieldVideos] : []),
       processingUnitPhotos: Array.isArray(processingUnitPhotos) ? processingUnitPhotos : (processingUnitPhotos ? [processingUnitPhotos] : []),

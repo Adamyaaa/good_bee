@@ -1181,7 +1181,7 @@ export default function DeliveryPartnerPortal({ onNavigateHome }) {
                   {selectedDelivery.items.map((prod, idx) => (
                     <div key={idx} className="p-3 flex items-center justify-between bg-white">
                       <div className="flex items-center gap-2.5">
-                        <img src={prod.image || '/images_ref/Frankin-300x300.webp'} alt={prod.title} className="w-8 h-8 rounded-lg object-cover" />
+                        <img src={prod.image || '/product_media/frankincense-essential-oil.jpg'} alt={prod.title} className="w-8 h-8 rounded-lg object-cover" />
                         <span className="font-medium text-gray-900">{prod.title}</span>
                       </div>
                       <span className="font-mono font-bold text-gray-700">Qty: {prod.quantity}</span>

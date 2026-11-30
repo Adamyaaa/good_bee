@@ -3,28 +3,28 @@ import { ArrowRight, Leaf } from 'lucide-react';
 
 const HERO_BOTANICALS = [
   {
-    name: 'Forest Beeswax & Deodar',
-    role: 'Breathable moisture seal',
-    searchKeyword: 'Bee Wax',
-    image: '/images_ref/Levendor-300x300.webp'
+    name: 'Forest Beeswax & Lavender',
+    role: '48H breathable moisture seal',
+    searchKeyword: 'Lavender',
+    image: '/product_media/lavender-apricot-body-butter-1.jpg'
   },
   {
     name: 'Donkey & Desi A2 Milk',
     role: 'Gentle ceramide barrier care',
     searchKeyword: 'Milk',
-    image: '/images_ref/Donkey-Milk-Soap-300x300.webp'
+    image: '/product_media/donkey-milk-soap.jpg'
   },
   {
     name: 'Wild Frankincense Resin',
     role: 'Firmness & skin calm',
     searchKeyword: 'Frankincense',
-    image: '/images_ref/Frankin-300x300.webp'
+    image: '/product_media/frankincense-essential-oil.jpg'
   },
   {
     name: 'Nilgiri Rosemary & Brahmi',
     role: 'Scalp & follicle vitality',
     searchKeyword: 'Rosemary',
-    image: '/images_ref/Rosmary-2-300x300.webp'
+    image: '/product_media/brahmi-neem-hair-oil.jpg'
   }
 ];
 

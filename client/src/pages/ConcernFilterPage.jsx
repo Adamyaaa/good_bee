@@ -177,7 +177,7 @@ export default function ConcernFilterPage({
                   className="w-full h-full object-cover object-center rounded-xl"
                   onError={(e) => {
                     e.currentTarget.onerror = null;
-                    e.currentTarget.src = '/images_ref/Frankin-300x300.webp';
+                    e.currentTarget.src = '/product_media/frankincense-essential-oil.jpg';
                   }}
                 />
               </div>

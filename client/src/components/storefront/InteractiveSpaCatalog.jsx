@@ -2,15 +2,9 @@ import React, { useState, useEffect, useMemo } from 'react';
 import ProductCard from './ProductCard';
 import { Search, Layers, ArrowRight, RotateCcw } from 'lucide-react';
 import { GoodBeeApi } from '../../services/api';
+import { PRODUCT_CATEGORIES } from '../../data/productsData';
 
-const CATEGORIES = [
-  'All',
-  'Cold Processed Soaps',
-  'Pure Essential Oils',
-  'Lip & Facial Care',
-  'Botanical Mists',
-  'Hair & Wellness'
-];
+const CATEGORIES = PRODUCT_CATEGORIES;
 const CONCERNS = [
   'All',
   'Hair Fall & Scalp',

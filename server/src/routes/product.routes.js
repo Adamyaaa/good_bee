@@ -112,8 +112,8 @@ router.post('/', requireAuth, requireRole([ROLES.ADMIN]), async (req, res, next)
       ingredients: Array.isArray(ingredients) ? ingredients : [ingredients],
       ritual: ritual || '',
       researchNotes: researchNotes || '',
-      image: image || 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=800&q=80',
-      gallery: [image || 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=800&q=80']
+      image: image || '/product_media/clear-skin-soap-1.jpg',
+      gallery: [image || '/product_media/clear-skin-soap-1.jpg']
     };
 
     const created = await createProduct(newProduct);

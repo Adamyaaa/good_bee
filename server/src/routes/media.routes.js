@@ -7,6 +7,7 @@ import {
   getSiteContent,
   saveSiteContent
 } from '../db/repo.js';
+import { CATALOG_PRODUCTS } from '../db/catalogProducts.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { ROLES, PRODUCT_STATUS } from '../config/constants.js';
 
@@ -14,23 +15,13 @@ const router = Router();
 
 router.use(requireAuth, requireRole([ROLES.MEDIA_MANAGER, ROLES.ADMIN]));
 
-const PRESET_LIBRARY = [
-  { label: 'Frankincense & Myrrh Soap', url: '/images_ref/Frankin-300x300.webp', category: 'Cold Processed Soaps' },
-  { label: 'Donkey Milk & Saffron Soap', url: '/images_ref/Donkey-Milk-Soap-300x300.webp', category: 'Cold Processed Soaps' },
-  { label: 'Clear-Skin Neem & Basil Soap', url: '/images_ref/Clear-skin-300x300.webp', category: 'Cold Processed Soaps' },
-  { label: 'Arabica Coffee Scrub Soap', url: '/images_ref/Coffee-300x300.webp', category: 'Cold Processed Soaps' },
-  { label: 'Wild Turmeric Glow Soap', url: '/images_ref/WhatsApp-Image-2025-09-19-at-16.46.14-1-300x300.webp', category: 'Cold Processed Soaps' },
-  { label: 'Pure Baby Soap (Ultra Mild)', url: '/images_ref/WhatsApp-Image-2025-09-19-at-16.46.01-300x300.webp', category: 'Cold Processed Soaps' },
-  { label: 'Lemongrass Revitalizing Soap', url: '/images_ref/Lemongrass-300x300.webp', category: 'Cold Processed Soaps' },
-  { label: 'Pink Lotus Lip Butter', url: '/images_ref/Pink-Lotus-300x300.webp', category: 'Lip & Facial Care' },
-  { label: 'Lavender Night Lip Balm', url: '/images_ref/Levendor-300x300.webp', category: 'Lip & Facial Care' },
-  { label: 'Moisture Tint Lipstick', url: '/images_ref/Lipstick-600x600.webp', category: 'Lip & Facial Care' },
-  { label: 'Rosemary Cold-Pressed Hair Oil', url: '/images_ref/WhatsApp-Image-2025-09-19-at-16.45.56-300x300.webp', category: 'Hair & Scalp Rituals' },
-  { label: 'Rosemary Hydrosol Balancing Mist', url: '/images_ref/WhatsApp-Image-2025-09-19-at-16.46.23-300x300.webp', category: 'Botanical Mists' },
-  { label: 'Steam-Distilled Rose Hydrosol Mist', url: '/images_ref/WhatsApp-Image-2025-09-19-at-16.45.54-300x300.webp', category: 'Botanical Mists' },
-  { label: 'Pain Relief Roll-On', url: '/images_ref/WhatsApp-Image-2025-09-19-at-16.46.17-1-300x300.webp', category: 'Therapeutic Body Care' },
-  { label: 'Rosemary Essential Extract', url: '/images_ref/Rosmary-2-300x300.webp', category: 'Pure Essential Oils' }
-];
+const PRESET_LIBRARY = CATALOG_PRODUCTS.flatMap((p) =>
+  (p.gallery && p.gallery.length > 0 ? p.gallery : [p.image]).map((url, idx) => ({
+    label: p.gallery && p.gallery.length > 1 ? `${p.title} (${idx + 1})` : p.title,
+    url,
+    category: p.category
+  }))
+);
 
 // GET /api/v1/media/products
 router.get('/products', async (req, res, next) => {

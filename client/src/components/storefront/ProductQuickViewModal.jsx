@@ -50,10 +50,10 @@ export default function ProductQuickViewModal({ product, onClose, onInstantBuy, 
               <img
                 src={selectedImage || product.image}
                 alt={product.title}
-                className="w-full h-full object-cover object-center"
+                className="w-full h-full object-contain p-2"
                 onError={(e) => {
                   e.currentTarget.onerror = null;
-                  e.currentTarget.src = '/images_ref/Frankin-300x300.webp';
+                  e.currentTarget.src = '/product_media/frankincense-essential-oil.jpg';
                 }}
               />
               {product.badge && (

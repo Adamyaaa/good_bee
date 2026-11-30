@@ -31,9 +31,9 @@ const HERO_SLIDES = [
       title: 'Frankincense Pure Essential Oil',
       price: 1450,
       mrp: 1750,
-      volume: '15 ml',
+      volume: '10 ml',
       category: 'Pure Essential Oils',
-      image: '/images_ref/Frankin-300x300.webp'
+      image: '/product_media/frankincense-essential-oil.jpg'
     }
   },
   {
@@ -55,7 +55,7 @@ const HERO_SLIDES = [
       mrp: 450,
       volume: '100 g',
       category: 'Cold Processed Soaps',
-      image: '/images_ref/Donkey-Milk-Soap-300x300.webp'
+      image: '/product_media/donkey-milk-soap.jpg'
     }
   },
   {
@@ -77,7 +77,7 @@ const HERO_SLIDES = [
       mrp: 650,
       volume: '100 ml',
       category: 'Botanical Mists',
-      image: '/images_ref/Pink-Lotus-300x300.webp'
+      image: '/product_media/rose-mist.jpg'
     }
   }
 ];
