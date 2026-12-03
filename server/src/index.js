@@ -40,8 +40,20 @@ app.use(express.json({ limit: '5mb' }));
 app.use(morgan('dev'));
 
 // Serve local product & brand media so mobile clients can load /product_media/* and /assets/*
-app.use('/product_media', express.static(path.resolve(__dirname, '../../client/public/product_media')));
-app.use('/assets', express.static(path.resolve(__dirname, '../../client/public/assets')));
+app.use(
+  '/product_media',
+  express.static(path.resolve(__dirname, '../../client/public/product_media'), {
+    maxAge: '1d',
+    etag: true
+  })
+);
+app.use(
+  '/assets',
+  express.static(path.resolve(__dirname, '../../client/public/assets'), {
+    maxAge: '1d',
+    etag: true
+  })
+);
 
 // API Routes
 app.use('/api/v1/auth', authRoutes);

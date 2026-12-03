@@ -43,7 +43,7 @@ export const CartProvider = ({ children }) => {
    * SHOP-11: Clamped Add to Cart
    * Never accepts 0, negative values, or NaN. Always enforces clean positive quantity.
    */
-  const executeAddToCart = (product, quantity = 1) => {
+  const executeAddToCart = (product, quantity = 1, openDrawer = true) => {
     const cleanQty = Math.max(1, parseInt(quantity, 10) || 1);
     setItems((prev) => {
       const existing = prev.find((item) => item.id === product.id);
@@ -67,14 +67,16 @@ export const CartProvider = ({ children }) => {
         }
       ];
     });
-    setIsDrawerOpen(true);
+    if (openDrawer) {
+      setIsDrawerOpen(true);
+    }
   };
 
   /**
    * Add to Cart (frictionless guest & signed-in shopping bag)
    */
-  const addToCart = (product, quantity = 1) => {
-    executeAddToCart(product, quantity);
+  const addToCart = (product, quantity = 1, openDrawer = true) => {
+    executeAddToCart(product, quantity, openDrawer);
     return true;
   };
 

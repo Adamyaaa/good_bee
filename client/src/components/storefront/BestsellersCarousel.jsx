@@ -28,9 +28,9 @@ const CURATED_BESTSELLER_IDS = [
 ];
 
 export default function BestsellersCarousel({ onQuickView, onExploreAll }) {
-  const [allProducts, setAllProducts] = useState([]);
+  const [allProducts, setAllProducts] = useState(() => GoodBeeApi.getInitialProductsSync());
   const [activeTab, setActiveTab] = useState('all');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const trackRef = useRef(null);
 
   useEffect(() => {
@@ -38,10 +38,10 @@ export default function BestsellersCarousel({ onQuickView, onExploreAll }) {
     const load = () => {
       GoodBeeApi.fetchProducts()
         .then((list) => {
-          if (mounted) {
-            setAllProducts(list || []);
-            setLoading(false);
+          if (mounted && Array.isArray(list) && list.length > 0) {
+            setAllProducts(list);
           }
+          if (mounted) setLoading(false);
         })
         .catch(() => {
           if (mounted) setLoading(false);

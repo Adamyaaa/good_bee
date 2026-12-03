@@ -1,13 +1,18 @@
 import React, { useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { CartProvider, useCart } from './context/CartContext';
+import { LocationProvider, useLocationInfo } from './context/LocationContext';
+import { WishlistProvider } from './context/WishlistContext';
 
 // Components
 import ScrollProgress from './components/common/ScrollProgress';
 import Navbar from './components/common/Navbar';
 import Footer from './components/common/Footer';
 import WhatsAppConcierge from './components/common/WhatsAppConcierge';
+import SplashScreen from './components/common/SplashScreen';
+import LocationPromptModal from './components/common/LocationPromptModal';
 import CartDrawer from './components/storefront/CartDrawer';
+import WishlistDrawer from './components/storefront/WishlistDrawer';
 
 // SPA Sections
 import Hero from './components/storefront/Hero';
@@ -32,11 +37,12 @@ import AuthPage from './pages/AuthPage';
 import { motion, MotionConfig } from 'framer-motion';
 
 // Icons for editorial sections
-import { FlaskConical, ShieldCheck, ArrowRight, Star, Gift, GripVertical, Award, Leaf } from 'lucide-react';
+import { FlaskConical, ShieldCheck, ArrowRight, Star, Gift, GripVertical, Award, Leaf, MapPin } from 'lucide-react';
 
 function SpaLandingContent() {
   const { user } = useAuth();
   const { addToCart, setIsDrawerOpen } = useCart();
+  const { locationInfo, setIsLocationPromptOpen } = useLocationInfo();
 
   // Modal states for seamless SPA experience
   const [selectedConcern, setSelectedConcern] = useState('All');
@@ -218,9 +224,22 @@ function SpaLandingContent() {
   };
 
   const handleInstantBuy = (product, quantity = 1) => {
-    addToCart(product, quantity);
+    addToCart(product, quantity, false);
     handleOpenCheckout();
   };
+
+  React.useEffect(() => {
+    const onInstantBuyEvent = (e) => {
+      const detail = e?.detail || {};
+      if (detail.product && !detail.skipAdd) {
+        addToCart(detail.product, detail.quantity || 1, false);
+      }
+      setQuickViewProduct(null);
+      handleOpenCheckout();
+    };
+    window.addEventListener('goodbee_instant_buy', onInstantBuyEvent);
+    return () => window.removeEventListener('goodbee_instant_buy', onInstantBuyEvent);
+  }, []);
 
   return (
     <div className="min-h-screen overflow-x-clip flex flex-col justify-between selection:bg-brand-gold selection:text-brand-charcoal bg-brand-ivory text-brand-charcoal">
@@ -325,6 +344,28 @@ function SpaLandingContent() {
               }}
             />
           </div>
+
+          {locationInfo?.pincode && (
+            <div className="bg-[#FAF7F2] border-b border-brand-gold/20 px-4 py-1.5 text-[11px] text-gray-700">
+              <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <MapPin className="w-3.5 h-3.5 text-[#5B0868] flex-shrink-0" />
+                  <span className="truncate">
+                    Delivering to <strong className="text-[#1A1918]">{locationInfo.city} ({locationInfo.pincode})</strong> •{' '}
+                    <span className="text-emerald-700 font-semibold">{locationInfo.etaLabel}</span>
+                    {locationInfo.climateTip ? ` — ${locationInfo.climateTip}` : ''}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsLocationPromptOpen(true)}
+                  className="text-[11px] font-bold text-[#5B0868] hover:underline flex-shrink-0 cursor-pointer"
+                >
+                  Change PIN
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* 1. Product-First Split Editorial Hero & 5-Pillar Icon Trust Strip */}
           <Hero
@@ -502,6 +543,15 @@ function SpaLandingContent() {
       {/* Global Slide-Over Shopping Bag */}
       <CartDrawer onCheckout={handleOpenCheckout} />
 
+      {/* Global Slide-Over Wishlist */}
+      <WishlistDrawer
+        onBuyNow={handleInstantBuy}
+        onViewProduct={(prod) => setQuickViewProduct(prod)}
+      />
+
+      {/* Location Permission & Pincode Modal */}
+      <LocationPromptModal />
+
       {/* Floating WhatsApp Concierge */}
       <WhatsAppConcierge bottomOffset={Boolean(activePdpProduct && !isCheckoutOpen && !isAuthPageOpen.isOpen)} />
 
@@ -567,6 +617,8 @@ function SpaLandingContent() {
         isOpen={portalModalConfig.isOpen}
         initialRole={portalModalConfig.role}
         onClose={() => setPortalModalConfig({ isOpen: false, role: 'CUSTOMER' })}
+        onInstantBuy={handleInstantBuy}
+        onOpenTrackOrder={() => setIsTrackOrderOpen(true)}
       />
 
     </div>
@@ -574,12 +626,23 @@ function SpaLandingContent() {
 }
 
 export default function App() {
+  const [showSplash, setShowSplash] = useState(true);
+
+  React.useEffect(() => {
+    GoodBeeApi.warmUp();
+  }, []);
+
   return (
     <MotionConfig reducedMotion="user">
       <AuthProvider>
-        <CartProvider>
-          <SpaLandingContent />
-        </CartProvider>
+        <LocationProvider splashDone={!showSplash}>
+          <WishlistProvider>
+            <CartProvider>
+              <SpaLandingContent />
+              {showSplash && <SplashScreen durationMs={750} onFinish={() => setShowSplash(false)} />}
+            </CartProvider>
+          </WishlistProvider>
+        </LocationProvider>
       </AuthProvider>
     </MotionConfig>
   );

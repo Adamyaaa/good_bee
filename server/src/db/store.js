@@ -402,7 +402,11 @@ class DataStore {
         password: 'customer',
         role: ROLES.CUSTOMER,
         phone: '+919876543204',
+        city: 'Mumbai',
+        state: 'Maharashtra',
+        pincode: '400050',
         loyaltyPoints: 340,
+        wishlist: [],
         addresses: [
           {
             id: 'addr_1',

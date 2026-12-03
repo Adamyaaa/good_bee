@@ -1,14 +1,39 @@
-import React, { useState } from 'react';
-import { X, Star, ShoppingBag, MessageCircle, ShieldCheck, Droplets, FlaskConical, Check, ArrowRight } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import {
+  X,
+  Star,
+  ShoppingBag,
+  MessageCircle,
+  ShieldCheck,
+  Check,
+  ArrowRight,
+  Heart,
+  MapPin,
+  Zap,
+  Minus,
+  Plus
+} from 'lucide-react';
 import { useCart } from '../../context/CartContext';
+import { useWishlist } from '../../context/WishlistContext';
+import { useLocationInfo } from '../../context/LocationContext';
 
 export default function ProductQuickViewModal({ product, onClose, onInstantBuy, onOpenDedicatedPage }) {
   const { addToCart } = useCart();
+  const { isWishlisted, toggleWishlist } = useWishlist();
+  const { locationInfo, setIsLocationPromptOpen } = useLocationInfo();
   const [quantity, setQuantity] = useState(1);
   const [selectedImage, setSelectedImage] = useState(product?.image || '');
   const [addedNotice, setAddedNotice] = useState(false);
 
+  useEffect(() => {
+    setQuantity(1);
+    setSelectedImage(product?.image || '');
+    setAddedNotice(false);
+  }, [product?.id, product?.image]);
+
   if (!product) return null;
+
+  const wishlisted = isWishlisted(product.id);
 
   const effectiveMrp =
     product.mrp && product.mrp > product.price
@@ -18,12 +43,12 @@ export default function ProductQuickViewModal({ product, onClose, onInstantBuy, 
   const discountPercent = Math.round(((effectiveMrp - product.price) / effectiveMrp) * 100);
 
   const handleAddToCart = () => {
-    addToCart(product, quantity);
+    addToCart(product, quantity, true);
     setAddedNotice(true);
     setTimeout(() => {
       setAddedNotice(false);
       onClose();
-    }, 1500);
+    }, 1200);
   };
 
   const whatsappInquiryUrl = `https://wa.me/919963075000?text=${encodeURIComponent(
@@ -32,18 +57,32 @@ export default function ProductQuickViewModal({ product, onClose, onInstantBuy, 
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-brand-charcoal/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="relative bg-brand-ivory rounded-3xl border border-brand-gold/40 shadow-2xl max-w-4xl w-full overflow-hidden animate-in fade-in zoom-in-95 duration-300">
-        
-        {/* Close Button */}
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 z-20 p-2 text-brand-charcoal hover:text-brand-gold-dark bg-brand-cream/80 backdrop-blur-sm rounded-full transition-colors"
-        >
-          <X className="w-5 h-5" />
-        </button>
+      <div className="relative bg-brand-ivory rounded-3xl border border-brand-gold/40 shadow-2xl max-w-4xl w-full overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+        {/* Top Right Controls: Wishlist + Close */}
+        <div className="absolute top-4 right-4 z-20 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => toggleWishlist(product)}
+            aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+            className={`p-2 rounded-full border transition-colors cursor-pointer ${
+              wishlisted
+                ? 'bg-rose-50 border-rose-300 text-rose-600'
+                : 'bg-brand-cream/90 border-brand-gold/30 text-brand-charcoal hover:text-[#5B0868]'
+            }`}
+          >
+            <Heart className={`w-4 h-4 ${wishlisted ? 'fill-rose-500 text-rose-500' : ''}`} />
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-2 text-brand-charcoal hover:text-brand-gold-dark bg-brand-cream/90 backdrop-blur-sm rounded-full transition-colors cursor-pointer"
+            aria-label="Close product modal"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 p-6 sm:p-8">
-          
           {/* Gallery Col (5) */}
           <div className="md:col-span-5 space-y-3">
             <div className="relative rounded-2xl overflow-hidden border border-gray-200 bg-[#FAF7F2] aspect-square shadow-sm">
@@ -68,8 +107,9 @@ export default function ProductQuickViewModal({ product, onClose, onInstantBuy, 
                 {product.gallery.map((img, i) => (
                   <button
                     key={i}
+                    type="button"
                     onClick={() => setSelectedImage(img)}
-                    className={`w-14 h-14 rounded-lg overflow-hidden border ${
+                    className={`w-14 h-14 rounded-lg overflow-hidden border cursor-pointer ${
                       selectedImage === img ? 'border-brand-gold' : 'border-transparent opacity-70'
                     }`}
                   >
@@ -83,7 +123,7 @@ export default function ProductQuickViewModal({ product, onClose, onInstantBuy, 
           {/* Details Col (7) */}
           <div className="md:col-span-7 space-y-4 flex flex-col justify-between">
             <div className="space-y-3">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 pr-20">
                 <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded bg-brand-cream text-brand-gold-dark border border-brand-gold/20">
                   {product.category}
                 </span>
@@ -105,7 +145,9 @@ export default function ProductQuickViewModal({ product, onClose, onInstantBuy, 
                       ))}
                     </div>
                     <span className="font-bold text-brand-charcoal">{Number(product.rating).toFixed(1)}</span>
-                    <span className="text-[11px] text-brand-muted">({product.reviewsCount} {product.reviewsCount === 1 ? 'review' : 'reviews'})</span>
+                    <span className="text-[11px] text-brand-muted">
+                      ({product.reviewsCount} {product.reviewsCount === 1 ? 'review' : 'reviews'})
+                    </span>
                   </>
                 ) : (
                   <span className="text-[11px] text-[#586959] font-semibold flex items-center gap-1.5">
@@ -128,7 +170,29 @@ export default function ProductQuickViewModal({ product, onClose, onInstantBuy, 
                 </span>
               </div>
 
-              {/* Low Stock Alert (Only shown when under 10) */}
+              {/* Delivery Pincode ETA Bar */}
+              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white border border-brand-gold/25 text-xs">
+                <div className="flex items-center gap-2 min-w-0">
+                  <MapPin className="w-3.5 h-3.5 text-[#5B0868] flex-shrink-0" />
+                  {locationInfo?.pincode ? (
+                    <span className="truncate text-gray-800">
+                      Delivering to <strong>{locationInfo.city} ({locationInfo.pincode})</strong> •{' '}
+                      <span className="text-emerald-700 font-semibold">{locationInfo.etaLabel}</span>
+                    </span>
+                  ) : (
+                    <span className="text-gray-600 truncate">Detect pincode for delivery ETA</span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsLocationPromptOpen(true)}
+                  className="text-[11px] font-bold text-[#5B0868] hover:underline flex-shrink-0 cursor-pointer"
+                >
+                  {locationInfo?.pincode ? 'Change' : 'Check PIN'}
+                </button>
+              </div>
+
+              {/* Low Stock Alert */}
               {typeof product.stock === 'number' && product.stock > 0 && product.stock < 10 && (
                 <div className="p-2.5 bg-rose-50/60 rounded-xl border border-rose-200">
                   <span className="text-xs text-rose-700 font-bold">
@@ -141,7 +205,7 @@ export default function ProductQuickViewModal({ product, onClose, onInstantBuy, 
                 {product.productDetails?.description || product.description || product.shortDescription}
               </p>
 
-              {/* Key Highlights / About This Product Snippet */}
+              {/* Key Highlights */}
               {(product.productDetails?.about?.length > 0 || (product.ingredients && product.ingredients.length > 0)) && (
                 <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 space-y-1">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-[#5B0868] block">
@@ -158,32 +222,57 @@ export default function ProductQuickViewModal({ product, onClose, onInstantBuy, 
               )}
             </div>
 
-            {/* Actions */}
+            {/* Quantity Box & Actions */}
             <div className="space-y-3 pt-3 border-t border-gray-100">
-              <div className="flex items-center gap-3">
-                {/* Qty */}
-                <div className="flex items-center border border-gray-200 rounded-xl bg-gray-50 px-3 py-1.5 text-xs">
-                  <button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="font-bold px-1.5 cursor-pointer">-</button>
-                  <span className="font-bold px-2.5">{quantity}</span>
-                  <button onClick={() => setQuantity(quantity + 1)} className="font-bold px-1.5 cursor-pointer">+</button>
+              <div className="flex flex-wrap items-center gap-2.5">
+                {/* Explicit Quantity Box */}
+                <div
+                  className="flex items-center border border-brand-gold/40 rounded-xl bg-white px-2.5 py-2 text-xs shadow-2xs"
+                  aria-label="Quantity selector"
+                >
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mr-2">
+                    Qty
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Decrease quantity"
+                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                    className="p-1 rounded-md hover:bg-purple-50 text-brand-charcoal hover:text-[#5B0868] cursor-pointer"
+                  >
+                    <Minus className="w-3.5 h-3.5" />
+                  </button>
+                  <span className="font-bold px-3 text-sm text-[#1A1918] min-w-[28px] text-center">
+                    {quantity}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Increase quantity"
+                    onClick={() => setQuantity((q) => Math.min(99, q + 1))}
+                    className="p-1 rounded-md hover:bg-purple-50 text-brand-charcoal hover:text-[#5B0868] cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
                 </div>
 
                 <button
+                  type="button"
                   onClick={handleAddToCart}
-                  className="flex-1 py-3 bg-white text-brand-charcoal border border-gray-200 hover:bg-gray-50 text-xs font-semibold uppercase tracking-wider rounded-xl transition-colors flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+                  className="flex-1 min-w-[130px] py-3 bg-white text-brand-charcoal border border-gray-200 hover:bg-gray-50 text-xs font-semibold uppercase tracking-wider rounded-xl transition-colors flex items-center justify-center gap-2 shadow-sm cursor-pointer"
                 >
                   <ShoppingBag className="w-4 h-4 text-[#5B0868]" />
                   <span>Add to Bag</span>
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => {
                     onClose();
                     onInstantBuy(product, quantity);
                   }}
-                  className="px-5 py-3 bg-[#5B0868] text-white text-xs font-bold uppercase tracking-wider rounded-xl hover:bg-[#480653] transition-colors shadow-sm flex items-center gap-1 cursor-pointer"
+                  className="px-5 py-3 bg-[#5B0868] text-white text-xs font-bold uppercase tracking-wider rounded-xl hover:bg-[#480653] transition-colors shadow-sm flex items-center gap-1.5 cursor-pointer"
                 >
-                  <span>Buy Now</span>
+                  <Zap className="w-3.5 h-3.5 text-amber-300" />
+                  <span>Buy Now (₹{(product.price * quantity).toLocaleString('en-IN')})</span>
                 </button>
               </div>
 
@@ -218,14 +307,9 @@ export default function ProductQuickViewModal({ product, onClose, onInstantBuy, 
                 <span>View Full Product Details</span>
                 <ArrowRight className="w-3.5 h-3.5 text-brand-gold-dark" />
               </button>
-              <span className="hidden">
-</span>
             </div>
-
           </div>
-
         </div>
-
       </div>
     </div>
   );

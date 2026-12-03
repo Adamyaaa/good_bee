@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
+import { useLocationInfo } from '../context/LocationContext';
 import DynamicPaymentQrModal from '../components/storefront/DynamicPaymentQrModal';
 import { GoodBeeApi } from '../services/api';
 import { ShieldCheck, QrCode, CheckCircle2, MessageCircle, ArrowLeft, ArrowRight, MapPin, Zap, Loader2 } from 'lucide-react';
@@ -34,20 +35,29 @@ const SAVED_ADDRESS_PRESETS = [
 export default function Checkout({ onBack, onNavigateHome }) {
   const { items, subtotal, discount, shipping, total, promoterCode, clearCart } = useCart();
   const { user, token } = useAuth();
+  const { locationInfo, setIsLocationPromptOpen } = useLocationInfo();
+
+  const savedAddr = Array.isArray(user?.addresses) && user.addresses.length > 0 ? user.addresses[0] : null;
+
+  const initialState = locationInfo?.state || user?.state || savedAddr?.state || 'Maharashtra';
+  const initialCity = locationInfo?.city || user?.city || savedAddr?.city || 'Mumbai';
 
   const [form, setForm] = useState({
     name: user ? user.name : '',
     email: user ? user.email : '',
     phone: user ? user.phone : '',
-    street: '402, High Street',
-    city: 'Mumbai',
-    state: 'Maharashtra',
-    pincode: '400001',
+    street: savedAddr?.street || '402, High Street',
+    city: initialCity,
+    state: STATE_CITIES[initialState] ? initialState : 'Other State / UT',
+    pincode: locationInfo?.pincode || user?.pincode || savedAddr?.pincode || '400001',
     paymentMethod: 'DYNAMIC_UPI_QR'
   });
 
-  const [isCustomCity, setIsCustomCity] = useState(false);
-  const [customCity, setCustomCity] = useState('');
+  const [isCustomCity, setIsCustomCity] = useState(() => {
+    const list = STATE_CITIES[STATE_CITIES[initialState] ? initialState : 'Other State / UT'] || [];
+    return Boolean(initialCity && !list.includes(initialCity));
+  });
+  const [customCity, setCustomCity] = useState(initialCity);
   const [selectedAddressPreset, setSelectedAddressPreset] = useState(null);
   const [pincodeLoading, setPincodeLoading] = useState(false);
   const [pincodeMessage, setPincodeMessage] = useState('');
@@ -523,9 +533,19 @@ Action: Please print lot batch certificate and initiate packaging.`;
                   <span className="w-6 h-6 rounded-lg bg-[#5B0868] text-white text-xs font-sans font-bold flex items-center justify-center">2</span>
                   <span>Delivery Destination</span>
                 </h3>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-200 self-start sm:self-auto">
-                  PIN Auto-Fill Ready
-                </span>
+                <div className="flex items-center gap-2 self-start sm:self-auto">
+                  <button
+                    type="button"
+                    onClick={() => setIsLocationPromptOpen(true)}
+                    className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-purple-50 text-[#5B0868] border border-purple-200 hover:bg-purple-100 cursor-pointer flex items-center gap-1"
+                  >
+                    <MapPin className="w-3 h-3" />
+                    <span>{locationInfo?.pincode ? `GPS: ${locationInfo.pincode}` : 'Detect Location'}</span>
+                  </button>
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-200">
+                    PIN Auto-Fill Ready
+                  </span>
+                </div>
               </div>
 
               {/* Quick Select Saved Address Pills */}

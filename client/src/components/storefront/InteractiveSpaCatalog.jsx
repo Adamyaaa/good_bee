@@ -21,8 +21,8 @@ export default function InteractiveSpaCatalog({
   externalSearchQuery = '',
   onExploreRoutines
 }) {
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [products, setProducts] = useState(() => GoodBeeApi.getInitialProductsSync());
+  const [loading, setLoading] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedConcern, setSelectedConcern] = useState(activeConcern);
   const [searchQuery, setSearchQuery] = useState(externalSearchQuery);
@@ -68,7 +68,13 @@ export default function InteractiveSpaCatalog({
   }, [activeConcern]);
 
   useEffect(() => {
-    fetchProducts();
+    const params = {};
+    if (selectedCategory !== 'All') params.category = selectedCategory;
+    if (selectedConcern !== 'All') params.concern = selectedConcern;
+    if (searchQuery.trim()) params.search = searchQuery.trim();
+    setProducts(GoodBeeApi.getInitialProductsSync(params));
+
+    fetchProducts(true);
     const handleCatalogUpdate = () => fetchProducts(true);
     window.addEventListener('goodbee_catalog_updated', handleCatalogUpdate);
     return () => window.removeEventListener('goodbee_catalog_updated', handleCatalogUpdate);

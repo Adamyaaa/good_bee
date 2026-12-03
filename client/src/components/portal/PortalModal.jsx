@@ -12,7 +12,7 @@ import MediaManagerPortal from '../../pages/MediaManagerPortal';
 import DeliveryPartnerPortal from '../../pages/DeliveryPartnerPortal';
 import Login from '../../pages/Login';
 
-export default function PortalModal({ initialRole = null, isOpen, onClose }) {
+export default function PortalModal({ initialRole = null, isOpen, onClose, onInstantBuy, onOpenTrackOrder }) {
   const { user, logout } = useAuth();
   const [requestedPortal, setRequestedPortal] = useState(initialRole || (user ? user.role : 'CUSTOMER'));
 
@@ -266,7 +266,17 @@ export default function PortalModal({ initialRole = null, isOpen, onClose }) {
         ) : requestedPortal === 'PROMOTER' ? (
           <PromoterPortal onNavigateHome={onClose} />
         ) : (
-          <CustomerPortal onNavigateHome={onClose} />
+          <CustomerPortal
+            onNavigateHome={onClose}
+            onBuyNow={(prod, qty) => {
+              onClose();
+              onInstantBuy?.(prod, qty);
+            }}
+            onOpenTrackOrder={() => {
+              onClose();
+              onOpenTrackOrder?.();
+            }}
+          />
         )}
       </main>
 

@@ -33,6 +33,7 @@ export function mapUserRow(r) {
     referralCode: r.referral_code || '',
     city: r.city || '',
     state: r.state || '',
+    pincode: r.pincode || '',
     partnerCode: r.partner_code || '',
     vehicleType: r.vehicle_type || '',
     vehicleNumber: r.vehicle_number || '',
@@ -43,6 +44,7 @@ export function mapUserRow(r) {
     earnings: r.earnings !== null && r.earnings !== undefined ? Number(r.earnings) : 0,
     title: r.title || '',
     addresses: parseJson(r.addresses, []),
+    wishlist: parseJson(r.wishlist, []),
     status: r.status || 'ACTIVE',
     createdAt: r.created_at
   };
@@ -239,9 +241,9 @@ export async function createUser(u) {
       `INSERT INTO users (
         id, name, email, password_hash, role, phone, company_name, lab_cert_id,
         dealer_code, gst_number, tier, commission_margin_pct, loyalty_points,
-        referral_code, city, state, status
+        referral_code, city, state, pincode, addresses, wishlist, status
       )
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)`,
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)`,
       [
         u.id,
         u.name,
@@ -259,12 +261,20 @@ export async function createUser(u) {
         u.referralCode || null,
         u.city || null,
         u.state || null,
+        u.pincode || null,
+        JSON.stringify(Array.isArray(u.addresses) ? u.addresses : []),
+        JSON.stringify(Array.isArray(u.wishlist) ? u.wishlist : []),
         u.status || 'ACTIVE'
       ]
     );
     return findUserById(u.id);
   }
-  store.users.push(u);
+  store.users.push({
+    ...u,
+    pincode: u.pincode || '',
+    addresses: Array.isArray(u.addresses) ? u.addresses : [],
+    wishlist: Array.isArray(u.wishlist) ? u.wishlist : []
+  });
   return u;
 }
 
@@ -285,9 +295,10 @@ export async function updateUserById(id, fields) {
       `UPDATE users SET
         name = $1, email = $2, role = $3, phone = $4, company_name = $5,
         dealer_code = $6, gst_number = $7, tier = $8, commission_margin_pct = $9,
-        city = $10, state = $11, vehicle_type = $12, vehicle_number = $13,
-        delivery_zone = $14, duty_status = $15, status = $16, updated_at = CURRENT_TIMESTAMP
-      WHERE id = $17`,
+        city = $10, state = $11, pincode = $12, addresses = $13, wishlist = $14,
+        vehicle_type = $15, vehicle_number = $16,
+        delivery_zone = $17, duty_status = $18, status = $19, updated_at = CURRENT_TIMESTAMP
+      WHERE id = $20`,
       [
         merged.name,
         merged.email,
@@ -300,6 +311,9 @@ export async function updateUserById(id, fields) {
         merged.commissionMarginPct ?? 0,
         merged.city || null,
         merged.state || null,
+        merged.pincode || null,
+        JSON.stringify(Array.isArray(merged.addresses) ? merged.addresses : []),
+        JSON.stringify(Array.isArray(merged.wishlist) ? merged.wishlist : []),
         merged.vehicleType || null,
         merged.vehicleNumber || null,
         merged.deliveryZone || null,

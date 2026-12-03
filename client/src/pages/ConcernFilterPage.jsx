@@ -22,8 +22,14 @@ export default function ConcernFilterPage({
   const [activeSubPill, setActiveSubPill] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('featured');
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [products, setProducts] = useState(() => {
+    const initConcern = getConcernById(initialConcernId);
+    const allList = GoodBeeApi.getInitialProductsSync({});
+    return initConcern?.productIds?.length
+      ? allList.filter((p) => initConcern.productIds.includes(p.id))
+      : allList;
+  });
+  const [loading, setLoading] = useState(false);
 
   // Sync when initialConcernId changes
   useEffect(() => {
@@ -39,7 +45,7 @@ export default function ConcernFilterPage({
 
   // Fetch and filter products whenever concern, subPill, or search changes (and sync on live updates)
   useEffect(() => {
-    fetchFilteredProducts();
+    fetchFilteredProducts(true);
     const handleCatalogUpdate = () => fetchFilteredProducts(true);
     window.addEventListener('goodbee_catalog_updated', handleCatalogUpdate);
     return () => window.removeEventListener('goodbee_catalog_updated', handleCatalogUpdate);

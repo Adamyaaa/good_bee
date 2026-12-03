@@ -229,6 +229,40 @@ export const AuthProvider = ({ children }) => {
     window.dispatchEvent(new CustomEvent('goodbee_auth_logout'));
   };
 
+  const updateProfile = async (patch) => {
+    const activeToken = token || localStorage.getItem('goodbee_token');
+    if (!activeToken) {
+      throw new Error('Please sign in to save account details.');
+    }
+
+    const res = await fetch('/api/v1/auth/profile', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${activeToken}`
+      },
+      body: JSON.stringify(patch)
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.user) {
+      throw new Error(data.error || 'Failed to update account details');
+    }
+
+    const safeUser = { ...data.user };
+    delete safeUser.password;
+    delete safeUser.passwordSecondary;
+    delete safeUser.passwordHash;
+
+    setUser(safeUser);
+    localStorage.setItem('goodbee_user', JSON.stringify(safeUser));
+    if (data.token) {
+      setToken(data.token);
+      localStorage.setItem('goodbee_token', data.token);
+    }
+    return safeUser;
+  };
+
   const quickSwitchRole = async (targetRole) => {
     const demo = DEMO_ACCOUNTS[targetRole];
     if (demo) {
@@ -237,7 +271,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, login, register, logout, quickSwitchRole, DEMO_ACCOUNTS }}>
+    <AuthContext.Provider value={{ user, token, login, register, logout, updateProfile, quickSwitchRole, DEMO_ACCOUNTS }}>
       {children}
     </AuthContext.Provider>
   );

@@ -21,16 +21,16 @@ export async function seedNeonDatabase() {
         `INSERT INTO users (
           id, name, email, password_hash, role, phone, company_name, lab_cert_id,
           dealer_code, gst_number, tier, commission_margin_pct, loyalty_points,
-          referral_code, city, state, partner_code, vehicle_type, vehicle_number,
+          referral_code, city, state, pincode, partner_code, vehicle_type, vehicle_number,
           delivery_zone, duty_status, total_orders, total_spend, earnings, title,
-          addresses, status
+          addresses, wishlist, status
         )
         VALUES (
           $1, $2, $3, $4, $5, $6, $7, $8,
           $9, $10, $11, $12, $13,
-          $14, $15, $16, $17, $18, $19,
-          $20, $21, $22, $23, $24, $25,
-          $26, $27
+          $14, $15, $16, $17, $18, $19, $20,
+          $21, $22, $23, $24, $25, $26,
+          $27, $28, $29
         )
         ON CONFLICT (id) DO NOTHING;`,
         [
@@ -50,6 +50,7 @@ export async function seedNeonDatabase() {
           u.referralCode || null,
           u.city || null,
           u.state || null,
+          u.pincode || null,
           u.partnerCode || null,
           u.vehicleType || null,
           u.vehicleNumber || null,
@@ -60,6 +61,7 @@ export async function seedNeonDatabase() {
           u.earnings || 0,
           u.title || null,
           JSON.stringify(u.addresses || []),
+          JSON.stringify(u.wishlist || []),
           u.status || 'ACTIVE'
         ]
       );

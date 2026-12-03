@@ -1,6 +1,8 @@
 import QRCode from 'qrcode';
 import { INITIAL_PRODUCTS } from './api';
 import { validatePasswordForRegistration } from '../utils/passwordStrength';
+import { CONCERNS_DATA } from '../data/concernsData';
+import { BRANDING_ASSETS, STORE_POLICIES, evaluatePincodeLocal } from '../data/storePolicies';
 
 // Initial Mock Storage Seeds
 const DEFAULT_USERS = [
@@ -1081,6 +1083,70 @@ export async function handleMockApiRequest(url, init = {}) {
     return jsonResponse({ user: currentUser });
   }
 
+  // 2.3 Auth: Editable Profile
+  if (path === '/api/v1/auth/profile' && method === 'PUT') {
+    const currentUser = JSON.parse(localStorage.getItem('goodbee_user') || 'null');
+    if (!currentUser) {
+      return jsonResponse({ error: 'Authentication required.' }, 401);
+    }
+    const users = getStored('goodbee_users', DEFAULT_USERS);
+    const idx = users.findIndex((u) => u.id === currentUser.id || u.email === currentUser.email);
+    const patch = {};
+    if (body.name !== undefined) {
+      if (!String(body.name).trim()) return jsonResponse({ error: 'Name cannot be empty.' }, 400);
+      patch.name = String(body.name).trim();
+    }
+    if (body.phone !== undefined) patch.phone = String(body.phone).trim();
+    if (body.city !== undefined) patch.city = String(body.city).trim();
+    if (body.state !== undefined) patch.state = String(body.state).trim();
+    if (body.pincode !== undefined) patch.pincode = String(body.pincode).replace(/\D/g, '').slice(0, 6);
+    if (Array.isArray(body.addresses)) patch.addresses = body.addresses;
+
+    const updatedUser = { ...currentUser, ...patch };
+    if (idx !== -1) {
+      users[idx] = { ...users[idx], ...patch };
+      setStored('goodbee_users', users);
+    }
+    const { password, passwordSecondary, passwordHash, ...safeUser } = updatedUser;
+    localStorage.setItem('goodbee_user', JSON.stringify(safeUser));
+    return jsonResponse({
+      message: 'Account details updated successfully.',
+      user: safeUser,
+      token: `gb_demo_token_${safeUser.id}_${Date.now()}`
+    });
+  }
+
+  // 2.4 Auth: Wishlist
+  if (path === '/api/v1/auth/wishlist' && method === 'GET') {
+    const currentUser = JSON.parse(localStorage.getItem('goodbee_user') || 'null');
+    if (!currentUser) return jsonResponse({ error: 'Authentication required.' }, 401);
+    const list = Array.isArray(currentUser.wishlist) ? currentUser.wishlist : getStored('goodbee_wishlist', []);
+    return jsonResponse({ count: list.length, productIds: list });
+  }
+
+  if (path === '/api/v1/auth/wishlist' && method === 'PUT') {
+    const currentUser = JSON.parse(localStorage.getItem('goodbee_user') || 'null');
+    if (!currentUser) return jsonResponse({ error: 'Authentication required.' }, 401);
+    const deduped = [...new Set((Array.isArray(body.productIds) ? body.productIds : []).map((id) => String(id).trim()).filter(Boolean))];
+    const updatedUser = { ...currentUser, wishlist: deduped };
+    localStorage.setItem('goodbee_user', JSON.stringify(updatedUser));
+    setStored('goodbee_wishlist', deduped);
+    return jsonResponse({ message: 'Wishlist updated.', count: deduped.length, productIds: deduped });
+  }
+
+  if (path === '/api/v1/auth/wishlist/toggle' && method === 'POST') {
+    const currentUser = JSON.parse(localStorage.getItem('goodbee_user') || 'null');
+    if (!currentUser) return jsonResponse({ error: 'Authentication required.' }, 401);
+    const productId = String(body.productId || '').trim();
+    const current = Array.isArray(currentUser.wishlist) ? currentUser.wishlist : getStored('goodbee_wishlist', []);
+    const exists = current.includes(productId);
+    const nextList = exists ? current.filter((id) => id !== productId) : [productId, ...current];
+    const updatedUser = { ...currentUser, wishlist: nextList };
+    localStorage.setItem('goodbee_user', JSON.stringify(updatedUser));
+    setStored('goodbee_wishlist', nextList);
+    return jsonResponse({ added: !exists, count: nextList.length, productIds: nextList });
+  }
+
   // 2.5 Public Config for Storefront & Concierge
   if (path === '/api/v1/config/public' && method === 'GET') {
     const siteContent = getStored('goodbee_site_content', DEFAULT_SITE_CONTENT);
@@ -1096,8 +1162,42 @@ export async function handleMockApiRequest(url, init = {}) {
         upiVpa: siteContent.upiVpa || 'goodbee.official@okaxis',
         payeeName: siteContent.payeeName || 'GOOD BEE Skincare Laboratory'
       },
+      branding: BRANDING_ASSETS,
+      concernFilters: CONCERNS_DATA,
+      policies: STORE_POLICIES,
+      customerCare: {
+        whatsappNumber: siteContent.whatsappNumber || '+91-9963075000',
+        conciergeUrl: `https://wa.me/${cleanPhone}?text=${encodeURIComponent(welcomeMsg)}`,
+        supportEmail: siteContent.supportEmail || 'care@goodbee.in',
+        operatingHours: siteContent.operatingHours || 'Mon – Sat: 9:30 AM – 7:00 PM IST',
+        storeAddress: siteContent.storeAddress || 'Good Bee Skincare Studio, Bengaluru, Karnataka, India'
+      },
       site: siteContent
     });
+  }
+
+  if (path === '/api/v1/config/storefront-meta' && method === 'GET') {
+    const siteContent = getStored('goodbee_site_content', DEFAULT_SITE_CONTENT);
+    const cleanPhone = (siteContent.whatsappNumber || '+91-9963075000').replace(/[^0-9]/g, '');
+    const welcomeMsg = siteContent.whatsappGreeting || 'Hello Good Bee Concierge, I would like guidance on natural skincare formulations.';
+    return jsonResponse({
+      branding: BRANDING_ASSETS,
+      concernFilters: CONCERNS_DATA,
+      policies: STORE_POLICIES,
+      customerCare: {
+        whatsappNumber: siteContent.whatsappNumber || '+91-9963075000',
+        conciergeUrl: `https://wa.me/${cleanPhone}?text=${encodeURIComponent(welcomeMsg)}`,
+        supportEmail: siteContent.supportEmail || 'care@goodbee.in',
+        operatingHours: siteContent.operatingHours || 'Mon – Sat: 9:30 AM – 7:00 PM IST',
+        storeAddress: siteContent.storeAddress || 'Good Bee Skincare Studio, Bengaluru, Karnataka, India'
+      }
+    });
+  }
+
+  if (path.startsWith('/api/v1/config/pincode/') && method === 'GET') {
+    const pincode = path.split('/').pop();
+    const res = evaluatePincodeLocal(pincode);
+    return jsonResponse(res, res.valid ? 200 : 400);
   }
 
   // 3. Products: Catalog

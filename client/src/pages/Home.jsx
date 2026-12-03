@@ -8,8 +8,8 @@ import { GoodBeeApi } from '../services/api';
 import { ArrowRight, FlaskConical, Award, Star, CheckCircle, ShieldCheck } from 'lucide-react';
 
 export default function Home({ onNavigate, onSelectProduct }) {
-  const [featuredProducts, setFeaturedProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [featuredProducts, setFeaturedProducts] = useState(() => GoodBeeApi.getInitialProductsSync());
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     GoodBeeApi.fetchProducts()

@@ -14,8 +14,11 @@ const CONCERNS = [
 ];
 
 export default function Shop({ initialConcern, initialCategory, onSelectProduct }) {
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [products, setProducts] = useState(() => GoodBeeApi.getInitialProductsSync({
+    category: initialCategory && initialCategory !== 'All' ? initialCategory : undefined,
+    concern: initialConcern && initialConcern !== 'All' ? initialConcern : undefined
+  }));
+  const [loading, setLoading] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState(initialCategory || 'All');
   const [selectedConcern, setSelectedConcern] = useState(initialConcern || 'All');
   const [searchQuery, setSearchQuery] = useState('');

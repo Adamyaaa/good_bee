@@ -1,12 +1,16 @@
 import React, { useState } from 'react';
-import { ShoppingBag, User, Search, Menu, X, Shield, ChevronDown, Package, FlaskConical } from 'lucide-react';
+import { ShoppingBag, User, Search, Menu, X, Shield, ChevronDown, Package, FlaskConical, Heart, MapPin } from 'lucide-react';
 import { InstagramIcon, FacebookIcon, YoutubeIcon } from './SocialIcons';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
+import { useWishlist } from '../../context/WishlistContext';
+import { useLocationInfo } from '../../context/LocationContext';
 
 export default function Navbar({ onScrollTo, onOpenPortal, onOpenAuth, onOpenTrackOrder, onOpenSurprise, onSearch }) {
   const { itemCount, setIsDrawerOpen } = useCart();
   const { user, logout } = useAuth();
+  const { wishlistCount, setIsWishlistOpen } = useWishlist();
+  const { locationInfo, setIsLocationPromptOpen } = useLocationInfo();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [portalDropdownOpen, setPortalDropdownOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -205,6 +209,35 @@ export default function Navbar({ onScrollTo, onOpenPortal, onOpenAuth, onOpenTra
               <Search className="w-4 h-4" />
             </button>
 
+            {/* Location / Pincode Pill */}
+            <button
+              type="button"
+              onClick={() => setIsLocationPromptOpen(true)}
+              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FAF7F2] hover:bg-purple-50 border border-brand-gold/30 text-[11px] font-semibold text-gray-800 hover:text-[#5B0868] transition-colors cursor-pointer max-w-[155px]"
+              title={locationInfo?.pincode ? `Delivering to ${locationInfo.city} (${locationInfo.pincode}) • ${locationInfo.etaLabel}` : 'Set Delivery Pincode'}
+            >
+              <MapPin className="w-3.5 h-3.5 text-[#5B0868] flex-shrink-0" />
+              <span className="truncate">
+                {locationInfo?.pincode ? `${locationInfo.pincode}` : 'Set PIN'}
+              </span>
+            </button>
+
+            {/* Wishlist Trigger */}
+            <button
+              type="button"
+              onClick={() => setIsWishlistOpen(true)}
+              className="relative p-1.5 rounded-xl text-gray-700 hover:text-[#5B0868] hover:bg-purple-50 transition-colors group cursor-pointer"
+              aria-label="View Wishlist"
+              title="My Wishlist"
+            >
+              <Heart className={`w-4 h-4 sm:w-[18px] sm:h-[18px] group-hover:scale-105 transition-transform ${wishlistCount > 0 ? 'text-[#5B0868]' : ''}`} />
+              {wishlistCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 bg-rose-600 text-white text-[9px] font-bold min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center border border-white shadow-xs">
+                  {wishlistCount}
+                </span>
+              )}
+            </button>
+
             {/* Auth Controls */}
             {!user ? (
               <div className="flex items-center gap-1 sm:gap-1.5">
@@ -384,6 +417,30 @@ export default function Navbar({ onScrollTo, onOpenPortal, onOpenAuth, onOpenTra
             className="block w-full text-left text-sm font-bold text-[#5B0868] py-2 border-b border-gray-100"
           >
             My Customer Account
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              setIsWishlistOpen(true);
+            }}
+            className="w-full text-left text-sm font-semibold text-gray-700 py-2 border-b border-gray-100 flex items-center justify-between"
+          >
+            <span>My Wishlist</span>
+            <span className="text-xs font-bold text-[#5B0868]">{wishlistCount} saved</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              setIsLocationPromptOpen(true);
+            }}
+            className="w-full text-left text-sm font-semibold text-gray-700 py-2 border-b border-gray-100 flex items-center justify-between"
+          >
+            <span>Delivery Location &amp; Pincode</span>
+            <span className="text-xs font-bold text-[#5B0868]">
+              {locationInfo?.pincode ? `${locationInfo.city} (${locationInfo.pincode})` : 'Detect GPS →'}
+            </span>
           </button>
           <button
             onClick={() => {

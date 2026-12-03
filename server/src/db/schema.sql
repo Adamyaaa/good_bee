@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS users (
     referral_code VARCHAR(64),
     city VARCHAR(128),
     state VARCHAR(128),
+    pincode VARCHAR(16),
     partner_code VARCHAR(64),
     vehicle_type VARCHAR(128),
     vehicle_number VARCHAR(64),
@@ -32,6 +33,7 @@ CREATE TABLE IF NOT EXISTS users (
     earnings NUMERIC(12,2) DEFAULT 0.00,
     title VARCHAR(255),
     addresses JSONB DEFAULT '[]'::jsonb,
+    wishlist JSONB DEFAULT '[]'::jsonb,
     status VARCHAR(32) DEFAULT 'ACTIVE',
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
@@ -47,6 +49,8 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS total_spend NUMERIC(12,2) DEFAULT 0.0
 ALTER TABLE users ADD COLUMN IF NOT EXISTS earnings NUMERIC(12,2) DEFAULT 0.00;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS title VARCHAR(255);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS addresses JSONB DEFAULT '[]'::jsonb;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS pincode VARCHAR(16);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS wishlist JSONB DEFAULT '[]'::jsonb;
 
 CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
 CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);
