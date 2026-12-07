@@ -42,6 +42,7 @@ export function mapUserRow(r) {
     totalOrders: r.total_orders || 0,
     totalSpend: r.total_spend !== null && r.total_spend !== undefined ? Number(r.total_spend) : 0,
     earnings: r.earnings !== null && r.earnings !== undefined ? Number(r.earnings) : 0,
+    creditLimit: r.credit_limit !== null && r.credit_limit !== undefined ? Number(r.credit_limit) : 250000,
     title: r.title || '',
     addresses: parseJson(r.addresses, []),
     wishlist: parseJson(r.wishlist, []),
@@ -294,17 +295,19 @@ export async function updateUserById(id, fields) {
     await query(
       `UPDATE users SET
         name = $1, email = $2, role = $3, phone = $4, company_name = $5,
-        dealer_code = $6, gst_number = $7, tier = $8, commission_margin_pct = $9,
-        city = $10, state = $11, pincode = $12, addresses = $13, wishlist = $14,
-        vehicle_type = $15, vehicle_number = $16,
-        delivery_zone = $17, duty_status = $18, status = $19, updated_at = CURRENT_TIMESTAMP
-      WHERE id = $20`,
+        lab_cert_id = $6, dealer_code = $7, gst_number = $8, tier = $9, commission_margin_pct = $10,
+        city = $11, state = $12, pincode = $13, addresses = $14, wishlist = $15,
+        total_orders = $16, total_spend = $17, credit_limit = $18,
+        vehicle_type = $19, vehicle_number = $20,
+        delivery_zone = $21, duty_status = $22, status = $23, updated_at = CURRENT_TIMESTAMP
+      WHERE id = $24`,
       [
         merged.name,
         merged.email,
         merged.role,
         merged.phone || null,
         merged.companyName || null,
+        merged.labCertId || null,
         merged.dealerCode || null,
         merged.gstNumber || null,
         merged.tier || null,
@@ -314,6 +317,9 @@ export async function updateUserById(id, fields) {
         merged.pincode || null,
         JSON.stringify(Array.isArray(merged.addresses) ? merged.addresses : []),
         JSON.stringify(Array.isArray(merged.wishlist) ? merged.wishlist : []),
+        merged.totalOrders ?? 0,
+        merged.totalSpend ?? 0,
+        merged.creditLimit ?? 250000,
         merged.vehicleType || null,
         merged.vehicleNumber || null,
         merged.deliveryZone || null,
@@ -700,6 +706,20 @@ export async function deductProductStock(productId, quantity) {
   if (prod) prod.stock = Math.max(0, prod.stock - (Number(quantity) || 1));
 }
 
+export async function restockProductStock(productId, quantity) {
+  if (!productId) return;
+  const qty = Math.max(1, Number(quantity) || 1);
+  if (isConnected()) {
+    await query(
+      'UPDATE products SET stock = stock + $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
+      [qty, productId]
+    );
+    return;
+  }
+  const prod = store.products.find((p) => p.id === productId);
+  if (prod) prod.stock = (prod.stock || 0) + qty;
+}
+
 // --- Dealer B2B Orders ---
 export async function listDealerOrders(dealerCode) {
   if (isConnected()) {
@@ -710,6 +730,33 @@ export async function listDealerOrders(dealerCode) {
   }
   const all = store.dealerOrders || [];
   return dealerCode ? all.filter((o) => o.dealerCode === dealerCode) : all;
+}
+
+export async function findDealerOrder(id) {
+  if (isConnected()) {
+    const res = await query('SELECT * FROM dealer_orders WHERE id = $1 LIMIT 1', [id]);
+    return res.rows.length > 0 ? mapDealerOrderRow(res.rows[0]) : null;
+  }
+  return (store.dealerOrders || []).find((o) => o.id === id) || null;
+}
+
+export async function updateDealerOrder(id, fields) {
+  if (isConnected()) {
+    const current = await findDealerOrder(id);
+    if (!current) return null;
+    const m = { ...current, ...fields };
+    await query(
+      `UPDATE dealer_orders SET
+        status = $1, courier = $2, tracking_no = $3, payment_terms = $4
+       WHERE id = $5`,
+      [m.status, m.courier, m.trackingNo, m.paymentTerms, current.id]
+    );
+    return findDealerOrder(current.id);
+  }
+  const idx = (store.dealerOrders || []).findIndex((o) => o.id === id);
+  if (idx === -1) return null;
+  store.dealerOrders[idx] = { ...store.dealerOrders[idx], ...fields };
+  return store.dealerOrders[idx];
 }
 
 export async function createDealerOrder(d) {
@@ -864,6 +911,132 @@ export async function updateSubmission(id, fields) {
   if (idx === -1) return null;
   store.submissions[idx] = { ...store.submissions[idx], ...fields };
   return store.submissions[idx];
+}
+
+export async function deleteSubmission(id) {
+  if (isConnected()) {
+    const res = await query('DELETE FROM supplier_submissions WHERE id = $1 RETURNING id', [id]);
+    return res.rows.length > 0;
+  }
+  const idx = store.submissions.findIndex((s) => s.id === id);
+  if (idx === -1) return false;
+  store.submissions.splice(idx, 1);
+  return true;
+}
+
+// --- Supplier Restock Orders & Payout Settlements ---
+function mapRestockRow(r) {
+  if (!r) return null;
+  return {
+    id: r.id,
+    producerId: r.producer_id,
+    producerName: r.producer_name || '',
+    productId: r.product_id || null,
+    productTitle: r.product_title,
+    sku: r.sku || '',
+    lotNumber: r.lot_number || '',
+    requestedQty: r.requested_qty || 0,
+    unitCost: Number(r.unit_cost || 0),
+    grossAmount: Number(r.gross_amount || 0),
+    tdsDeduction: Number(r.tds_deduction || 0),
+    netPayable: Number(r.net_payable || 0),
+    status: r.status || 'REQUESTED',
+    payoutStatus: r.payout_status || 'PENDING',
+    utrNumber: r.utr_number || '',
+    paymentMode: r.payment_mode || 'Direct Bank RTGS',
+    notes: r.notes || '',
+    dispatchedAt: r.dispatched_at,
+    receivedAt: r.received_at,
+    settledAt: r.settled_at,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at
+  };
+}
+
+export async function listRestockOrders(producerId = null) {
+  if (isConnected()) {
+    const res = producerId
+      ? await query('SELECT * FROM supplier_restock_orders WHERE producer_id = $1 ORDER BY created_at DESC', [producerId])
+      : await query('SELECT * FROM supplier_restock_orders ORDER BY created_at DESC');
+    return res.rows.map(mapRestockRow);
+  }
+  const all = store.restockOrders || [];
+  return producerId ? all.filter((r) => r.producerId === producerId) : [...all];
+}
+
+export async function findRestockOrder(id) {
+  if (isConnected()) {
+    const res = await query('SELECT * FROM supplier_restock_orders WHERE id = $1 LIMIT 1', [id]);
+    return res.rows.length > 0 ? mapRestockRow(res.rows[0]) : null;
+  }
+  return (store.restockOrders || []).find((r) => r.id === id) || null;
+}
+
+export async function createRestockOrder(r) {
+  if (isConnected()) {
+    await query(
+      `INSERT INTO supplier_restock_orders (
+        id, producer_id, producer_name, product_id, product_title, sku, lot_number,
+        requested_qty, unit_cost, gross_amount, tds_deduction, net_payable,
+        status, payout_status, utr_number, payment_mode, notes, created_at
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)`,
+      [
+        r.id,
+        r.producerId || null,
+        r.producerName || '',
+        r.productId || null,
+        r.productTitle,
+        r.sku || '',
+        r.lotNumber || '',
+        Number(r.requestedQty || 25),
+        Number(r.unitCost || 0),
+        Number(r.grossAmount || 0),
+        Number(r.tdsDeduction || 0),
+        Number(r.netPayable || 0),
+        r.status || 'REQUESTED',
+        r.payoutStatus || 'PENDING',
+        r.utrNumber || '',
+        r.paymentMode || 'Direct Bank RTGS',
+        r.notes || '',
+        r.createdAt || new Date().toISOString()
+      ]
+    );
+    return findRestockOrder(r.id);
+  }
+  store.restockOrders = store.restockOrders || [];
+  store.restockOrders.unshift(r);
+  return r;
+}
+
+export async function updateRestockOrder(id, fields) {
+  if (isConnected()) {
+    const current = await findRestockOrder(id);
+    if (!current) return null;
+    const m = { ...current, ...fields };
+    await query(
+      `UPDATE supplier_restock_orders SET
+        lot_number = $1, status = $2, payout_status = $3, utr_number = $4,
+        notes = $5, dispatched_at = $6, received_at = $7, settled_at = $8,
+        updated_at = CURRENT_TIMESTAMP
+      WHERE id = $9`,
+      [
+        m.lotNumber || '',
+        m.status,
+        m.payoutStatus,
+        m.utrNumber || '',
+        m.notes || '',
+        m.dispatchedAt || null,
+        m.receivedAt || null,
+        m.settledAt || null,
+        current.id
+      ]
+    );
+    return findRestockOrder(current.id);
+  }
+  const idx = (store.restockOrders || []).findIndex((r) => r.id === id);
+  if (idx === -1) return null;
+  store.restockOrders[idx] = { ...store.restockOrders[idx], ...fields, updatedAt: new Date().toISOString() };
+  return store.restockOrders[idx];
 }
 
 // --- Site Content & Platform Config ---

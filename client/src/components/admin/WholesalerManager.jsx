@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Building2,
   Percent,
@@ -15,7 +15,8 @@ import {
   X,
   Pencil,
   FileSpreadsheet,
-  ArrowRight
+  ArrowRight,
+  Truck
 } from 'lucide-react';
 
 export default function WholesalerManager({
@@ -30,6 +31,45 @@ export default function WholesalerManager({
   const [inlineMargin, setInlineMargin] = useState(20);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [notice, setNotice] = useState('');
+  const [dealerOrders, setDealerOrders] = useState([]);
+
+  useEffect(() => {
+    if (!token) return;
+    fetch('/api/v1/admin/dealer-orders', {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.orders)) setDealerOrders(data.orders);
+      })
+      .catch(() => {});
+  }, [token]);
+
+  const handleUpdatePoStatus = async (orderId, nextStatus) => {
+    try {
+      const payload = {
+        status: nextStatus,
+        ...(nextStatus === 'DISPATCHED'
+          ? { courier: 'BlueDart B2B Surface', trackingNo: `BD-PO-${Date.now().toString().slice(-6)}` }
+          : {}),
+        ...(nextStatus === 'DELIVERED' ? { paymentTerms: 'Net-30 Settled' } : {})
+      };
+      const res = await fetch(`/api/v1/admin/dealer-orders/${orderId}/status`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.order) {
+        setDealerOrders((prev) => prev.map((o) => (o.id === orderId ? data.order : o)));
+        setNotice(`B2B PO ${orderId} updated to ${nextStatus}.`);
+        setTimeout(() => setNotice(''), 3000);
+      }
+    } catch {}
+  };
 
   const [newWholesalerForm, setNewWholesalerForm] = useState({
     companyName: '',
@@ -425,6 +465,67 @@ export default function WholesalerManager({
               })}
             </tbody>
           </table>
+        </div>
+      </div>
+
+      {/* Live B2B Wholesale Purchase Order Dispatch & Settlement */}
+      <div className="bg-white rounded-2xl border border-gray-200/80 shadow-xs overflow-hidden">
+        <div className="p-4 sm:p-5 border-b border-gray-100 flex items-center justify-between">
+          <div>
+            <h4 className="font-serif text-lg font-bold text-gray-900 flex items-center gap-2">
+              <FileSpreadsheet className="w-4 h-4 text-[#5B0868]" />
+              <span>B2B Wholesale Purchase Orders ({dealerOrders.length})</span>
+            </h4>
+            <p className="text-xs text-gray-500">
+              Dispatch wholesaler POs or mark Net-30 settled to release credit line.
+            </p>
+          </div>
+        </div>
+
+        <div className="divide-y divide-gray-100 text-xs">
+          {dealerOrders.length === 0 ? (
+            <div className="p-6 text-center text-gray-500">No wholesale purchase orders recorded yet.</div>
+          ) : (
+            dealerOrders.map((ord) => (
+              <div key={ord.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono font-bold text-gray-900">{ord.id}</span>
+                    <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-purple-50 text-[#5B0868] font-bold">
+                      {ord.dealerCode}
+                    </span>
+                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-gray-100 text-gray-700">
+                      {ord.status}
+                    </span>
+                  </div>
+                  <p className="text-gray-600">
+                    {ord.dealerName || ord.dealerCode} • {ord.totalUnits} units • ₹{Number(ord.totalAmount || 0).toLocaleString('en-IN')} ({ord.paymentTerms})
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {ord.status === 'PROCESSING' && (
+                    <button
+                      type="button"
+                      onClick={() => handleUpdatePoStatus(ord.id, 'DISPATCHED')}
+                      className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold flex items-center gap-1 cursor-pointer"
+                    >
+                      <Truck className="w-3.5 h-3.5" /> Dispatch PO
+                    </button>
+                  )}
+                  {ord.status !== 'DELIVERED' && ord.status !== 'CANCELLED' && (
+                    <button
+                      type="button"
+                      onClick={() => handleUpdatePoStatus(ord.id, 'DELIVERED')}
+                      className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer"
+                    >
+                      Mark Settled &amp; Delivered
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
         </div>
       </div>
 

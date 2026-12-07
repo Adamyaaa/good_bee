@@ -1599,17 +1599,18 @@ export async function handleMockApiRequest(url, init = {}) {
     }
   }
 
-  // 11. Producer: Submissions
+  // 11. Producer: Submissions & B2B Workflow
   if (path === '/api/v1/producer/submissions') {
     const submissions = getStored('goodbee_submissions', DEFAULT_SUBMISSIONS);
     if (method === 'GET') {
       return jsonResponse({ count: submissions.length, submissions });
     }
     if (method === 'POST') {
+      const currentUser = JSON.parse(localStorage.getItem('goodbee_user') || 'null');
       const newSub = {
         id: `sub_${Date.now()}`,
-        producerId: 'usr_producer_1',
-        producerName: 'Aura Botanica Bio-Labs',
+        producerId: currentUser?.id || 'usr_producer_1',
+        producerName: currentUser?.companyName || currentUser?.name || 'Aura Botanica Bio-Labs',
         title: body.title,
         category: body.category || 'Cold Processed Soaps',
         concerns: body.concerns || ['Barrier Repair'],
@@ -1630,19 +1631,293 @@ export async function handleMockApiRequest(url, init = {}) {
     }
   }
 
-  // 12. Dealer: Catalog
+  if (path.startsWith('/api/v1/producer/submissions/') && method === 'PUT') {
+    const subId = path.split('/')[5];
+    const submissions = getStored('goodbee_submissions', DEFAULT_SUBMISSIONS);
+    const idx = submissions.findIndex((s) => s.id === subId);
+    if (idx === -1) return jsonResponse({ error: 'Submission not found.' }, 404);
+    if (submissions[idx].status === 'APPROVED') {
+      return jsonResponse({ error: 'Approved formulations cannot be modified.' }, 400);
+    }
+    submissions[idx] = {
+      ...submissions[idx],
+      title: body.title ?? submissions[idx].title,
+      category: body.category ?? submissions[idx].category,
+      concerns: body.concerns ?? submissions[idx].concerns,
+      price: body.price !== undefined ? Number(body.price) : submissions[idx].price,
+      mrp: body.mrp !== undefined ? Number(body.mrp) : submissions[idx].mrp,
+      volume: body.volume ?? submissions[idx].volume,
+      stock: body.stock !== undefined ? Number(body.stock) : submissions[idx].stock,
+      ingredients: body.ingredients ?? submissions[idx].ingredients,
+      description: body.description ?? submissions[idx].description,
+      image: body.image ?? submissions[idx].image,
+      status: 'PENDING_REVIEW',
+      adminNotes: '',
+      submittedAt: new Date().toISOString()
+    };
+    setStored('goodbee_submissions', submissions);
+    return jsonResponse({ message: 'Formulation updated and resubmitted for review.', submission: submissions[idx] });
+  }
+
+  if (path.startsWith('/api/v1/producer/submissions/') && method === 'DELETE') {
+    const subId = path.split('/')[5];
+    const submissions = getStored('goodbee_submissions', DEFAULT_SUBMISSIONS);
+    const idx = submissions.findIndex((s) => s.id === subId);
+    if (idx === -1) return jsonResponse({ error: 'Submission not found.' }, 404);
+    if (submissions[idx].status === 'APPROVED') {
+      return jsonResponse({ error: 'Approved formulations cannot be withdrawn.' }, 400);
+    }
+    submissions.splice(idx, 1);
+    setStored('goodbee_submissions', submissions);
+    return jsonResponse({ message: 'Submission withdrawn.', id: subId });
+  }
+
+  const DEFAULT_RESTOCK_ORDERS_MOCK = [
+    {
+      id: 'RST-2026-NOV-142',
+      producerId: 'usr_producer_1',
+      producerName: 'Aura Botanica Bio-Labs',
+      productId: 'prod_1',
+      productTitle: 'Wildflower Barrier Honey Cleanser',
+      lotNumber: 'LOT-2026-CLN-142',
+      requestedQty: 120,
+      unitCost: 245,
+      grossAmount: 29400,
+      tdsDeduction: 588,
+      netPayable: 28812,
+      status: 'REQUESTED',
+      payoutStatus: 'ESCROW_HOLD_QC',
+      utrNumber: 'Pending Dispatch & QC Sign-off',
+      paymentMode: 'Direct Bank RTGS',
+      notes: 'Q4 Mumbai & Bengaluru hub replenishment',
+      createdAt: '2026-11-18T09:00:00.000Z'
+    },
+    {
+      id: 'PAY-2026-OCT-091',
+      producerId: 'usr_producer_1',
+      producerName: 'Aura Botanica Bio-Labs',
+      productId: 'prod_2',
+      productTitle: 'Good Bee Frankincense Pure Essential Oil',
+      lotNumber: 'LOT-2026-FRK-088',
+      requestedQty: 25,
+      unitCost: 950,
+      grossAmount: 23750,
+      tdsDeduction: 475,
+      netPayable: 23275,
+      status: 'RECEIVED',
+      payoutStatus: 'SETTLED',
+      utrNumber: 'HDFC0001928491823',
+      paymentMode: 'Direct Bank RTGS',
+      notes: 'Oct restock batch cleared QC',
+      createdAt: '2026-10-12T10:30:00.000Z',
+      dispatchedAt: '2026-10-14T11:00:00.000Z',
+      receivedAt: '2026-10-16T15:20:00.000Z',
+      settledAt: '2026-12-02T12:00:00.000Z'
+    },
+    {
+      id: 'PAY-2026-OCT-044',
+      producerId: 'usr_producer_1',
+      producerName: 'Aura Botanica Bio-Labs',
+      productId: 'prod_3',
+      productTitle: 'Raw Forest Honey & Oats Elixir',
+      lotNumber: 'LOT-2026-ELX-044',
+      requestedQty: 90,
+      unitCost: 293,
+      grossAmount: 26370,
+      tdsDeduction: 527,
+      netPayable: 25843,
+      status: 'RECEIVED',
+      payoutStatus: 'SETTLED',
+      utrNumber: 'HDFC0001884729104',
+      paymentMode: 'Direct Bank RTGS',
+      notes: 'Early Oct festive batch',
+      createdAt: '2026-10-02T08:15:00.000Z',
+      dispatchedAt: '2026-10-04T09:00:00.000Z',
+      receivedAt: '2026-10-06T14:10:00.000Z',
+      settledAt: '2026-10-08T11:30:00.000Z'
+    }
+  ];
+
+  if (path === '/api/v1/producer/qc' && method === 'GET') {
+    const currentUser = JSON.parse(localStorage.getItem('goodbee_user') || 'null');
+    const submissions = getStored('goodbee_submissions', DEFAULT_SUBMISSIONS);
+    const pid = currentUser?.id || 'usr_producer_1';
+    const mine = submissions.filter((s) => s.producerId === pid || !s.producerId);
+    const records = mine.map((s) => {
+      const approved = s.status === 'APPROVED';
+      const rejected = s.status === 'REJECTED';
+      const rev = s.status === 'REVISION_REQUESTED';
+      return {
+        coaId: 'LAB-ISO-9001-GB',
+        submissionId: s.id,
+        lotNumber: `LOT-2026-${String(s.id).slice(-3).toUpperCase()}`,
+        productTitle: s.title,
+        testingDate: String(s.submittedAt || new Date().toISOString()).slice(0, 10),
+        labTechnician: approved ? 'Dr. S. Kulkarni (QA Lead)' : 'Master Formulation Assay Queue',
+        coaStatus: approved ? 'PASSED' : rejected ? 'REJECTED' : rev ? 'REVISION_REQUIRED' : 'IN_ASSAY',
+        parameters: [
+          {
+            name: 'Active Botanical Purity Index',
+            result: approved ? '97.4% Standardized' : 'Pending Assay',
+            standard: '> 95.0% Standardized',
+            status: approved ? 'PASS' : 'IN_ASSAY'
+          },
+          {
+            name: 'Heavy Metals & Solvent Screen',
+            result: approved ? '0.12 ppm' : 'Awaiting GC-MS Scan',
+            standard: '< 0.5 ppm',
+            status: approved ? 'PASS' : 'PENDING'
+          },
+          {
+            name: 'Microbial & Stability Check',
+            result: approved ? '2 CFU/g (Stable)' : 'Incubation In Progress',
+            standard: '< 10 CFU/g',
+            status: approved ? 'PASS' : 'PENDING'
+          }
+        ],
+        overallConclusion: approved
+          ? 'PASSED: Formulation cleared AYUSH GMP & stability assays for storefront release.'
+          : rev
+          ? `ACTION REQUIRED: ${s.adminNotes || 'Master Formulator requested formulation adjustment.'}`
+          : rejected
+          ? `REJECTED: ${s.adminNotes || 'Did not pass active standardization benchmark.'}`
+          : 'IN REVIEW: Batch quarantined for Master Formulator purity verification.'
+      };
+    });
+    return jsonResponse({ count: records.length, records });
+  }
+
+  if (path === '/api/v1/producer/restock-orders' && method === 'GET') {
+    const currentUser = JSON.parse(localStorage.getItem('goodbee_user') || 'null');
+    const pid = currentUser?.id || 'usr_producer_1';
+    const orders = getStored('goodbee_restock_orders', DEFAULT_RESTOCK_ORDERS_MOCK);
+    const mine = orders.filter((o) => o.producerId === pid);
+    return jsonResponse({ count: mine.length, restockOrders: mine });
+  }
+
+  if (path.startsWith('/api/v1/producer/restock-orders/') && path.endsWith('/status') && method === 'PUT') {
+    const orderId = path.split('/')[5];
+    const orders = getStored('goodbee_restock_orders', DEFAULT_RESTOCK_ORDERS_MOCK);
+    const idx = orders.findIndex((o) => o.id === orderId);
+    if (idx === -1) return jsonResponse({ error: 'Restock order not found.' }, 404);
+    const nextStatus = String(body.status || 'DISPATCHED').toUpperCase();
+    orders[idx].status = nextStatus;
+    if (nextStatus === 'DISPATCHED') {
+      orders[idx].dispatchedAt = new Date().toISOString();
+    }
+    setStored('goodbee_restock_orders', orders);
+    return jsonResponse({ message: `Restock order ${orderId} marked ${nextStatus}.`, restockOrder: orders[idx] });
+  }
+
+  if (path === '/api/v1/producer/payouts' && method === 'GET') {
+    const currentUser = JSON.parse(localStorage.getItem('goodbee_user') || 'null');
+    const pid = currentUser?.id || 'usr_producer_1';
+    const orders = getStored('goodbee_restock_orders', DEFAULT_RESTOCK_ORDERS_MOCK);
+    const mine = orders.filter((o) => o.producerId === pid);
+    const payouts = mine.map((o) => ({
+      id: o.id,
+      lotNumber: o.lotNumber,
+      itemDescription: `${o.productTitle} (${o.requestedQty} units)`,
+      grossAmount: Number(o.grossAmount || 0),
+      tdsDeduction: Number(o.tdsDeduction || 0),
+      netPayable: Number(o.netPayable || 0),
+      disbursedDate: String(o.settledAt || o.receivedAt || o.createdAt).slice(0, 10),
+      utrNumber: o.utrNumber || 'Pending Dispatch & QC Sign-off',
+      status: o.payoutStatus || (o.status === 'RECEIVED' ? 'SETTLED' : 'ESCROW_HOLD_QC'),
+      paymentMode: o.paymentMode || 'Direct Bank RTGS'
+    }));
+    const totalSupplyValue = payouts.reduce((sum, p) => sum + p.grossAmount, 0);
+    const settledValue = payouts.filter((p) => p.status === 'SETTLED').reduce((sum, p) => sum + p.netPayable, 0);
+    const escrowValue = payouts.filter((p) => p.status !== 'SETTLED').reduce((sum, p) => sum + p.netPayable, 0);
+    return jsonResponse({
+      count: payouts.length,
+      payouts,
+      summary: { totalSupplyValue, settledValue, escrowValue }
+    });
+  }
+
+  if (path === '/api/v1/producer/profile' && method === 'PUT') {
+    const currentUser = JSON.parse(localStorage.getItem('goodbee_user') || 'null');
+    const users = getStored('goodbee_users', DEFAULT_USERS);
+    const idx = users.findIndex((u) => u.id === currentUser?.id || u.email === currentUser?.email || u.role === 'PRODUCER');
+    if (idx !== -1) {
+      const updated = {
+        ...users[idx],
+        name: body.name ?? users[idx].name,
+        companyName: body.companyName ?? users[idx].companyName,
+        phone: body.phone ?? users[idx].phone,
+        city: body.city ?? users[idx].city,
+        state: body.state ?? users[idx].state,
+        labCertId: body.labCertId ?? users[idx].labCertId,
+        gstNumber: body.gstNumber ?? users[idx].gstNumber
+      };
+      users[idx] = updated;
+      setStored('goodbee_users', users);
+      if (currentUser) {
+        localStorage.setItem('goodbee_user', JSON.stringify({ ...currentUser, ...updated }));
+      }
+      return jsonResponse({ message: 'Supplier lab profile updated.', profile: updated });
+    }
+    return jsonResponse({ error: 'Supplier profile not found.' }, 404);
+  }
+
+  // 12. Dealer: Personalized Catalog & Credit Summary
   if (path === '/api/v1/dealer/catalog' && method === 'GET') {
+    const currentUser = JSON.parse(localStorage.getItem('goodbee_user') || 'null');
+    const users = getStored('goodbee_users', DEFAULT_USERS);
+    const dealer =
+      users.find((u) => currentUser && (u.id === currentUser.id || u.email === currentUser.email)) ||
+      users.find((u) => u.role === 'DEALER');
     const products = getStored('goodbee_products', INITIAL_PRODUCTS);
     const rules = getStored('goodbee_rules', DEFAULT_RULES);
-    const discountPct = rules.dealerCommissionPct || 18;
+    const baseMargin = Number(dealer?.commissionMarginPct ?? rules.dealerCommissionPct ?? 18);
+    const clamp = (v) => Math.min(Math.max(Number(v) || 18, 5), 45);
+    const discountPct = clamp(baseMargin);
+    const tierRates = {
+      tier1Pct: Number(discountPct.toFixed(1)),
+      tier2Pct: Number(clamp(discountPct + 3).toFixed(1)),
+      tier3Pct: Number(clamp(discountPct + 5).toFixed(1))
+    };
 
-    const catalog = products.map((p) => ({
-      ...p,
-      wholesalePrice: Math.round(p.price * (1 - discountPct / 100)),
-      retailMargin: Math.round(p.price * (discountPct / 100))
-    }));
+    const allDealerOrders = getStored('goodbee_dealer_orders', DEFAULT_DEALER_ORDERS);
+    const dealerCode = dealer?.dealerCode || currentUser?.dealerCode || 'GB-DLR-MUM-892';
+    const creditLimit = Number(dealer?.creditLimit) || 250000;
+    const usedCredit = allDealerOrders
+      .filter((o) => {
+        const st = String(o.status || '').toUpperCase();
+        const terms = String(o.paymentTerms || '').toLowerCase();
+        return o.dealerCode === dealerCode && st !== 'CANCELLED' && st !== 'DELIVERED' && st !== 'SETTLED' && !terms.includes('settled');
+      })
+      .reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
+    const availableCredit = Math.max(0, creditLimit - usedCredit);
 
-    return jsonResponse({ discountPct, count: catalog.length, catalog });
+    const catalog = products.map((p) => {
+      const baseMrp = Number(p.mrp || Math.round(Number(p.price || 0) * 1.25));
+      const wholesalePrice = Math.round(baseMrp * (1 - discountPct / 100));
+      return {
+        ...p,
+        retailPrice: p.price,
+        baseMrp,
+        wholesalePrice,
+        dealerMarginPct: discountPct,
+        minOrderQuantity: 5
+      };
+    });
+
+    return jsonResponse({
+      dealerName: dealer?.name || 'Distributor Partner',
+      dealerCompany: dealer?.companyName || dealer?.name || 'Stockist Hub',
+      dealerCode,
+      gstNumber: dealer?.gstNumber || '27AADCG1234F1Z5',
+      phone: dealer?.phone || '+91 98200 11223',
+      city: dealer?.city || 'Mumbai',
+      state: dealer?.state || 'Maharashtra',
+      dealerTier: dealer?.tier || 'Gold Tier Partner',
+      discountPct,
+      tierRates,
+      creditSummary: { creditLimit, usedCredit, availableCredit },
+      catalog
+    });
   }
 
   // 13. Promoter: Stats
@@ -2007,8 +2282,21 @@ export async function handleMockApiRequest(url, init = {}) {
   }
 
   // B2B Dealer Wholesale Orders (SEL-12: Regional Dealer Data Isolation)
+  const calcMockDealerCredit = (orders, dealerCode, creditLimit = 250000) => {
+    const usedCredit = orders
+      .filter((o) => {
+        const st = String(o.status || '').toUpperCase();
+        const terms = String(o.paymentTerms || '').toLowerCase();
+        return o.dealerCode === dealerCode && st !== 'CANCELLED' && st !== 'DELIVERED' && st !== 'SETTLED' && !terms.includes('settled');
+      })
+      .reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
+    const limit = Number(creditLimit || 250000);
+    return { creditLimit: limit, usedCredit, availableCredit: Math.max(0, limit - usedCredit) };
+  };
+
   if (path.startsWith('/api/v1/dealer/orders') && method === 'GET') {
     const currentUser = JSON.parse(localStorage.getItem('goodbee_user') || 'null');
+    const users = getStored('goodbee_users', DEFAULT_USERS);
     const allDealerOrders = getStored('goodbee_dealer_orders', DEFAULT_DEALER_ORDERS);
     let dealerCode = currentUser?.dealerCode;
     try {
@@ -2018,21 +2306,227 @@ export async function handleMockApiRequest(url, init = {}) {
     } catch (e) {}
     if (!dealerCode) dealerCode = 'GB-DLR-MUM-892';
     const filteredOrders = allDealerOrders.filter((o) => o.dealerCode === dealerCode);
-    return jsonResponse({ count: filteredOrders.length, orders: filteredOrders });
+    const dealer =
+      users.find((u) => u.dealerCode === dealerCode) ||
+      users.find((u) => currentUser && (u.id === currentUser.id || u.email === currentUser.email));
+    return jsonResponse({
+      count: filteredOrders.length,
+      orders: filteredOrders,
+      creditSummary: calcMockDealerCredit(allDealerOrders, dealerCode, dealer?.creditLimit)
+    });
   }
 
   if (path === '/api/v1/dealer/orders' && method === 'POST') {
     const currentUser = JSON.parse(localStorage.getItem('goodbee_user') || 'null');
+    const users = getStored('goodbee_users', DEFAULT_USERS);
+    const products = getStored('goodbee_products', INITIAL_PRODUCTS);
+    const rules = getStored('goodbee_rules', DEFAULT_RULES);
     const allDealerOrders = getStored('goodbee_dealer_orders', DEFAULT_DEALER_ORDERS);
+
+    const dealerIdx = users.findIndex(
+      (u) => (currentUser && (u.id === currentUser.id || u.email === currentUser.email)) || (body.dealerCode && u.dealerCode === body.dealerCode)
+    );
+    const dealer = dealerIdx !== -1 ? users[dealerIdx] : users.find((u) => u.role === 'DEALER');
+    const dealerCode = body.dealerCode || dealer?.dealerCode || currentUser?.dealerCode || 'GB-DLR-MUM-892';
+
+    const items = Array.isArray(body.items) ? body.items : [];
+    const baseMargin = Number(dealer?.commissionMarginPct ?? rules.dealerCommissionPct ?? 18);
+    const clamp = (v) => Math.min(Math.max(Number(v) || 18, 5), 45);
+    let computedSubtotal = 0;
+    const normalizedItems = [];
+
+    for (const item of items) {
+      const qty = Number(item.qty ?? item.quantity ?? 0);
+      if (qty < 5) {
+        return jsonResponse({ error: `Minimum order quantity (MOQ) is 5 units per SKU (${item.title || item.productId}).` }, 400);
+      }
+      const pIdx = products.findIndex((p) => p.id === (item.productId || item.id));
+      if (pIdx !== -1 && Number(products[pIdx].stock || 0) < qty) {
+        return jsonResponse({ error: `Insufficient hub stock for ${products[pIdx].title}. Available: ${products[pIdx].stock}` }, 400);
+      }
+      const baseMrp = pIdx !== -1
+        ? Number(products[pIdx].mrp || Math.round(Number(products[pIdx].price || 0) * 1.25))
+        : Number(item.mrp || item.baseMrp || Math.round(Number(item.price || 0) * 1.25));
+      const boost = qty >= 50 ? 5 : qty >= 25 ? 3 : 0;
+      const effDiscountPct = clamp(baseMargin + boost);
+      const unitWholesale = baseMrp > 0
+        ? Math.round(baseMrp * (1 - effDiscountPct / 100))
+        : Number(item.wholesalePrice || item.unitPrice || 0);
+      const lineTotal = unitWholesale * qty;
+      computedSubtotal += lineTotal;
+      normalizedItems.push({
+        ...item,
+        productId: item.productId || item.id,
+        title: item.title || (pIdx !== -1 ? products[pIdx].title : 'Wholesale SKU'),
+        qty,
+        wholesalePrice: unitWholesale,
+        discountPct: effDiscountPct,
+        lineTotal
+      });
+    }
+
+    const subtotal = items.length > 0 ? computedSubtotal : Number(body.subtotal || body.totalAmount || 0);
+    const gstAmount = items.length > 0 ? Math.round(subtotal * 0.18) : Number(body.gstAmount || 0);
+    const totalAmount = items.length > 0 ? subtotal + gstAmount : Number(body.totalAmount || subtotal);
+
+    const beforeCredit = calcMockDealerCredit(allDealerOrders, dealerCode, dealer?.creditLimit);
+    if (totalAmount > beforeCredit.availableCredit) {
+      return jsonResponse({
+        error: `Order total Rs.${totalAmount.toLocaleString()} exceeds available Net-30 credit limit (Rs.${beforeCredit.availableCredit.toLocaleString()}).`
+      }, 400);
+    }
+
+    for (const item of normalizedItems) {
+      const pIdx = products.findIndex((p) => p.id === item.productId);
+      if (pIdx !== -1) {
+        products[pIdx].stock = Math.max(0, Number(products[pIdx].stock || 0) - item.qty);
+      }
+    }
+    setStored('goodbee_products', products);
+
     const newOrder = {
       ...body,
-      dealerCode: body.dealerCode || currentUser?.dealerCode || 'GB-DLR-MUM-892',
-      dealerName: currentUser?.name || currentUser?.companyName || 'Stockist Hub',
+      id: body.id || `PO-GB-${Math.floor(100000 + Math.random() * 900000)}`,
+      items: items.length > 0 ? normalizedItems : body.items,
+      subtotal,
+      gstAmount,
+      totalAmount,
+      status: body.status || 'PENDING_DISPATCH',
+      paymentTerms: body.paymentTerms || 'Net-30 Credit',
+      dealerCode,
+      dealerName: dealer?.companyName || dealer?.name || currentUser?.name || 'Stockist Hub',
       createdAt: new Date().toISOString()
     };
     allDealerOrders.unshift(newOrder);
     setStored('goodbee_dealer_orders', allDealerOrders);
-    return jsonResponse({ message: 'Purchase order created successfully', order: newOrder }, 201);
+
+    if (dealerIdx !== -1) {
+      users[dealerIdx].totalOrders = Number(users[dealerIdx].totalOrders || 0) + 1;
+      users[dealerIdx].totalSpend = Number(users[dealerIdx].totalSpend || 0) + totalAmount;
+      setStored('goodbee_users', users);
+    }
+
+    return jsonResponse({
+      message: 'Purchase order created successfully',
+      order: newOrder,
+      creditSummary: calcMockDealerCredit(allDealerOrders, dealerCode, dealer?.creditLimit)
+    }, 201);
+  }
+
+  if (path === '/api/v1/dealer/profile' && method === 'PUT') {
+    const currentUser = JSON.parse(localStorage.getItem('goodbee_user') || 'null');
+    const users = getStored('goodbee_users', DEFAULT_USERS);
+    const idx = users.findIndex((u) => (currentUser && (u.id === currentUser.id || u.email === currentUser.email)) || u.role === 'DEALER');
+    if (idx === -1) return jsonResponse({ error: 'Wholesaler profile not found.' }, 404);
+    const updated = {
+      ...users[idx],
+      name: body.name ?? users[idx].name,
+      companyName: body.companyName ?? users[idx].companyName,
+      phone: body.phone ?? users[idx].phone,
+      city: body.city ?? users[idx].city,
+      state: body.state ?? users[idx].state,
+      gstNumber: body.gstNumber ?? users[idx].gstNumber
+    };
+    users[idx] = updated;
+    setStored('goodbee_users', users);
+    if (currentUser) {
+      localStorage.setItem('goodbee_user', JSON.stringify({ ...currentUser, ...updated }));
+    }
+    return jsonResponse({ message: 'Wholesaler business profile updated.', profile: updated });
+  }
+
+  // Admin: B2B Dealer POs & Supplier Restock Orders
+  if (path === '/api/v1/admin/dealer-orders' && method === 'GET') {
+    const orders = getStored('goodbee_dealer_orders', DEFAULT_DEALER_ORDERS);
+    return jsonResponse({ count: orders.length, orders });
+  }
+
+  if (path.startsWith('/api/v1/admin/dealer-orders/') && path.endsWith('/status') && method === 'PUT') {
+    const orderId = path.split('/')[5];
+    const orders = getStored('goodbee_dealer_orders', DEFAULT_DEALER_ORDERS);
+    const idx = orders.findIndex((o) => o.id === orderId);
+    if (idx === -1) return jsonResponse({ error: 'Dealer purchase order not found.' }, 404);
+    const nextStatus = String(body.status || 'DISPATCHED').toUpperCase();
+    orders[idx].status = nextStatus;
+    if (body.courier !== undefined) orders[idx].courier = body.courier;
+    if (body.trackingNo !== undefined) orders[idx].trackingNo = body.trackingNo;
+    if (body.paymentTerms !== undefined) {
+      orders[idx].paymentTerms = body.paymentTerms;
+    } else if (nextStatus === 'SETTLED') {
+      orders[idx].paymentTerms = 'Settled via RTGS';
+    }
+    orders[idx].updatedAt = new Date().toISOString();
+    setStored('goodbee_dealer_orders', orders);
+    return jsonResponse({ message: `Dealer PO ${orderId} updated to ${nextStatus}.`, order: orders[idx] });
+  }
+
+  if (path === '/api/v1/admin/restock-orders' && method === 'GET') {
+    const restockOrders = getStored('goodbee_restock_orders', DEFAULT_RESTOCK_ORDERS_MOCK);
+    return jsonResponse({ count: restockOrders.length, restockOrders });
+  }
+
+  if (path === '/api/v1/admin/restock-orders' && method === 'POST') {
+    const restockOrders = getStored('goodbee_restock_orders', DEFAULT_RESTOCK_ORDERS_MOCK);
+    const products = getStored('goodbee_products', INITIAL_PRODUCTS);
+    const prod = products.find((p) => p.id === body.productId);
+    const qty = Math.max(5, Number(body.requestedQty ?? body.quantity) || 25);
+    const unitCost = Number(body.unitCost) || (prod ? Math.round(Number(prod.price || 400) * 0.45) : 200);
+    const grossAmount = unitCost * qty;
+    const tdsDeduction = Math.round(grossAmount * 0.02);
+    const netPayable = grossAmount - tdsDeduction;
+    const newRestock = {
+      id: `RST-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+      producerId: body.producerId || 'usr_producer_1',
+      producerName: body.producerName || 'Aura Botanica Bio-Labs',
+      productId: body.productId || prod?.id || 'prod_1',
+      productTitle: body.productTitle || prod?.title || 'Botanical Formulation',
+      sku: prod?.sku || '',
+      lotNumber: body.lotNumber || body.batchCode || `LOT-2026-${String(Date.now()).slice(-3)}`,
+      requestedQty: qty,
+      unitCost,
+      grossAmount,
+      tdsDeduction,
+      netPayable,
+      status: 'REQUESTED',
+      payoutStatus: 'ESCROW_HOLD_QC',
+      utrNumber: 'Pending Dispatch & QC Sign-off',
+      paymentMode: 'Direct Bank RTGS',
+      notes: body.notes || '',
+      createdAt: new Date().toISOString()
+    };
+    restockOrders.unshift(newRestock);
+    setStored('goodbee_restock_orders', restockOrders);
+    return jsonResponse({ message: `Restock PO ${newRestock.id} sent to supplier.`, restockOrder: newRestock }, 201);
+  }
+
+  if (path.startsWith('/api/v1/admin/restock-orders/') && path.endsWith('/receive') && method === 'PUT') {
+    const orderId = path.split('/')[5];
+    const restockOrders = getStored('goodbee_restock_orders', DEFAULT_RESTOCK_ORDERS_MOCK);
+    const products = getStored('goodbee_products', INITIAL_PRODUCTS);
+    const idx = restockOrders.findIndex((o) => o.id === orderId);
+    if (idx === -1) return jsonResponse({ error: 'Restock order not found.' }, 404);
+    const now = new Date().toISOString();
+    restockOrders[idx].status = 'RECEIVED';
+    restockOrders[idx].payoutStatus = 'SETTLED';
+    restockOrders[idx].utrNumber = body.utrNumber || `GBRTGS${Date.now().toString().slice(-8)}`;
+    restockOrders[idx].receivedAt = now;
+    restockOrders[idx].settledAt = now;
+    setStored('goodbee_restock_orders', restockOrders);
+
+    let updatedProduct = null;
+    const pIdx = products.findIndex((p) => p.id === restockOrders[idx].productId || p.title === restockOrders[idx].productTitle);
+    const addedQty = Number(restockOrders[idx].requestedQty ?? restockOrders[idx].quantity ?? 0);
+    if (pIdx !== -1) {
+      products[pIdx].stock = Number(products[pIdx].stock || 0) + addedQty;
+      setStored('goodbee_products', products);
+      updatedProduct = products[pIdx];
+    }
+
+    return jsonResponse({
+      message: `Batch received (+${addedQty} units added to stock) and supplier payout settled.`,
+      restockOrder: restockOrders[idx],
+      product: updatedProduct
+    });
   }
 
   if (path === '/api/v1/delivery/notifications' && method === 'GET') {

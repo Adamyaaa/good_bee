@@ -10,6 +10,14 @@ import {
   listSubmissions,
   findSubmission,
   updateSubmission,
+  listDealerOrders,
+  findDealerOrder,
+  updateDealerOrder,
+  listRestockOrders,
+  findRestockOrder,
+  createRestockOrder,
+  updateRestockOrder,
+  restockProductStock,
   getPlatformConfig,
   savePlatformConfig,
   getSiteContent,
@@ -581,6 +589,122 @@ router.put('/users/:id/role', async (req, res, next) => {
     res.json({
       message: `User role elevated to ${role} successfully!`,
       user: updated
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/v1/admin/dealer-orders - All B2B wholesale purchase orders
+router.get('/dealer-orders', async (req, res, next) => {
+  try {
+    const orders = await listDealerOrders(req.query.dealerCode || null);
+    res.json({ count: orders.length, orders });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// PUT /api/v1/admin/dealer-orders/:id/status - Dispatch / deliver / settle B2B PO
+router.put('/dealer-orders/:id/status', async (req, res, next) => {
+  try {
+    const existing = await findDealerOrder(req.params.id);
+    if (!existing) {
+      return res.status(404).json({ error: 'Wholesale purchase order not found.' });
+    }
+    const patch = {};
+    if (req.body.status !== undefined) patch.status = String(req.body.status).toUpperCase();
+    if (req.body.courier !== undefined) patch.courier = String(req.body.courier).trim();
+    if (req.body.trackingNo !== undefined) patch.trackingNo = String(req.body.trackingNo).trim();
+    if (req.body.paymentTerms !== undefined) patch.paymentTerms = String(req.body.paymentTerms).trim();
+
+    const updated = await updateDealerOrder(req.params.id, patch);
+    res.json({ message: `Wholesale PO ${updated.id} updated.`, order: updated });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/v1/admin/restock-orders - All supplier restock orders
+router.get('/restock-orders', async (req, res, next) => {
+  try {
+    const restockOrders = await listRestockOrders();
+    res.json({ count: restockOrders.length, restockOrders });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/v1/admin/restock-orders - Request stock replenishment batch from supplier
+router.post('/restock-orders', async (req, res, next) => {
+  try {
+    const { productId, producerId = 'usr_producer_1', requestedQty = 25, unitCost, lotNumber, notes } = req.body || {};
+    const products = await listProducts();
+    const product = products.find((p) => p.id === productId);
+    if (!product) {
+      return res.status(404).json({ error: 'Target product not found.' });
+    }
+
+    const supplier = await findUserById(producerId);
+    const qty = Math.max(5, Number(requestedQty) || 25);
+    const costPerUnit = Number(unitCost || Math.round(Number(product.price || 400) * 0.45));
+    const grossAmount = costPerUnit * qty;
+    const tdsDeduction = Math.round(grossAmount * 0.02);
+    const netPayable = grossAmount - tdsDeduction;
+
+    const restock = await createRestockOrder({
+      id: `RST-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+      producerId: supplier?.id || producerId,
+      producerName: supplier?.companyName || supplier?.name || 'Aura Botanica Bio-Labs',
+      productId: product.id,
+      productTitle: product.title,
+      sku: product.sku || '',
+      lotNumber: lotNumber || `LOT-2026-${Math.floor(100 + Math.random() * 900)}`,
+      requestedQty: qty,
+      unitCost: costPerUnit,
+      grossAmount,
+      tdsDeduction,
+      netPayable,
+      status: 'REQUESTED',
+      payoutStatus: 'ESCROW_HOLD_QC',
+      utrNumber: 'Pending Dispatch & QC Sign-off',
+      paymentMode: 'Direct Bank RTGS',
+      notes: notes || `Admin replenishment PO for ${product.title}`
+    });
+
+    res.status(201).json({ message: `Restock PO ${restock.id} sent to supplier.`, restockOrder: restock });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// PUT /api/v1/admin/restock-orders/:id/receive - Mark supplier batch received, add stock, settle payout
+router.put('/restock-orders/:id/receive', async (req, res, next) => {
+  try {
+    const existing = await findRestockOrder(req.params.id);
+    if (!existing) {
+      return res.status(404).json({ error: 'Restock order not found.' });
+    }
+    if (existing.status === 'RECEIVED') {
+      return res.status(400).json({ error: 'Restock order has already been received and settled.' });
+    }
+
+    if (existing.productId) {
+      await restockProductStock(existing.productId, existing.requestedQty);
+    }
+
+    const now = new Date().toISOString();
+    const updated = await updateRestockOrder(existing.id, {
+      status: 'RECEIVED',
+      payoutStatus: 'SETTLED',
+      utrNumber: req.body?.utrNumber || `GBRTGS${Date.now().toString().slice(-8)}`,
+      receivedAt: now,
+      settledAt: now
+    });
+
+    res.json({
+      message: `Batch received (+${existing.requestedQty} units added to stock) and supplier payout settled.`,
+      restockOrder: updated
     });
   } catch (err) {
     next(err);

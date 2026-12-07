@@ -411,6 +411,43 @@ export async function seedNeonDatabase() {
       );
     }
 
+    // 9. Seed Supplier Restock Orders & Payout Settlements
+    for (const ro of store.restockOrders || []) {
+      await query(
+        `INSERT INTO supplier_restock_orders (
+          id, producer_id, producer_name, product_id, product_title, sku, lot_number,
+          requested_qty, unit_cost, gross_amount, tds_deduction, net_payable,
+          status, payout_status, utr_number, payment_mode, notes,
+          dispatched_at, received_at, settled_at, created_at
+        )
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)
+        ON CONFLICT (id) DO NOTHING;`,
+        [
+          ro.id,
+          ro.producerId,
+          ro.producerName,
+          ro.productId,
+          ro.productTitle,
+          ro.sku,
+          ro.lotNumber,
+          ro.requestedQty,
+          ro.unitCost,
+          ro.grossAmount,
+          ro.tdsDeduction,
+          ro.netPayable,
+          ro.status,
+          ro.payoutStatus,
+          ro.utrNumber,
+          ro.paymentMode,
+          ro.notes,
+          ro.dispatchedAt,
+          ro.receivedAt,
+          ro.settledAt,
+          ro.createdAt
+        ]
+      );
+    }
+
     console.log('✅ [Seed] Cloud PostgreSQL tables synchronized.');
   } catch (err) {
     console.error('❌ [Seed Error]:', err.message);

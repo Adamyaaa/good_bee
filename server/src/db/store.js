@@ -842,6 +842,78 @@ class DataStore {
       }
     ];
 
+    this.restockOrders = [
+      {
+        id: 'PAY-2026-OCT-091',
+        producerId: 'usr_producer_1',
+        producerName: 'Aura Botanica Bio-Labs',
+        productId: 'gb_prod_frankincense',
+        productTitle: 'Good Bee Frankincense Pure Essential Oil',
+        sku: 'GB-OIL-001',
+        lotNumber: 'LOT-2026-FRK-088',
+        requestedQty: 25,
+        unitCost: 950,
+        grossAmount: 23750,
+        tdsDeduction: 475,
+        netPayable: 23275,
+        status: 'RECEIVED',
+        payoutStatus: 'SETTLED',
+        utrNumber: 'HDFC0001928491823',
+        paymentMode: 'Direct Bank RTGS',
+        notes: 'Steam-distilled boswellia batch cleared GC-MS purity.',
+        dispatchedAt: new Date(Date.now() - 86400000 * 8).toISOString(),
+        receivedAt: new Date(Date.now() - 86400000 * 6).toISOString(),
+        settledAt: new Date(Date.now() - 86400000 * 5).toISOString(),
+        createdAt: new Date(Date.now() - 86400000 * 10).toISOString()
+      },
+      {
+        id: 'PAY-2026-OCT-044',
+        producerId: 'usr_producer_1',
+        producerName: 'Aura Botanica Bio-Labs',
+        productId: 'gb_prod_donkey_milk_soap',
+        productTitle: 'Good Bee Donkey Milk Cold Processed Soap',
+        sku: 'GB-SOAP-001',
+        lotNumber: 'LOT-2026-DNK-401',
+        requestedQty: 120,
+        unitCost: 220,
+        grossAmount: 26400,
+        tdsDeduction: 528,
+        netPayable: 25872,
+        status: 'RECEIVED',
+        payoutStatus: 'SETTLED',
+        utrNumber: 'ICIC0009182746192',
+        paymentMode: 'Direct Bank RTGS',
+        notes: '6-week cured donkey milk soap batch inspected.',
+        dispatchedAt: new Date(Date.now() - 86400000 * 5).toISOString(),
+        receivedAt: new Date(Date.now() - 86400000 * 4).toISOString(),
+        settledAt: new Date(Date.now() - 86400000 * 3).toISOString(),
+        createdAt: new Date(Date.now() - 86400000 * 7).toISOString()
+      },
+      {
+        id: 'RST-2026-NOV-142',
+        producerId: 'usr_producer_1',
+        producerName: 'Aura Botanica Bio-Labs',
+        productId: 'gb_prod_almond_oil',
+        productTitle: 'Good Bee Sweet Almond Cold-Pressed Oil',
+        sku: 'GB-CAR-001',
+        lotNumber: 'LOT-2026-ALM-142',
+        requestedQty: 45,
+        unitCost: 420,
+        grossAmount: 18900,
+        tdsDeduction: 378,
+        netPayable: 18522,
+        status: 'REQUESTED',
+        payoutStatus: 'ESCROW_HOLD_QC',
+        utrNumber: 'Pending Dispatch & QC Sign-off',
+        paymentMode: 'Scheduled NEFT',
+        notes: 'Warehouse restock request: dispatch fresh cold-pressed lot.',
+        dispatchedAt: null,
+        receivedAt: null,
+        settledAt: null,
+        createdAt: new Date(Date.now() - 86400000 * 1).toISOString()
+      }
+    ];
+
     this.initialized = true;
   }
 }

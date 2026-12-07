@@ -26,7 +26,10 @@ import {
   MapPin,
   Building2,
   Trash2,
-  Upload
+  Upload,
+  Truck,
+  Save,
+  RotateCcw
 } from 'lucide-react';
 
 const INITIAL_SUBMISSIONS = [
@@ -253,7 +256,7 @@ export default function ProducerPortal({ onNavigateHome }) {
   const { user, token } = useAuth();
   
   // Navigation tabs
-  const [activeTab, setActiveTab] = useState('FORMULATIONS'); // 'FORMULATIONS', 'QUALITY_CONTROL', 'PAYOUTS'
+  const [activeTab, setActiveTab] = useState('FORMULATIONS'); // 'FORMULATIONS', 'RESTOCK_ORDERS', 'FIELDS_AND_FACILITIES', 'QUALITY_CONTROL', 'PAYOUTS', 'PROFILE'
   const [filterStatus, setFilterStatus] = useState('ALL'); // 'ALL', 'PENDING_REVIEW', 'APPROVED', 'REVISIONS_REQUESTED'
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -266,6 +269,21 @@ export default function ProducerPortal({ onNavigateHome }) {
       return INITIAL_SUBMISSIONS;
     }
   });
+  const [qcRecords, setQcRecords] = useState(BATCH_QC_RECORDS);
+  const [restockOrders, setRestockOrders] = useState([]);
+  const [payoutsList, setPayoutsList] = useState(PAYOUT_LEDGER);
+  const [editingSubmissionId, setEditingSubmissionId] = useState(null);
+
+  const [profileForm, setProfileForm] = useState({
+    companyName: user?.companyName || 'Aura Botanica Apiaries & Labs',
+    name: user?.name || 'Aura Botanica Bio-Labs',
+    labCertId: user?.labCertId || 'LAB-ISO-9001-GB',
+    phone: user?.phone || '+91 99630 75001',
+    city: user?.city || 'Nilgiris',
+    state: user?.state || 'Tamil Nadu'
+  });
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileNotice, setProfileNotice] = useState('');
 
   const [loading, setLoading] = useState(false);
   const [showSubmitModal, setShowSubmitModal] = useState(false);
@@ -310,7 +328,32 @@ export default function ProducerPortal({ onNavigateHome }) {
 
   useEffect(() => {
     fetchSubmissions();
-  }, []);
+    fetchSupplierOps();
+  }, [token]);
+
+  const fetchSupplierOps = async () => {
+    if (!token) return;
+    try {
+      const headers = { Authorization: `Bearer ${token}` };
+      const [qcRes, restockRes, payoutRes] = await Promise.all([
+        fetch('/api/v1/producer/qc', { headers }),
+        fetch('/api/v1/producer/restock-orders', { headers }),
+        fetch('/api/v1/producer/payouts', { headers })
+      ]);
+      if (qcRes.ok) {
+        const d = await qcRes.json();
+        if (Array.isArray(d.records) && d.records.length > 0) setQcRecords(d.records);
+      }
+      if (restockRes.ok) {
+        const d = await restockRes.json();
+        if (Array.isArray(d.restockOrders)) setRestockOrders(d.restockOrders);
+      }
+      if (payoutRes.ok) {
+        const d = await payoutRes.json();
+        if (Array.isArray(d.payouts) && d.payouts.length > 0) setPayoutsList(d.payouts);
+      }
+    } catch {}
+  };
 
   const fetchSubmissions = async () => {
     try {
@@ -320,13 +363,73 @@ export default function ProducerPortal({ onNavigateHome }) {
       if (res.ok) {
         const data = await res.json();
         if (data.submissions && data.submissions.length > 0) {
-          // Merge API submissions with our rich seed objects
           setSubmissions(data.submissions);
           localStorage.setItem('goodbee_producer_submissions', JSON.stringify(data.submissions));
         }
       }
     } catch (err) {
       // offline fallback is already active
+    }
+  };
+
+  const handleWithdrawSubmission = async (subId) => {
+    try {
+      const res = await fetch(`/api/v1/producer/submissions/${subId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const updated = submissions.filter((s) => s.id !== subId);
+        setSubmissions(updated);
+        localStorage.setItem('goodbee_producer_submissions', JSON.stringify(updated));
+        setSuccessMsg('Submission withdrawn from QC queue.');
+        fetchSupplierOps();
+      }
+    } catch {}
+  };
+
+  const handleDispatchRestock = async (restockId) => {
+    try {
+      const res = await fetch(`/api/v1/producer/restock-orders/${restockId}/status`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ status: 'DISPATCHED' })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.restockOrder) {
+        setRestockOrders((prev) => prev.map((r) => (r.id === restockId ? data.restockOrder : r)));
+        setSuccessMsg(`Restock batch ${restockId} marked Dispatched to Good Bee Central Warehouse.`);
+        fetchSupplierOps();
+      }
+    } catch {}
+  };
+
+  const handleSaveProfile = async (e) => {
+    e.preventDefault();
+    setSavingProfile(true);
+    setProfileNotice('');
+    try {
+      const res = await fetch('/api/v1/producer/profile', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify(profileForm)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setProfileNotice('Supplier studio & lab credentials updated.');
+      } else {
+        setProfileNotice(data.error || 'Could not update supplier profile.');
+      }
+    } catch {
+      setProfileNotice('Unable to reach server.');
+    } finally {
+      setSavingProfile(false);
     }
   };
 
@@ -365,21 +468,33 @@ export default function ProducerPortal({ onNavigateHome }) {
     };
 
     try {
-      await fetch('/api/v1/producer/submissions', {
-        method: 'POST',
+      const isEditing = Boolean(editingSubmissionId);
+      const url = isEditing
+        ? `/api/v1/producer/submissions/${editingSubmissionId}`
+        : '/api/v1/producer/submissions';
+      const res = await fetch(url, {
+        method: isEditing ? 'PUT' : 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`
         },
-        body: JSON.stringify(newSub)
+        body: JSON.stringify(isEditing ? { ...newSub, resubmit: true } : newSub)
       });
-    } catch (e) {}
-
-    const updated = [newSub, ...submissions];
-    setSubmissions(updated);
-    try {
-      localStorage.setItem('goodbee_producer_submissions', JSON.stringify(updated));
-    } catch (e) {}
+      const data = await res.json().catch(() => ({}));
+      const savedSub = data.submission || newSub;
+      const updated = isEditing
+        ? submissions.map((s) => (s.id === editingSubmissionId ? savedSub : s))
+        : [savedSub, ...submissions];
+      setSubmissions(updated);
+      try {
+        localStorage.setItem('goodbee_producer_submissions', JSON.stringify(updated));
+      } catch (e) {}
+      fetchSupplierOps();
+    } catch (e) {
+      const updated = [newSub, ...submissions];
+      setSubmissions(updated);
+    }
+    setEditingSubmissionId(null);
 
     setForm({
       title: '',
@@ -502,9 +617,10 @@ Authorized Signatory: Good Bee Finance & Vendor Settlement Desk
   const approvedCount = submissions.filter((s) => s.status === 'APPROVED').length;
   const pendingCount = submissions.filter((s) => s.status === 'PENDING_REVIEW' || s.status === 'PENDING').length;
   const revisionCount = submissions.filter((s) => s.status === 'REVISIONS_REQUESTED' || s.status === 'REJECTED').length;
-  const totalSupplyValue = PAYOUT_LEDGER.reduce((acc, p) => acc + p.grossAmount, 0);
-  const settledValue = PAYOUT_LEDGER.filter((p) => p.status === 'SETTLED').reduce((acc, p) => acc + p.netPayable, 0);
-  const escrowValue = PAYOUT_LEDGER.filter((p) => p.status === 'ESCROW_HOLD_QC').reduce((acc, p) => acc + p.netPayable, 0);
+  const totalSupplyValue = payoutsList.reduce((acc, p) => acc + Number(p.grossAmount || 0), 0);
+  const settledValue = payoutsList.filter((p) => p.status === 'SETTLED').reduce((acc, p) => acc + Number(p.netPayable || 0), 0);
+  const escrowValue = payoutsList.filter((p) => p.status !== 'SETTLED' && p.status !== 'CANCELLED').reduce((acc, p) => acc + Number(p.netPayable || 0), 0);
+  const pendingRestockCount = restockOrders.filter((r) => r.status === 'REQUESTED').length;
 
   return (
     <div className="py-8 bg-brand-ivory min-h-screen text-brand-charcoal">
@@ -598,12 +714,14 @@ Authorized Signatory: Good Bee Finance & Vendor Settlement Desk
         </div>
 
         {/* Main Tab Navigation */}
-        <div className="flex border-b border-brand-gold/25 gap-2 sm:gap-6 text-xs font-bold overflow-x-auto pb-1 no-scrollbar">
+        <div className="flex border-b border-brand-gold/25 gap-2 sm:gap-5 text-xs font-bold overflow-x-auto pb-1 no-scrollbar">
           {[
             { id: 'FORMULATIONS', label: `Formulations & Batches (${submissions.length})`, icon: Layers },
-            { id: 'FIELDS_AND_FACILITIES', label: 'Our Fields, Extraction Units & Accreditations', icon: MapPin },
-            { id: 'QUALITY_CONTROL', label: `Batch QC & COA Registry (${BATCH_QC_RECORDS.length})`, icon: Award },
-            { id: 'PAYOUTS', label: `Payouts & Settlement Ledger (₹${settledValue.toLocaleString('en-IN')})`, icon: Activity }
+            { id: 'RESTOCK_ORDERS', label: `Restock POs (${restockOrders.length})`, icon: Truck },
+            { id: 'FIELDS_AND_FACILITIES', label: 'Fields & Units', icon: MapPin },
+            { id: 'QUALITY_CONTROL', label: `Batch QC & COA (${qcRecords.length})`, icon: Award },
+            { id: 'PAYOUTS', label: `Payouts (₹${settledValue.toLocaleString('en-IN')})`, icon: Activity },
+            { id: 'PROFILE', label: 'Lab & Supplier Profile', icon: Building2 }
           ].map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -812,18 +930,59 @@ Authorized Signatory: Good Bee Finance & Vendor Settlement Desk
                       </div>
 
                       {/* Footer Actions */}
-                      <div className="pt-3 border-t border-brand-gold/15 flex items-center justify-between gap-2">
+                      <div className="pt-3 border-t border-brand-gold/15 flex flex-wrap items-center justify-between gap-2">
                         <button
+                          type="button"
                           onClick={() => setSelectedSub(sub)}
-                          className="px-3 py-1.5 bg-brand-cream hover:bg-brand-sand/50 rounded-lg text-[11px] font-bold text-brand-charcoal flex items-center gap-1 transition-colors"
+                          className="px-3 py-1.5 bg-brand-cream hover:bg-brand-sand/50 rounded-lg text-[11px] font-bold text-brand-charcoal flex items-center gap-1 transition-colors cursor-pointer"
                         >
                           <Eye className="w-3.5 h-3.5" /> Spec Sheet
                         </button>
-                        
-                        <div className="flex items-center gap-2">
-                          <span className="text-[10px] text-brand-muted font-mono">
-                            {sub.volume || 'Bulk Batch'}
-                          </span>
+
+                        <div className="flex items-center gap-1.5">
+                          {!isApproved && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingSubmissionId(sub.id);
+                                  setForm((prev) => ({
+                                    ...prev,
+                                    title: sub.title || '',
+                                    category: sub.category || 'Botanical Raw Actives',
+                                    concerns: Array.isArray(sub.concerns) ? sub.concerns : ['Barrier Repair'],
+                                    lotNumber: sub.lotNumber || prev.lotNumber,
+                                    origin: sub.origin || prev.origin,
+                                    harvestSeason: sub.harvestSeason || prev.harvestSeason,
+                                    activePurity: sub.activePurity || prev.activePurity,
+                                    price: String(sub.price || ''),
+                                    mrp: String(sub.mrp || ''),
+                                    volume: sub.volume || '50 ml',
+                                    stock: sub.stock ?? 50,
+                                    ingredients: Array.isArray(sub.ingredients) ? sub.ingredients.join(', ') : (sub.ingredients || ''),
+                                    description: sub.description || '',
+                                    image: sub.image || prev.image
+                                  }));
+                                  setShowSubmitModal(true);
+                                }}
+                                className="px-2.5 py-1.5 bg-purple-50 hover:bg-[#5B0868] text-[#5B0868] hover:text-white rounded-lg text-[10px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                              >
+                                <RotateCcw className="w-3 h-3" /> Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleWithdrawSubmission(sub.id)}
+                                className="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white rounded-lg text-[10px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                              >
+                                <Trash2 className="w-3 h-3" /> Withdraw
+                              </button>
+                            </>
+                          )}
+                          {isApproved && (
+                            <span className="text-[10px] text-brand-muted font-mono">
+                              {sub.volume || 'Bulk Batch'}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -1046,9 +1205,9 @@ Authorized Signatory: Good Bee Finance & Vendor Settlement Desk
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {BATCH_QC_RECORDS.map((coa) => (
+                {qcRecords.map((coa) => (
                   <div
-                    key={coa.coaId}
+                    key={coa.coaId + (coa.submissionId || '')}
                     className="bg-brand-ivory rounded-2xl border border-brand-gold/25 p-5 space-y-4 flex flex-col justify-between"
                   >
                     <div className="space-y-3">
@@ -1056,8 +1215,21 @@ Authorized Signatory: Good Bee Finance & Vendor Settlement Desk
                         <span className="font-mono text-[10px] font-bold bg-brand-charcoal text-brand-gold px-2 py-0.5 rounded">
                           {coa.coaId}
                         </span>
-                        <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-full flex items-center gap-1">
-                          <CheckCircle className="w-3 h-3" /> VERIFIED
+                        <span
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 border ${
+                            coa.coaStatus === 'PASSED_CLEAN' || !coa.coaStatus
+                              ? 'text-emerald-800 bg-emerald-100 border-emerald-300'
+                              : coa.coaStatus === 'REVISION_NEEDED'
+                              ? 'text-rose-800 bg-rose-100 border-rose-300'
+                              : 'text-amber-800 bg-amber-100 border-amber-300'
+                          }`}
+                        >
+                          <CheckCircle className="w-3 h-3" />{' '}
+                          {coa.coaStatus === 'PASSED_CLEAN' || !coa.coaStatus
+                            ? 'VERIFIED'
+                            : coa.coaStatus === 'REVISION_NEEDED'
+                            ? 'REVISION'
+                            : 'IN ASSAY'}
                         </span>
                       </div>
 
@@ -1168,7 +1340,7 @@ Authorized Signatory: Good Bee Finance & Vendor Settlement Desk
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-brand-gold/15">
-                    {PAYOUT_LEDGER.map((pay) => {
+                    {payoutsList.map((pay) => {
                       const isSettled = pay.status === 'SETTLED';
 
                       return (
@@ -1218,6 +1390,175 @@ Authorized Signatory: Good Bee Finance & Vendor Settlement Desk
             </div>
 
           </div>
+        )}
+
+        {/* TAB: INBOUND WAREHOUSE RESTOCK PURCHASE ORDERS */}
+        {activeTab === 'RESTOCK_ORDERS' && (
+          <div className="bg-white p-6 rounded-3xl border border-brand-gold/25 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-brand-gold/20">
+              <div>
+                <h3 className="font-serif text-xl font-bold text-brand-charcoal">
+                  Good Bee Warehouse Restock Requests
+                </h3>
+                <p className="text-xs text-brand-muted">
+                  Fulfill replenishment batches requested by Good Bee Operations and trigger escrow payout release upon warehouse QC receipt.
+                </p>
+              </div>
+              <span className="text-xs font-bold text-[#5B0868] bg-purple-50 px-3 py-1 rounded-full border border-purple-200">
+                {pendingRestockCount} Pending Dispatch
+              </span>
+            </div>
+
+            {restockOrders.length === 0 ? (
+              <div className="p-8 text-center text-xs text-brand-muted">
+                No restock requests assigned yet.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {restockOrders.map((ro) => (
+                  <div
+                    key={ro.id}
+                    className="p-4 rounded-2xl bg-brand-ivory border border-brand-gold/25 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono font-bold text-brand-charcoal">{ro.id}</span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                            ro.status === 'RECEIVED'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : ro.status === 'DISPATCHED'
+                              ? 'bg-blue-100 text-blue-800'
+                              : 'bg-amber-100 text-amber-800'
+                          }`}
+                        >
+                          {ro.status}
+                        </span>
+                        <span className="font-mono text-[10px] text-gray-500">{ro.lotNumber}</span>
+                      </div>
+                      <p className="font-serif text-base font-semibold text-brand-charcoal">
+                        {ro.productTitle} — {ro.requestedQty} units @ ₹{ro.unitCost}/unit
+                      </p>
+                      {ro.notes && <p className="text-[11px] text-gray-600">{ro.notes}</p>}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3">
+                      <div className="text-right">
+                        <span className="text-[10px] text-gray-500 block">Net Payable (after 2% TDS)</span>
+                        <span className="font-serif text-base font-bold text-emerald-800">
+                          ₹{Number(ro.netPayable || 0).toLocaleString('en-IN')}
+                        </span>
+                      </div>
+
+                      {ro.status === 'REQUESTED' && (
+                        <button
+                          type="button"
+                          onClick={() => handleDispatchRestock(ro.id)}
+                          className="px-4 py-2 rounded-xl bg-[#5B0868] hover:bg-[#480653] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Truck className="w-3.5 h-3.5" />
+                          <span>Mark Batch Dispatched</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB: EDITABLE SUPPLIER STUDIO PROFILE */}
+        {activeTab === 'PROFILE' && (
+          <form
+            onSubmit={handleSaveProfile}
+            className="bg-white p-6 sm:p-8 rounded-3xl border border-brand-gold/25 shadow-sm space-y-5"
+          >
+            <div>
+              <h3 className="font-serif text-xl font-bold text-brand-charcoal">
+                Supplier Studio &amp; Lab Accreditation Profile
+              </h3>
+              <p className="text-xs text-brand-muted">
+                Keep your botanical lab certification, contact number, and estate region up to date.
+              </p>
+            </div>
+
+            {profileNotice && (
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
+                {profileNotice}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <div>
+                <label className="block mb-1 font-semibold">Laboratory / Estate Name</label>
+                <input
+                  type="text"
+                  required
+                  value={profileForm.companyName}
+                  onChange={(e) => setProfileForm({ ...profileForm, companyName: e.target.value })}
+                  className="w-full p-2.5 bg-brand-ivory border border-brand-gold/30 rounded-xl text-[16px] sm:text-xs"
+                />
+              </div>
+              <div>
+                <label className="block mb-1 font-semibold">Primary Formulator / Contact</label>
+                <input
+                  type="text"
+                  required
+                  value={profileForm.name}
+                  onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
+                  className="w-full p-2.5 bg-brand-ivory border border-brand-gold/30 rounded-xl text-[16px] sm:text-xs"
+                />
+              </div>
+              <div>
+                <label className="block mb-1 font-semibold">Lab / Ayush License ID</label>
+                <input
+                  type="text"
+                  value={profileForm.labCertId}
+                  onChange={(e) => setProfileForm({ ...profileForm, labCertId: e.target.value })}
+                  className="w-full p-2.5 bg-brand-ivory border border-brand-gold/30 rounded-xl font-mono text-[16px] sm:text-xs"
+                />
+              </div>
+              <div>
+                <label className="block mb-1 font-semibold">Phone</label>
+                <input
+                  type="tel"
+                  value={profileForm.phone}
+                  onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
+                  className="w-full p-2.5 bg-brand-ivory border border-brand-gold/30 rounded-xl text-[16px] sm:text-xs"
+                />
+              </div>
+              <div>
+                <label className="block mb-1 font-semibold">City / Reserve</label>
+                <input
+                  type="text"
+                  value={profileForm.city}
+                  onChange={(e) => setProfileForm({ ...profileForm, city: e.target.value })}
+                  className="w-full p-2.5 bg-brand-ivory border border-brand-gold/30 rounded-xl text-[16px] sm:text-xs"
+                />
+              </div>
+              <div>
+                <label className="block mb-1 font-semibold">State</label>
+                <input
+                  type="text"
+                  value={profileForm.state}
+                  onChange={(e) => setProfileForm({ ...profileForm, state: e.target.value })}
+                  className="w-full p-2.5 bg-brand-ivory border border-brand-gold/30 rounded-xl text-[16px] sm:text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={savingProfile}
+                className="px-6 py-2.5 rounded-xl bg-[#5B0868] hover:bg-[#480653] text-white text-xs font-bold uppercase tracking-wider flex items-center gap-2 cursor-pointer disabled:opacity-50"
+              >
+                <Save className="w-4 h-4" />
+                <span>{savingProfile ? 'Saving...' : 'Save Supplier Profile'}</span>
+              </button>
+            </div>
+          </form>
         )}
 
       </div>

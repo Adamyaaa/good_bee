@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   FlaskConical,
   ShieldCheck,
@@ -17,7 +17,9 @@ import {
   Video,
   FileBadge,
   MapPin,
-  Building2
+  Building2,
+  Truck,
+  Plus
 } from 'lucide-react';
 
 export default function SupplierApprovalQueue({
@@ -30,6 +32,72 @@ export default function SupplierApprovalQueue({
   const [revisionModalSub, setRevisionModalSub] = useState(null);
   const [revisionNote, setRevisionNote] = useState('');
   const [actionNotice, setActionNotice] = useState('');
+  const [restockOrders, setRestockOrders] = useState([]);
+  const [catalogProducts, setCatalogProducts] = useState([]);
+  const [restockForm, setRestockForm] = useState({ productId: '', requestedQty: 25, notes: '' });
+
+  useEffect(() => {
+    if (!token) return;
+    fetch('/api/v1/admin/restock-orders', {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.restockOrders)) setRestockOrders(data.restockOrders);
+      })
+      .catch(() => {});
+
+    fetch('/api/v1/products')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.products) && data.products.length > 0) {
+          setCatalogProducts(data.products);
+          setRestockForm((prev) => (prev.productId ? prev : { ...prev, productId: data.products[0].id }));
+        }
+      })
+      .catch(() => {});
+  }, [token]);
+
+  const handleCreateRestock = async (e) => {
+    e.preventDefault();
+    if (!restockForm.productId) return;
+    try {
+      const res = await fetch('/api/v1/admin/restock-orders', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify(restockForm)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.restockOrder) {
+        setRestockOrders((prev) => [data.restockOrder, ...prev]);
+        setRestockForm((prev) => ({ ...prev, requestedQty: 25, notes: '' }));
+        setActionNotice(`Restock request ${data.restockOrder.id} sent to supplier!`);
+        setTimeout(() => setActionNotice(''), 4000);
+      }
+    } catch {}
+  };
+
+  const handleReceiveRestock = async (id) => {
+    try {
+      const res = await fetch(`/api/v1/admin/restock-orders/${id}/receive`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({})
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.restockOrder) {
+        setRestockOrders((prev) => prev.map((r) => (r.id === id ? data.restockOrder : r)));
+        setActionNotice(data.message || 'Batch received into stock & supplier payout settled!');
+        setTimeout(() => setActionNotice(''), 4000);
+      }
+    } catch {}
+  };
 
   const pendingCount = submissions.filter(
     (s) => s.status === 'PENDING_REVIEW' || s.status === 'PENDING'
@@ -310,6 +378,86 @@ export default function SupplierApprovalQueue({
             </div>
           );
         })}
+      </div>
+
+      {/* Supplier Restock POs & Payout Settlement Manager */}
+      <div className="bg-white p-5 sm:p-6 rounded-2xl border border-gray-200/80 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-gray-100">
+          <div>
+            <h4 className="font-serif text-lg font-bold text-gray-900 flex items-center gap-2">
+              <Truck className="w-4 h-4 text-[#5B0868]" />
+              <span>Supplier Restock Purchase Orders &amp; Payout Settlement</span>
+            </h4>
+            <p className="text-xs text-gray-500">
+              Send replenishment requests to Aura Botanica Bio-Labs and settle payouts upon warehouse receipt.
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={handleCreateRestock} className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 text-xs bg-[#FAF7F2] p-3.5 rounded-xl border border-gray-200">
+          <select
+            value={restockForm.productId}
+            onChange={(e) => setRestockForm({ ...restockForm, productId: e.target.value })}
+            className="sm:col-span-5 p-2 bg-white border border-gray-200 rounded-lg"
+          >
+            {catalogProducts.map((prod) => (
+              <option key={prod.id} value={prod.id}>
+                {prod.title} (Stock: {prod.stock ?? 0})
+              </option>
+            ))}
+          </select>
+          <input
+            type="number"
+            min="5"
+            value={restockForm.requestedQty}
+            onChange={(e) => setRestockForm({ ...restockForm, requestedQty: Number(e.target.value) })}
+            placeholder="Qty"
+            className="sm:col-span-2 p-2 bg-white border border-gray-200 rounded-lg font-bold"
+          />
+          <input
+            type="text"
+            value={restockForm.notes}
+            onChange={(e) => setRestockForm({ ...restockForm, notes: e.target.value })}
+            placeholder="Batch / urgency note (optional)"
+            className="sm:col-span-3 p-2 bg-white border border-gray-200 rounded-lg"
+          />
+          <button
+            type="submit"
+            className="sm:col-span-2 px-3 py-2 bg-[#5B0868] hover:bg-[#480653] text-white font-bold rounded-lg flex items-center justify-center gap-1 cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" /> Request Batch
+          </button>
+        </form>
+
+        <div className="divide-y divide-gray-100 text-xs">
+          {restockOrders.map((ro) => (
+            <div key={ro.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="font-mono font-bold text-gray-900">{ro.id}</span>
+                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-purple-50 text-[#5B0868]">
+                    {ro.status}
+                  </span>
+                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-50 text-emerald-800">
+                    Payout: {ro.payoutStatus}
+                  </span>
+                </div>
+                <p className="text-gray-600 mt-0.5">
+                  {ro.productTitle} • {ro.requestedQty} units • Net Payable ₹{Number(ro.netPayable || 0).toLocaleString('en-IN')}
+                </p>
+              </div>
+              {ro.status !== 'RECEIVED' && ro.status !== 'CANCELLED' && (
+                <button
+                  type="button"
+                  onClick={() => handleReceiveRestock(ro.id)}
+                  className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer self-start sm:self-auto"
+                >
+                  Receive Stock &amp; Settle Payout
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Inspect Modal */}

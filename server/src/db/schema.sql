@@ -51,6 +51,7 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS title VARCHAR(255);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS addresses JSONB DEFAULT '[]'::jsonb;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS pincode VARCHAR(16);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS wishlist JSONB DEFAULT '[]'::jsonb;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS credit_limit NUMERIC(12,2) DEFAULT 250000.00;
 
 CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
 CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);
@@ -328,3 +329,32 @@ CREATE TABLE IF NOT EXISTS delivery_notifications (
     is_read BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
+
+-- 11. Supplier Restock Purchase Orders & Payout Settlements Table
+CREATE TABLE IF NOT EXISTS supplier_restock_orders (
+    id VARCHAR(64) PRIMARY KEY,
+    producer_id VARCHAR(64) REFERENCES users(id) ON DELETE SET NULL,
+    producer_name VARCHAR(255),
+    product_id VARCHAR(64),
+    product_title VARCHAR(255) NOT NULL,
+    sku VARCHAR(64),
+    lot_number VARCHAR(128),
+    requested_qty INTEGER NOT NULL DEFAULT 25,
+    unit_cost NUMERIC(10,2) NOT NULL DEFAULT 0.00,
+    gross_amount NUMERIC(12,2) NOT NULL DEFAULT 0.00,
+    tds_deduction NUMERIC(12,2) NOT NULL DEFAULT 0.00,
+    net_payable NUMERIC(12,2) NOT NULL DEFAULT 0.00,
+    status VARCHAR(32) DEFAULT 'REQUESTED',
+    payout_status VARCHAR(32) DEFAULT 'PENDING',
+    utr_number VARCHAR(128),
+    payment_mode VARCHAR(64) DEFAULT 'Direct Bank RTGS',
+    notes TEXT,
+    dispatched_at TIMESTAMP WITH TIME ZONE,
+    received_at TIMESTAMP WITH TIME ZONE,
+    settled_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_restock_producer ON supplier_restock_orders(producer_id);
+CREATE INDEX IF NOT EXISTS idx_restock_status ON supplier_restock_orders(status);
