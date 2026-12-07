@@ -2,6 +2,12 @@ import { query, isConnected } from './pg.js';
 import { store } from './store.js';
 import { ORDER_STATUS, PRODUCT_STATUS, ROLES } from '../config/constants.js';
 
+function toIso(val) {
+  if (!val) return null;
+  if (val instanceof Date) return val.toISOString();
+  return String(val);
+}
+
 function parseJson(val, fallback) {
   if (val === null || val === undefined) return fallback;
   if (typeof val === 'string') {
@@ -47,7 +53,7 @@ export function mapUserRow(r) {
     addresses: parseJson(r.addresses, []),
     wishlist: parseJson(r.wishlist, []),
     status: r.status || 'ACTIVE',
-    createdAt: r.created_at
+    createdAt: toIso(r.created_at)
   };
 }
 
@@ -92,7 +98,7 @@ export function mapProductRow(r) {
     producerId: r.producer_id || null,
     producerName: r.producer_name || null,
     status: r.status || PRODUCT_STATUS.PUBLISHED,
-    createdAt: r.created_at
+    createdAt: toIso(r.created_at)
   };
 }
 
@@ -119,10 +125,10 @@ export function mapOrderRow(r) {
     promoterCode: r.promoter_code,
     promoterId: r.promoter_id,
     dealerId: r.dealer_id,
-    paidAt: r.paid_at,
-    deliveredAt: r.delivered_at,
-    createdAt: r.created_at,
-    updatedAt: r.updated_at
+    paidAt: toIso(r.paid_at),
+    deliveredAt: toIso(r.delivered_at),
+    createdAt: toIso(r.created_at),
+    updatedAt: toIso(r.updated_at)
   };
 }
 
@@ -143,7 +149,7 @@ export function mapDealerOrderRow(r) {
     trackingNo: r.tracking_no,
     paymentTerms: r.payment_terms,
     date: r.date_label || (r.created_at ? new Date(r.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : ''),
-    createdAt: r.created_at
+    createdAt: toIso(r.created_at)
   };
 }
 
@@ -180,8 +186,8 @@ export function mapSubmissionRow(r) {
     manufacturingProcess: r.manufacturing_process || '',
     status: r.status || PRODUCT_STATUS.PENDING_REVIEW,
     adminNotes: r.admin_notes || '',
-    submittedAt: r.submitted_at || r.created_at,
-    reviewedAt: r.reviewed_at
+    submittedAt: toIso(r.submitted_at || r.created_at),
+    reviewedAt: toIso(r.reviewed_at)
   };
 }
 
@@ -202,17 +208,17 @@ export function mapDeliveryRow(r) {
     items: parseJson(r.items, []),
     totalAmount: Number(r.total_amount || 0),
     deliveryNotes: r.delivery_notes || '',
-    assignedAt: r.assigned_at,
-    readyForPickupAt: r.ready_for_pickup_at,
-    pickedUpAt: r.picked_up_at,
-    outForDeliveryAt: r.out_for_delivery_at,
-    deliveredAt: r.delivered_at,
-    failedAt: r.failed_at,
+    assignedAt: toIso(r.assigned_at),
+    readyForPickupAt: toIso(r.ready_for_pickup_at),
+    pickedUpAt: toIso(r.picked_up_at),
+    outForDeliveryAt: toIso(r.out_for_delivery_at),
+    deliveredAt: toIso(r.delivered_at),
+    failedAt: toIso(r.failed_at),
     failureReason: r.failure_reason,
     failureRemarks: r.failure_remarks,
     flaggedForAdminReview: Boolean(r.flagged_for_admin_review),
-    createdAt: r.created_at,
-    updatedAt: r.updated_at
+    createdAt: toIso(r.created_at),
+    updatedAt: toIso(r.updated_at)
   };
 }
 
@@ -945,11 +951,11 @@ function mapRestockRow(r) {
     utrNumber: r.utr_number || '',
     paymentMode: r.payment_mode || 'Direct Bank RTGS',
     notes: r.notes || '',
-    dispatchedAt: r.dispatched_at,
-    receivedAt: r.received_at,
-    settledAt: r.settled_at,
-    createdAt: r.created_at,
-    updatedAt: r.updated_at
+    dispatchedAt: toIso(r.dispatched_at),
+    receivedAt: toIso(r.received_at),
+    settledAt: toIso(r.settled_at),
+    createdAt: toIso(r.created_at),
+    updatedAt: toIso(r.updated_at)
   };
 }
 

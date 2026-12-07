@@ -2575,8 +2575,10 @@ export function installGlobalMockFetch() {
   if (typeof window === 'undefined') return;
 
   const originalFetch = window.fetch.bind(window);
-  const envApiUrl =
-    import.meta.env && import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace(/\/+$/, '') : '';
+  const rawEnvApiUrl =
+    import.meta.env && import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.trim().replace(/\/+$/, '') : '';
+  const isPlaceholderApiUrl = !rawEnvApiUrl || /your-render-app-name|<your-render-service>|example\.com/i.test(rawEnvApiUrl);
+  const envApiUrl = isPlaceholderApiUrl ? '' : rawEnvApiUrl;
   const isLocalHost =
     window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
   const configuredApiBase = envApiUrl || (!isLocalHost ? 'https://goodbee-api.onrender.com' : '');
@@ -2594,7 +2596,7 @@ export function installGlobalMockFetch() {
         let fetchInit = init;
         if (!init?.signal && typeof AbortController !== 'undefined') {
           const controller = new AbortController();
-          timeoutId = setTimeout(() => controller.abort(), 15000);
+          timeoutId = setTimeout(() => controller.abort(), 35000);
           fetchInit = { ...init, signal: controller.signal };
         }
         const response = await originalFetch(targetUrl, fetchInit);

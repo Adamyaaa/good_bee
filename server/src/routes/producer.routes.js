@@ -18,6 +18,12 @@ const router = Router();
 
 router.use(requireAuth, requireRole([ROLES.PRODUCER, ROLES.ADMIN]));
 
+function toDateOnly(val, fallback = '') {
+  if (!val) return fallback;
+  const iso = val instanceof Date ? val.toISOString() : String(val);
+  return iso.slice(0, 10);
+}
+
 function buildQcRecordFromSubmission(sub) {
   const status = sub.status || PRODUCT_STATUS.PENDING_REVIEW;
   const isApproved = status === PRODUCT_STATUS.APPROVED;
@@ -27,7 +33,7 @@ function buildQcRecordFromSubmission(sub) {
     submissionId: sub.id,
     lotNumber: sub.lotNumber || `LOT-${String(sub.id || '').slice(-4).toUpperCase()}`,
     productTitle: sub.title,
-    testingDate: (sub.reviewedAt || sub.submittedAt || new Date().toISOString()).slice(0, 10),
+    testingDate: toDateOnly(sub.reviewedAt || sub.submittedAt, new Date().toISOString().slice(0, 10)),
     labTechnician: isApproved
       ? 'Dr. S. Radhakrishnan, Ph.D. (Good Bee QC Board)'
       : 'Master Formulation Assay Queue',
@@ -308,7 +314,7 @@ router.get('/payouts', async (req, res, next) => {
       grossAmount: o.grossAmount,
       tdsDeduction: o.tdsDeduction,
       netPayable: o.netPayable,
-      disbursedDate: o.settledAt ? o.settledAt.slice(0, 10) : `Scheduled (${o.status})`,
+      disbursedDate: o.settledAt ? toDateOnly(o.settledAt) : `Scheduled (${o.status})`,
       utrNumber: o.utrNumber || 'Pending QC Sign-off',
       status: o.payoutStatus,
       paymentMode: o.paymentMode || 'Direct Bank RTGS'
