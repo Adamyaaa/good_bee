@@ -5,6 +5,7 @@ import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { useLocationInfo } from '../../context/LocationContext';
+import { resolveMediaUrl } from '../../utils/mediaUrl';
 
 export default function Navbar({ onScrollTo, onOpenPortal, onOpenAuth, onOpenTrackOrder, onOpenSurprise, onSearch }) {
   const { itemCount, setIsDrawerOpen } = useCart();
@@ -115,11 +116,12 @@ export default function Navbar({ onScrollTo, onOpenPortal, onOpenAuth, onOpenTra
             >
               <div className="h-7 sm:h-8 w-auto flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform duration-300">
                 <img
-                  src="/assets/goodbee-bee-mark-gold.png"
+                  src={resolveMediaUrl('/assets/goodbee-bee-mark-gold.png')}
                   alt="Good Bee Emblem"
                   className="h-full w-auto object-contain"
                   onError={(e) => {
-                    e.target.src = '/assets/goodbee-bee-mark.png';
+                    e.target.onerror = null;
+                    e.target.src = resolveMediaUrl('/assets/goodbee-bee-mark.png');
                   }}
                 />
               </div>

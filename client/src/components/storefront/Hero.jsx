@@ -12,6 +12,7 @@ import {
   Check
 } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
+import { resolveMediaUrl } from '../../utils/mediaUrl';
 
 const HERO_SLIDES = [
   {
@@ -90,8 +91,10 @@ const TRUST_PILLARS = [
   { icon: Truck, label: 'Free Shipping ₹999+' }
 ];
 
-export default function Hero({ onExplore, onRoutine, onQuickViewProduct }) {
+export default function Hero({ onExplore, onRoutine, onQuickViewProduct, customSlides }) {
   const { addToCart } = useCart();
+  const slides =
+    Array.isArray(customSlides) && customSlides.length > 0 ? customSlides : HERO_SLIDES;
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [spotlightAdded, setSpotlightAdded] = useState(false);
@@ -118,17 +121,17 @@ export default function Hero({ onExplore, onRoutine, onQuickViewProduct }) {
   useEffect(() => {
     if (isPaused) return;
     const interval = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % HERO_SLIDES.length);
+      setCurrentSlide((prev) => (prev + 1) % slides.length);
     }, 6500);
     return () => clearInterval(interval);
-  }, [isPaused]);
+  }, [isPaused, slides.length]);
 
   const handleNext = () => {
-    setCurrentSlide((prev) => (prev + 1) % HERO_SLIDES.length);
+    setCurrentSlide((prev) => (prev + 1) % slides.length);
   };
 
   const handlePrev = () => {
-    setCurrentSlide((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length);
+    setCurrentSlide((prev) => (prev - 1 + slides.length) % slides.length);
   };
 
   const handleTouchStart = (e) => {
@@ -144,8 +147,13 @@ export default function Hero({ onExplore, onRoutine, onQuickViewProduct }) {
     if (touchEndX.current - touchStartX.current > 50) handlePrev();
   };
 
-  const slide = HERO_SLIDES[currentSlide];
-  const spotlight = slide.spotlightProduct;
+  const slide = slides[currentSlide % slides.length] || HERO_SLIDES[0];
+  const slideImage = resolveMediaUrl(slide.image);
+  const rawSpotlight = slide.spotlightProduct || HERO_SLIDES[0].spotlightProduct;
+  const spotlight = {
+    ...rawSpotlight,
+    image: resolveMediaUrl(rawSpotlight.image)
+  };
 
   const scrollToTarget = (targetId) => {
     if (targetId === 'how-to-apply' && onRoutine) {
@@ -189,7 +197,7 @@ export default function Hero({ onExplore, onRoutine, onQuickViewProduct }) {
           <AnimatePresence mode="wait">
             <motion.img
               key={`mob-${slide.id}`}
-              src={slide.image}
+              src={slideImage}
               alt={slide.headline}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -214,7 +222,7 @@ export default function Hero({ onExplore, onRoutine, onQuickViewProduct }) {
             }`}
           >
             <img
-              src={slide.image}
+              src={slideImage}
               alt={slide.headline}
               className={`w-full h-full object-cover ${slide.objectPosition}`}
             />

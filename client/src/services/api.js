@@ -3,7 +3,22 @@ import QRCode from 'qrcode';
 // Rich seed data for resilient offline/Netlify preview & 0ms instant startup
 import { INITIAL_PRODUCTS } from '../data/productsData.js';
 import { evaluatePincodeLocal } from '../data/storePolicies.js';
+import { resolveMediaUrl } from '../utils/mediaUrl.js';
 export { INITIAL_PRODUCTS };
+
+function normalizeProductMedia(p) {
+  if (!p) return p;
+  return {
+    ...p,
+    image: resolveMediaUrl(p.image),
+    gallery: Array.isArray(p.gallery) ? p.gallery.map(resolveMediaUrl) : p.image ? [resolveMediaUrl(p.image)] : [],
+    fieldPhotos: Array.isArray(p.fieldPhotos) ? p.fieldPhotos.map(resolveMediaUrl) : [],
+    fieldVideos: Array.isArray(p.fieldVideos) ? p.fieldVideos.map(resolveMediaUrl) : [],
+    processingUnitPhotos: Array.isArray(p.processingUnitPhotos)
+      ? p.processingUnitPhotos.map(resolveMediaUrl)
+      : []
+  };
+}
 
 const CATALOG_CACHE_KEY = 'goodbee_catalog_cache_v1';
 
@@ -45,10 +60,13 @@ if (typeof window !== 'undefined') {
       liveProductsCache = null;
     }
   });
+  window.addEventListener('goodbee_media_config_updated', () => {
+    window.dispatchEvent(new CustomEvent('goodbee_catalog_updated', { detail: { source: 'media-config' } }));
+  });
 }
 
 function filterCatalogList(sourceList, params = {}) {
-  let list = [...(sourceList || [])];
+  let list = [...(sourceList || [])].map(normalizeProductMedia);
   if (params.category && params.category !== 'All') {
     list = list.filter((p) => p.category?.toLowerCase() === params.category.toLowerCase());
   }

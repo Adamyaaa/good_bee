@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Trash2, Plus, Minus, ArrowRight, ShieldCheck, Tag, MessageCircle, CheckCircle2, AlertCircle } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
+import { resolveMediaUrl } from '../../utils/mediaUrl';
 
 export default function CartDrawer({ onCheckout }) {
   const {
@@ -106,7 +107,7 @@ Please confirm order formulation availability and delivery dispatch.`;
               <div className="text-center py-16 space-y-4">
                 <div className="w-16 h-16 mx-auto rounded-full bg-white border border-brand-gold/30 flex items-center justify-center p-2 shadow-sm">
                   <img
-                    src="/assets/goodbee-bee-mark-gold.png"
+                    src={resolveMediaUrl('/assets/goodbee-bee-mark-gold.png')}
                     alt="Good Bee Emblem"
                     className="w-full h-full object-contain opacity-90"
                   />
@@ -129,7 +130,7 @@ Please confirm order formulation availability and delivery dispatch.`;
                   className="p-3 rounded-2xl border border-brand-gold/25 bg-white shadow-2xs flex gap-3.5 items-center"
                 >
                   <img
-                    src={item.image}
+                    src={resolveMediaUrl(item.image)}
                     alt={item.title}
                     className="w-16 h-16 rounded-lg object-cover bg-brand-sand/40 border border-brand-gold/20 flex-shrink-0"
                   />

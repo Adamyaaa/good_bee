@@ -100,3 +100,36 @@ a:active {
 .animate-marquee-right:hover {
   animation-play-state: paused;
 }
+
+/* Accessible visually hidden helper for live regions & labels */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Native modal dialog scroll containment */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(0, 0, 0, 0.58);
+  backdrop-filter: blur(4px);
+}
+
+/* Deferred post-interaction form validation styling */
+.gb-validated-field:is(:user-invalid, .user-invalid-fallback) {
+  border-color: #dc2626 !important;
+  background-color: #fef2f2 !important;
+}
+.gb-validated-field:is(:user-invalid, .user-invalid-fallback) ~ .gb-field-error {
+  display: flex !important;
+}

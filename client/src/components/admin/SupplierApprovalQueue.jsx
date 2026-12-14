@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { resolveMediaUrl } from '../../utils/mediaUrl';
+import { getPresignedDownloadUrl } from '../../services/s3Upload';
 import {
   FlaskConical,
   ShieldCheck,
@@ -97,6 +99,20 @@ export default function SupplierApprovalQueue({
         setTimeout(() => setActionNotice(''), 4000);
       }
     } catch {}
+  };
+
+  const handleOpenPrivateDoc = async (keyOrUrl, filename = 'lab-report') => {
+    if (!keyOrUrl) return;
+    if (/^https?:\/\//i.test(keyOrUrl) && !keyOrUrl.includes('/private/')) {
+      window.open(keyOrUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    try {
+      const signedUrl = await getPresignedDownloadUrl(keyOrUrl, token, filename);
+      window.open(signedUrl, '_blank', 'noopener,noreferrer');
+    } catch (err) {
+      alert(err.message || 'Unable to unlock private S3 document.');
+    }
   };
 
   const pendingCount = submissions.filter(
@@ -249,7 +265,7 @@ export default function SupplierApprovalQueue({
                   <div className="sm:col-span-4 space-y-2">
                     <div className="relative rounded-2xl overflow-hidden border border-gray-200 bg-gray-50 aspect-square">
                       <img
-                        src={sub.image || 'https://images.unsplash.com/photo-1608248597359-074478e17812?auto=format&fit=crop&w=400&q=80'}
+                        src={resolveMediaUrl(sub.image || 'https://images.unsplash.com/photo-1608248597359-074478e17812?auto=format&fit=crop&w=400&q=80')}
                         alt={sub.title}
                         className="w-full h-full object-cover object-center"
                       />
@@ -488,7 +504,7 @@ export default function SupplierApprovalQueue({
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {(selectedSub.gallery && selectedSub.gallery.length > 0 ? selectedSub.gallery : [selectedSub.image]).map((img, i) => (
                   <div key={i} className="aspect-square rounded-2xl overflow-hidden border border-gray-200 bg-gray-50">
-                    <img src={img} alt="Pack" className="w-full h-full object-cover" />
+                    <img src={resolveMediaUrl(img)} alt="Pack" className="w-full h-full object-cover" />
                   </div>
                 ))}
               </div>
@@ -520,7 +536,7 @@ export default function SupplierApprovalQueue({
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                   {(selectedSub.fieldPhotos || []).map((img, i) => (
                     <div key={`field-${i}`} className="relative aspect-video rounded-xl overflow-hidden border border-gray-200 group">
-                      <img src={img} alt="Farm Field" className="w-full h-full object-cover" />
+                      <img src={resolveMediaUrl(img)} alt="Farm Field" className="w-full h-full object-cover" />
                       <div className="absolute inset-x-0 bottom-0 bg-black/60 p-1 text-[9px] text-white font-medium flex items-center gap-1">
                         <MapPin className="w-2.5 h-2.5 text-emerald-400" /> Farm Field #{i + 1}
                       </div>
@@ -528,7 +544,7 @@ export default function SupplierApprovalQueue({
                   ))}
                   {(selectedSub.processingUnitPhotos || []).map((img, i) => (
                     <div key={`unit-${i}`} className="relative aspect-video rounded-xl overflow-hidden border border-gray-200 group">
-                      <img src={img} alt="Processing Unit" className="w-full h-full object-cover" />
+                      <img src={resolveMediaUrl(img)} alt="Processing Unit" className="w-full h-full object-cover" />
                       <div className="absolute inset-x-0 bottom-0 bg-black/60 p-1 text-[9px] text-white font-medium flex items-center gap-1">
                         <Building2 className="w-2.5 h-2.5 text-purple-400" /> Extraction Unit #{i + 1}
                       </div>
@@ -541,19 +557,53 @@ export default function SupplierApprovalQueue({
                     <span className="font-bold text-[10px] text-gray-700 flex items-center gap-1">
                       <Video className="w-3 h-3 text-red-600" /> Video Walkthrough Submitted:
                     </span>
-                    {selectedSub.fieldVideos.map((vid, idx) => (
+                    {selectedSub.fieldVideos.map((vid, idx) => {
+                      const vidHref = resolveMediaUrl(typeof vid === 'string' ? vid : vid.url);
+                      return (
                       <a
                         key={idx}
-                        href={typeof vid === 'string' ? vid : vid.url}
+                        href={vidHref}
                         target="_blank"
                         rel="noreferrer"
                         className="text-[11px] text-[#5B0868] underline font-mono flex items-center gap-1 hover:text-[#45054f]"
                       >
                         <ExternalLink className="w-3 h-3" /> {typeof vid === 'string' ? vid : vid.title || vid.url}
                       </a>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
+              </div>
+            )}
+
+            {/* Private Lab COA / GC-MS S3 Documents */}
+            {(selectedSub.certOfAnalysisUrl || selectedSub.gcMsReportUrl) && (
+              <div className="space-y-2 pt-3 border-t border-gray-200">
+                <span className="font-bold uppercase tracking-wider text-gray-800 flex items-center gap-1.5 text-[11px]">
+                  <FileText className="w-3.5 h-3.5 text-[#5B0868]" /> Private Laboratory Documents (S3 Vault)
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {selectedSub.certOfAnalysisUrl && (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenPrivateDoc(selectedSub.certOfAnalysisUrl, `${selectedSub.lotNumber || 'COA'}-certificate.pdf`)}
+                      className="px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-[#5B0868] border border-purple-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>View Certificate of Analysis (COA)</span>
+                    </button>
+                  )}
+                  {selectedSub.gcMsReportUrl && (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenPrivateDoc(selectedSub.gcMsReportUrl, `${selectedSub.lotNumber || 'GCMS'}-report.pdf`)}
+                      className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>View GC-MS Purity Scan</span>
+                    </button>
+                  )}
+                </div>
               </div>
             )}
 

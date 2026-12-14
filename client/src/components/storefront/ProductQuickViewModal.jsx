@@ -16,6 +16,7 @@ import {
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { useLocationInfo } from '../../context/LocationContext';
+import { resolveMediaUrl } from '../../utils/mediaUrl';
 
 export default function ProductQuickViewModal({ product, onClose, onInstantBuy, onOpenDedicatedPage }) {
   const { addToCart } = useCart();
@@ -87,12 +88,12 @@ export default function ProductQuickViewModal({ product, onClose, onInstantBuy, 
           <div className="md:col-span-5 space-y-3">
             <div className="relative rounded-2xl overflow-hidden border border-gray-200 bg-[#FAF7F2] aspect-square shadow-sm">
               <img
-                src={selectedImage || product.image}
+                src={resolveMediaUrl(selectedImage || product.image)}
                 alt={product.title}
                 className="w-full h-full object-contain p-2"
                 onError={(e) => {
                   e.currentTarget.onerror = null;
-                  e.currentTarget.src = '/product_media/frankincense-essential-oil.jpg';
+                  e.currentTarget.src = resolveMediaUrl('/product_media/frankincense-essential-oil.jpg');
                 }}
               />
               {product.badge && (
@@ -113,7 +114,7 @@ export default function ProductQuickViewModal({ product, onClose, onInstantBuy, 
                       selectedImage === img ? 'border-brand-gold' : 'border-transparent opacity-70'
                     }`}
                   >
-                    <img src={img} alt="Thumb" className="w-full h-full object-cover" />
+                    <img src={resolveMediaUrl(img)} alt="Thumb" className="w-full h-full object-cover" />
                   </button>
                 ))}
               </div>

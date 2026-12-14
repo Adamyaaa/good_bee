@@ -1,9 +1,19 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
-import { findUserByEmail, findUserById, createUser, updateUserById, sanitizeUser } from '../db/repo.js';
-import { signToken, requireAuth } from '../middleware/auth.js';
+import {
+  findUserByEmail,
+  findUserById,
+  createUser,
+  updateUserById,
+  sanitizeUser,
+  listRoleApplications,
+  findPendingRoleApplication,
+  createRoleApplication
+} from '../db/repo.js';
+import { signToken, requireAuth, optionalAuth } from '../middleware/auth.js';
 import { ROLES } from '../config/constants.js';
 import { validatePasswordForRegistration } from '../utils/passwordValidator.js';
+import { PARTNER_APPLICATION_ROLES } from '../utils/roleElevation.js';
 
 const router = Router();
 
@@ -201,6 +211,152 @@ router.post('/wishlist/toggle', requireAuth, async (req, res, next) => {
       added: !exists,
       count: nextList.length,
       productIds: nextList
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/v1/auth/role-applications - List authenticated user's partner upgrade applications
+router.get('/role-applications', requireAuth, async (req, res, next) => {
+  try {
+    const applications = await listRoleApplications({ userId: req.user.id });
+    res.json({ count: applications.length, applications });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/v1/auth/role-applications - Submit partner/role upgrade application (requires Admin approval)
+router.post('/role-applications', optionalAuth, async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const requestedRole = String(body.requestedRole || '').trim().toUpperCase();
+
+    if (!PARTNER_APPLICATION_ROLES.includes(requestedRole)) {
+      return res.status(400).json({
+        error: `Please select a valid partner role: ${PARTNER_APPLICATION_ROLES.join(', ')}.`
+      });
+    }
+
+    const cleanCompany = String(body.companyName || '').trim();
+    const cleanCity = String(body.city || '').trim();
+    const cleanState = String(body.state || '').trim();
+    const cleanGst = String(body.gstNumber || '').trim().toUpperCase();
+    const cleanLabCert = String(body.labCertId || '').trim().toUpperCase();
+    const cleanVehicleType = String(body.vehicleType || '').trim();
+    const cleanVehicleNumber = String(body.vehicleNumber || '').trim().toUpperCase();
+    const cleanDeliveryZone = String(body.deliveryZone || '').trim();
+    const cleanTier = String(body.requestedTier || '').trim();
+    const cleanPortfolioUrl = String(body.portfolioUrl || '').trim();
+    const cleanExperience = String(body.experienceNotes || '').trim();
+
+    if ((requestedRole === ROLES.DEALER || requestedRole === ROLES.PRODUCER) && !cleanCompany && !req.user?.companyName) {
+      return res.status(400).json({
+        error: requestedRole === ROLES.DEALER
+          ? 'Business / Firm Name is required for Wholesaler applications.'
+          : 'Apiary / Laboratory Name is required for Vendor applications.'
+      });
+    }
+
+    if (requestedRole === ROLES.DELIVERY_PARTNER && (!cleanVehicleType || !cleanDeliveryZone)) {
+      return res.status(400).json({
+        error: 'Vehicle type and preferred delivery zone are required for Delivery Partner applications.'
+      });
+    }
+
+    let targetUser = req.user || null;
+    let issuedToken = null;
+
+    if (targetUser) {
+      if (targetUser.role === ROLES.ADMIN) {
+        return res.status(400).json({ error: 'Administrator accounts already hold full platform access.' });
+      }
+      if (targetUser.role === requestedRole) {
+        return res.status(400).json({ error: `Your account already has the ${requestedRole} role.` });
+      }
+      const existingPending = await findPendingRoleApplication(targetUser.id, requestedRole);
+      if (existingPending) {
+        return res.status(409).json({
+          error: `You already have a pending ${requestedRole} application under review by Admin.`
+        });
+      }
+    } else {
+      const cleanName = String(body.name || '').trim();
+      const cleanEmail = String(body.email || '').trim().toLowerCase();
+      const rawPassword = String(body.password || '');
+
+      if (!cleanName || !cleanEmail || !rawPassword) {
+        return res.status(400).json({
+          error: 'Full name, email address, and password are required to create your Good Bee account and submit an application.'
+        });
+      }
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        return res.status(400).json({ error: 'Please enter a valid email address.' });
+      }
+
+      const existingUser = await findUserByEmail(cleanEmail);
+      if (existingUser) {
+        return res.status(409).json({
+          error: 'An account with this email already exists. Please sign in first to submit your partner application.'
+        });
+      }
+
+      const passwordCheck = validatePasswordForRegistration(rawPassword);
+      if (!passwordCheck.isValid) {
+        return res.status(400).json({ error: passwordCheck.message });
+      }
+
+      const passwordHash = await bcrypt.hash(rawPassword, 10);
+      const created = await createUser({
+        id: `usr_${Date.now()}`,
+        name: cleanName,
+        email: cleanEmail,
+        passwordHash,
+        password: passwordHash,
+        phone: String(body.phone || '').trim(),
+        role: ROLES.CUSTOMER, // Strict default: remains CUSTOMER until Admin approves
+        city: cleanCity,
+        state: cleanState,
+        loyaltyPoints: 0,
+        status: 'ACTIVE',
+        createdAt: new Date().toISOString()
+      });
+
+      targetUser = sanitizeUser(created);
+      issuedToken = signToken(targetUser);
+    }
+
+    const application = await createRoleApplication({
+      id: `app_role_${Date.now()}_${Math.floor(100 + Math.random() * 899)}`,
+      userId: targetUser.id,
+      applicantName: String(body.name || targetUser.name).trim(),
+      applicantEmail: targetUser.email,
+      applicantPhone: String(body.phone || targetUser.phone || '').trim(),
+      currentRole: targetUser.role || ROLES.CUSTOMER,
+      requestedRole,
+      companyName: cleanCompany || targetUser.companyName || '',
+      gstNumber: cleanGst,
+      labCertId: cleanLabCert,
+      city: cleanCity || targetUser.city || '',
+      state: cleanState || targetUser.state || '',
+      vehicleType: cleanVehicleType,
+      vehicleNumber: cleanVehicleNumber,
+      deliveryZone: cleanDeliveryZone,
+      requestedTier: cleanTier || (requestedRole === ROLES.DEALER ? 'Gold Tier Partner' : ''),
+      portfolioUrl: cleanPortfolioUrl,
+      experienceNotes: cleanExperience,
+      status: 'PENDING',
+      createdAt: new Date().toISOString()
+    });
+
+    res.status(201).json({
+      message: issuedToken
+        ? 'Your Good Bee Customer account was created and your partner application has been sent to Admin for approval.'
+        : 'Application submitted! Your account stays a Customer account until Admin approves your request.',
+      application,
+      ...(issuedToken ? { token: issuedToken, user: targetUser } : {})
     });
   } catch (err) {
     next(err);

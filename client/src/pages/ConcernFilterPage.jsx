@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { CONCERNS_DATA, getConcernById } from '../data/concernsData';
 import { GoodBeeApi } from '../services/api';
+import { resolveMediaUrl } from '../utils/mediaUrl';
 import ShopByConcernCircleBar from '../components/storefront/ShopByConcernCircleBar';
 import ProductCard from '../components/storefront/ProductCard';
 
@@ -181,12 +182,12 @@ export default function ConcernFilterPage({
             <div className="md:col-span-5 p-4 sm:p-6 bg-[#FAF7F2] h-full flex items-center justify-center border-t md:border-t-0 md:border-l border-brand-gold/20">
               <div className="w-full max-w-[260px] aspect-square rounded-2xl overflow-hidden bg-white p-2 border border-brand-gold/25 shadow-sm">
                 <img
-                  src={activeConcern.image || activeConcern.editorialBanner.image}
+                  src={resolveMediaUrl(activeConcern.image || activeConcern.editorialBanner.image)}
                   alt={activeConcern.label}
                   className="w-full h-full object-cover object-center rounded-xl"
                   onError={(e) => {
                     e.currentTarget.onerror = null;
-                    e.currentTarget.src = '/product_media/frankincense-essential-oil.jpg';
+                    e.currentTarget.src = resolveMediaUrl('/product_media/frankincense-essential-oil.jpg');
                   }}
                 />
               </div>

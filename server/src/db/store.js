@@ -64,6 +64,7 @@ class DataStore {
       whatsappNumber: '+91-9963075000',
       whatsappGreeting: 'Hello Good Bee Concierge, I would like guidance on natural skincare formulations.',
       supportEmail: 'care@goodbee.in',
+      websiteUrl: 'https://good-bee.vercel.app',
       upiVpa: 'goodbee.official@okaxis',
       payeeName: 'GOOD BEE Skincare Laboratory',
       storeAddress: 'Good Bee Skincare Studio, Bengaluru, Karnataka, India',
@@ -913,6 +914,9 @@ class DataStore {
         createdAt: new Date(Date.now() - 86400000 * 1).toISOString()
       }
     ];
+
+    this.roleApplications = [];
+    this.mediaAssets = [];
 
     this.initialized = true;
   }

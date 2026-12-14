@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLocationInfo } from '../context/LocationContext';
 import DynamicPaymentQrModal from '../components/storefront/DynamicPaymentQrModal';
 import { GoodBeeApi } from '../services/api';
+import { resolveMediaUrl } from '../utils/mediaUrl';
 import { ShieldCheck, QrCode, CheckCircle2, MessageCircle, ArrowLeft, ArrowRight, MapPin, Zap, Loader2 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -237,7 +238,7 @@ export default function Checkout({ onBack, onNavigateHome }) {
         price: it.price || it.product?.price || 0,
         quantity: it.quantity,
         volume: it.volume || it.product?.volume || 'Standard Pack',
-        image: it.image || it.product?.image || '/product_media/frankincense-essential-oil.jpg'
+        image: resolveMediaUrl(it.image || it.product?.image || '/product_media/frankincense-essential-oil.jpg')
       }))
     };
 

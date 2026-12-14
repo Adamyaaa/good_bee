@@ -358,3 +358,61 @@ CREATE TABLE IF NOT EXISTS supplier_restock_orders (
 
 CREATE INDEX IF NOT EXISTS idx_restock_producer ON supplier_restock_orders(producer_id);
 CREATE INDEX IF NOT EXISTS idx_restock_status ON supplier_restock_orders(status);
+
+-- 12. Partner & Role Upgrade Applications Table
+CREATE TABLE IF NOT EXISTS role_applications (
+    id VARCHAR(64) PRIMARY KEY,
+    user_id VARCHAR(64) NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    applicant_name TEXT NOT NULL,
+    applicant_email TEXT NOT NULL,
+    applicant_phone TEXT,
+    "current_role" VARCHAR(32) NOT NULL DEFAULT 'CUSTOMER',
+    requested_role VARCHAR(32) NOT NULL,
+    company_name TEXT,
+    gst_number TEXT,
+    lab_cert_id TEXT,
+    city TEXT,
+    state TEXT,
+    vehicle_type TEXT,
+    vehicle_number TEXT,
+    delivery_zone TEXT,
+    requested_tier TEXT,
+    portfolio_url TEXT,
+    experience_notes TEXT,
+    status VARCHAR(32) NOT NULL DEFAULT 'PENDING',
+    admin_notes TEXT,
+    reviewed_by_user_id VARCHAR(64) REFERENCES users(id) ON DELETE SET NULL,
+    reviewed_by_name TEXT,
+    reviewed_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_role_applications_user_id ON role_applications(user_id);
+CREATE INDEX IF NOT EXISTS idx_role_applications_status ON role_applications(status);
+CREATE INDEX IF NOT EXISTS idx_role_applications_reviewed_by ON role_applications(reviewed_by_user_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_role_applications_one_pending_per_role
+    ON role_applications(user_id, requested_role)
+    WHERE status = 'PENDING';
+
+-- 13. Cloud Media & Document Assets Registry (AWS S3)
+CREATE TABLE IF NOT EXISTS media_assets (
+    id VARCHAR(64) PRIMARY KEY,
+    s3_key TEXT UNIQUE NOT NULL,
+    public_url TEXT,
+    scope VARCHAR(64) NOT NULL,
+    mime_type VARCHAR(128) NOT NULL,
+    size_bytes BIGINT DEFAULT 0,
+    is_private BOOLEAN DEFAULT FALSE,
+    original_filename TEXT,
+    uploaded_by_user_id VARCHAR(64) REFERENCES users(id) ON DELETE SET NULL,
+    uploaded_by_name TEXT,
+    uploaded_by_role VARCHAR(32),
+    entity_type VARCHAR(64),
+    entity_id VARCHAR(64),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_media_assets_scope ON media_assets(scope);
+CREATE INDEX IF NOT EXISTS idx_media_assets_uploader ON media_assets(uploaded_by_user_id);
+CREATE INDEX IF NOT EXISTS idx_media_assets_created ON media_assets(created_at DESC);

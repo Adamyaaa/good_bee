@@ -1,6 +1,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { CONCERNS_DATA } from '../../data/concernsData';
+import { resolveMediaUrl } from '../../utils/mediaUrl';
 
 export default function ShopByConcernCircleBar({
   selectedConcernId,
@@ -133,7 +134,7 @@ export default function ShopByConcernCircleBar({
                     {/* Inner Photo Circle */}
                     <div className="w-full h-full rounded-full overflow-hidden bg-brand-cream relative">
                       <img
-                        src={item.image}
+                        src={resolveMediaUrl(item.image)}
                         alt={item.label}
                         className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-110"
                         loading="lazy"

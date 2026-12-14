@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import morgan from 'morgan';
 import dotenv from 'dotenv';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -15,8 +16,10 @@ import adminRoutes from './routes/admin.routes.js';
 import configRoutes from './routes/config.routes.js';
 import mediaRoutes from './routes/media.routes.js';
 import deliveryRoutes from './routes/delivery.routes.js';
+import storageRoutes from './routes/storage.routes.js';
 import { initPostgres, isConnected } from './db/pg.js';
 import { seedNeonDatabase } from './db/seedCloud.js';
+import { isS3Configured } from './services/s3Service.js';
 
 dotenv.config();
 
@@ -39,21 +42,27 @@ app.use(
 app.use(express.json({ limit: '5mb' }));
 app.use(morgan('dev'));
 
-// Serve local product & brand media so mobile clients can load /product_media/* and /assets/*
-app.use(
-  '/product_media',
-  express.static(path.resolve(__dirname, '../../client/public/product_media'), {
-    maxAge: '1d',
-    etag: true
-  })
-);
-app.use(
-  '/assets',
-  express.static(path.resolve(__dirname, '../../client/public/assets'), {
-    maxAge: '1d',
-    etag: true
-  })
-);
+// Serve local product & brand media fallback when present (if not fully migrated out of repo)
+const localProductMediaDir = path.resolve(__dirname, '../../client/public/product_media');
+const localAssetsDir = path.resolve(__dirname, '../../client/public/assets');
+if (fs.existsSync(localProductMediaDir)) {
+  app.use(
+    '/product_media',
+    express.static(localProductMediaDir, {
+      maxAge: '1d',
+      etag: true
+    })
+  );
+}
+if (fs.existsSync(localAssetsDir)) {
+  app.use(
+    '/assets',
+    express.static(localAssetsDir, {
+      maxAge: '1d',
+      etag: true
+    })
+  );
+}
 
 // API Routes
 app.use('/api/v1/auth', authRoutes);
@@ -66,6 +75,7 @@ app.use('/api/v1/admin', adminRoutes);
 app.use('/api/v1/media', mediaRoutes);
 app.use('/api/v1/delivery', deliveryRoutes);
 app.use('/api/v1/config', configRoutes);
+app.use('/api/v1/storage', storageRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
@@ -74,6 +84,7 @@ app.get('/api/health', (req, res) => {
     service: 'Good Bee Skincare Ecosystem API',
     database: isConnected() ? 'PostgreSQL (Connected & Synchronized)' : 'In-Memory Fallback (No DATABASE_URL)',
     persistent: isConnected(),
+    storage: isS3Configured() ? 'AWS S3 (Configured)' : 'Local Fallback (No AWS S3 Env)',
     version: '1.0.0',
     timestamp: new Date().toISOString()
   });

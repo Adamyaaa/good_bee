@@ -1,6 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { PRESET_MEDIA_LIBRARY } from '../data/productsData';
+import { REELS_DATA } from '../components/storefront/ShopByReels';
+import S3MediaUploader from '../components/common/S3MediaUploader';
+import { resolveMediaUrl } from '../utils/mediaUrl';
+import { getStorageStatus, listS3Assets, deleteS3Asset, getPresignedDownloadUrl } from '../services/s3Upload';
 import {
   Package,
   Image as ImageIcon,
@@ -24,7 +28,11 @@ import {
   Layers,
   Save,
   Tag,
-  Clock
+  Clock,
+  Cloud,
+  Video,
+  Copy,
+  Lock
 } from 'lucide-react';
 
 const PRESET_IMAGES = PRESET_MEDIA_LIBRARY;
@@ -49,6 +57,11 @@ export default function MediaManagerPortal({ onNavigateHome }) {
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [notice, setNotice] = useState('');
   const [savingId, setSavingId] = useState(null);
+  const [s3Status, setS3Status] = useState({ configured: false, publicBaseUrl: null });
+  const [s3Assets, setS3Assets] = useState([]);
+  const [s3ScopeFilter, setS3ScopeFilter] = useState('ALL');
+  const [uploadScope, setUploadScope] = useState('product-media');
+  const [reelsDraft, setReelsDraft] = useState(REELS_DATA);
 
   // Modal editors state
   const [editingMediaProduct, setEditingMediaProduct] = useState(null);
@@ -103,11 +116,41 @@ export default function MediaManagerPortal({ onNavigateHome }) {
       setProducts(local);
     }
 
+    // Load S3 status & asset library
+    try {
+      const statusData = await getStorageStatus();
+      setS3Status(statusData || { configured: false });
+    } catch {}
+
+    try {
+      if (token) {
+        const assets = await listS3Assets({ token });
+        setS3Assets(assets);
+      }
+    } catch {}
+
     // Load site content
+    try {
+      const pubRes = await fetch('/api/v1/config/public');
+      if (pubRes.ok) {
+        const pubData = await pubRes.json();
+        if (pubData?.site) {
+          setSiteContent((prev) => ({ ...prev, ...pubData.site }));
+          if (Array.isArray(pubData.site.reels) && pubData.site.reels.length > 0) {
+            setReelsDraft(pubData.site.reels);
+          }
+        }
+      }
+    } catch {}
+
     try {
       const localCms = localStorage.getItem('goodbee_site_content');
       if (localCms) {
-        setSiteContent((prev) => ({ ...prev, ...JSON.parse(localCms) }));
+        const parsed = JSON.parse(localCms);
+        setSiteContent((prev) => ({ ...prev, ...parsed }));
+        if (Array.isArray(parsed.reels) && parsed.reels.length > 0) {
+          setReelsDraft(parsed.reels);
+        }
       }
     } catch (e) {}
 
@@ -400,9 +443,20 @@ export default function MediaManagerPortal({ onNavigateHome }) {
             </div>
 
             <div className="p-3.5 rounded-2xl bg-gray-50/80 border border-gray-100">
-              <span className="text-[11px] text-gray-500 font-medium block">Asset Library Presets</span>
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-[11px] text-gray-500 font-medium block">AWS S3 Media Vault</span>
+                <span
+                  className={`text-[9px] font-bold px-2 py-0.5 rounded-full border ${
+                    s3Status?.configured
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : 'bg-amber-50 text-amber-800 border-amber-200'
+                  }`}
+                >
+                  {s3Status?.configured ? 'S3 Connected' : 'S3 Env Pending'}
+                </span>
+              </div>
               <span className="text-xl sm:text-2xl font-serif font-bold text-purple-900 mt-0.5 block">
-                {PRESET_IMAGES.length}
+                {s3Assets.length || PRESET_IMAGES.length}
               </span>
             </div>
           </div>
@@ -420,6 +474,7 @@ export default function MediaManagerPortal({ onNavigateHome }) {
           {[
             { id: 'STOCK_INVENTORY', label: `Stock & Inventory Matrix (${totalStockCount} units)`, icon: Package, alert: lowStockCount > 0 },
             { id: 'MEDIA_GALLERY', label: `Product Photography & Gallery (${products.length})`, icon: ImageIcon },
+            { id: 'S3_VAULT', label: `AWS S3 Vault & Reels (${s3Assets.length})`, icon: Cloud },
             { id: 'PRODUCT_EDITORIAL', label: 'Editorial Copy, Rituals & Badges', icon: Edit2 },
             { id: 'STOREFRONT_CMS', label: 'Storefront CMS & Banners', icon: Sliders }
           ].map((tab) => {
@@ -447,7 +502,7 @@ export default function MediaManagerPortal({ onNavigateHome }) {
         </div>
 
         {/* 3. Search and Category Filter for Product-Based Tabs */}
-        {activeTab !== 'STOREFRONT_CMS' && (
+        {activeTab !== 'STOREFRONT_CMS' && activeTab !== 'S3_VAULT' && (
           <div className="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-xs flex flex-col sm:flex-row gap-3 items-center justify-between">
             <div className="relative w-full sm:w-80">
               <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -512,7 +567,7 @@ export default function MediaManagerPortal({ onNavigateHome }) {
                         <td className="py-3 px-4">
                           <div className="flex items-center gap-3">
                             <img
-                              src={p.image || '/product_media/frankincense-essential-oil.jpg'}
+                              src={resolveMediaUrl(p.image || '/product_media/frankincense-essential-oil.jpg')}
                               alt={p.title}
                               className="w-10 h-10 rounded-xl object-cover border border-gray-200 shrink-0"
                             />
@@ -621,7 +676,7 @@ export default function MediaManagerPortal({ onNavigateHome }) {
                       {/* Primary Image Showcase */}
                       <div className="relative rounded-2xl overflow-hidden aspect-square bg-gray-50 border border-gray-100 group">
                         <img
-                          src={p.image || '/product_media/frankincense-essential-oil.jpg'}
+                          src={resolveMediaUrl(p.image || '/product_media/frankincense-essential-oil.jpg')}
                           alt={p.title}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
@@ -654,7 +709,7 @@ export default function MediaManagerPortal({ onNavigateHome }) {
                           {galleryImages.map((imgUrl, idx) => (
                             <img
                               key={idx}
-                              src={imgUrl}
+                              src={resolveMediaUrl(imgUrl)}
                               alt={`Thumbnail ${idx}`}
                               className="w-12 h-12 rounded-xl object-cover border border-gray-200 shrink-0"
                             />
@@ -696,7 +751,7 @@ export default function MediaManagerPortal({ onNavigateHome }) {
                   <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <div className="flex items-start gap-4">
                       <img
-                        src={p.image || '/product_media/frankincense-essential-oil.jpg'}
+                        src={resolveMediaUrl(p.image || '/product_media/frankincense-essential-oil.jpg')}
                         alt={p.title}
                         className="w-16 h-16 rounded-2xl object-cover border border-gray-200 shrink-0"
                       />
@@ -732,6 +787,263 @@ export default function MediaManagerPortal({ onNavigateHome }) {
                   </div>
                 </div>
               ))}
+            </div>
+          </div>
+        )}
+
+        {/* TAB: AWS S3 VAULT & RITUAL REELS VIDEOS */}
+        {activeTab === 'S3_VAULT' && (
+          <div className="space-y-6">
+            {/* Direct S3 Uploader Panel */}
+            <div className="bg-white rounded-3xl border border-gray-200/80 shadow-xs p-6 space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h3 className="font-serif font-bold text-gray-900 text-xl flex items-center gap-2">
+                    <Cloud className="w-5 h-5 text-[#5B0868]" />
+                    <span>AWS S3 Media &amp; Asset Uploader</span>
+                  </h3>
+                  <p className="text-xs text-gray-500 mt-1">
+                    Upload high-res product photography, brand logos, homepage banners, and Reels MP4 videos directly from your browser to AWS S3.
+                  </p>
+                </div>
+                <select
+                  value={uploadScope}
+                  onChange={(e) => setUploadScope(e.target.value)}
+                  className="px-3 py-2 rounded-xl border border-gray-200 bg-gray-50 text-xs font-bold text-gray-800"
+                >
+                  <option value="product-media">Product Media (Images)</option>
+                  <option value="reels-video">Ritual Reels (MP4 / WebM / Poster)</option>
+                  <option value="cms-banner">CMS Banners &amp; Hero Visuals</option>
+                  <option value="brand-assets">Brand Logos &amp; Emblems</option>
+                  <option value="producer-coa">Private COA / Lab Docs (PDF)</option>
+                </select>
+              </div>
+
+              <S3MediaUploader
+                token={token}
+                scope={uploadScope}
+                accept={
+                  uploadScope === 'reels-video'
+                    ? 'video/mp4,video/webm,video/quicktime,image/*'
+                    : uploadScope === 'producer-coa'
+                    ? 'application/pdf,image/*'
+                    : 'image/*,video/mp4,video/webm'
+                }
+                multiple={uploadScope !== 'producer-coa'}
+                isPrivate={uploadScope === 'producer-coa'}
+                entityType="MEDIA_STUDIO"
+                label={`Drop files or click to upload to S3 (${uploadScope})`}
+                helperText="Direct presigned upload to AWS S3 • Supports up to 100 MB for videos"
+                onUploaded={(results) => {
+                  const arr = (Array.isArray(results) ? results : [results]).filter(Boolean);
+                  const newAssets = arr.map((r) => r.asset).filter(Boolean);
+                  if (newAssets.length) {
+                    setS3Assets((prev) => [...newAssets, ...prev]);
+                  }
+                  showNotification(`Uploaded ${arr.length} file(s) to AWS S3!`);
+                }}
+              />
+
+              {/* S3 Uploaded Library */}
+              <div className="space-y-3 pt-2 border-t border-gray-100">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-gray-800">
+                    S3 Uploaded Assets ({s3Assets.length})
+                  </span>
+                  <div className="flex flex-wrap gap-1.5 text-[11px]">
+                    {['ALL', 'product-media', 'reels-video', 'cms-banner', 'brand-assets', 'producer-coa'].map((sc) => (
+                      <button
+                        key={sc}
+                        type="button"
+                        onClick={() => setS3ScopeFilter(sc)}
+                        className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer ${
+                          s3ScopeFilter === sc
+                            ? 'bg-[#5B0868] text-white'
+                            : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                        }`}
+                      >
+                        {sc}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {s3Assets.filter((a) => s3ScopeFilter === 'ALL' || a.scope === s3ScopeFilter).length === 0 ? (
+                  <p className="text-xs text-gray-500 py-6 text-center bg-gray-50 rounded-2xl border border-gray-100">
+                    No files uploaded to S3 in this scope yet. Upload above or run <code className="font-mono">npm run migrate:s3</code> in <code className="font-mono">server/</code>.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {s3Assets
+                      .filter((a) => s3ScopeFilter === 'ALL' || a.scope === s3ScopeFilter)
+                      .map((asset) => (
+                        <div
+                          key={asset.id || asset.s3Key}
+                          className="p-3 rounded-2xl border border-gray-200 bg-[#FAF7F2]/60 flex items-center gap-3"
+                        >
+                          <div className="w-14 h-14 rounded-xl bg-white border border-gray-200 overflow-hidden flex items-center justify-center shrink-0">
+                            {asset.isPrivate ? (
+                              <Lock className="w-5 h-5 text-emerald-700" />
+                            ) : asset.mimeType?.startsWith('video/') ? (
+                              <Video className="w-5 h-5 text-[#5B0868]" />
+                            ) : (
+                              <img
+                                src={resolveMediaUrl(asset.publicUrl)}
+                                alt={asset.originalFilename}
+                                className="w-full h-full object-cover"
+                              />
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <p className="text-xs font-bold text-gray-900 truncate">{asset.originalFilename || asset.s3Key}</p>
+                            <p className="text-[10px] font-mono text-gray-500 truncate">
+                              {asset.scope} • {(Number(asset.sizeBytes || 0) / 1024).toFixed(0)} KB
+                            </p>
+                            <div className="flex items-center gap-2 pt-0.5">
+                              {asset.isPrivate ? (
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    try {
+                                      const url = await getPresignedDownloadUrl(asset.s3Key, token, asset.originalFilename);
+                                      window.open(url, '_blank', 'noopener,noreferrer');
+                                    } catch (err) {
+                                      alert(err.message);
+                                    }
+                                  }}
+                                  className="text-[10px] font-bold text-[#5B0868] hover:underline flex items-center gap-1 cursor-pointer"
+                                >
+                                  <ExternalLink className="w-3 h-3" /> Signed View
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    navigator.clipboard?.writeText(asset.publicUrl || '');
+                                    showNotification('Copied S3 URL to clipboard!');
+                                  }}
+                                  className="text-[10px] font-bold text-[#5B0868] hover:underline flex items-center gap-1 cursor-pointer"
+                                >
+                                  <Copy className="w-3 h-3" /> Copy URL
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  if (!window.confirm(`Delete "${asset.originalFilename}" from S3?`)) return;
+                                  try {
+                                    await deleteS3Asset(asset.id, token);
+                                    setS3Assets((prev) => prev.filter((x) => x.id !== asset.id));
+                                    showNotification('Asset deleted from S3.');
+                                  } catch (err) {
+                                    alert(err.message);
+                                  }
+                                }}
+                                className="text-[10px] font-bold text-rose-600 hover:underline flex items-center gap-1 cursor-pointer"
+                              >
+                                <Trash2 className="w-3 h-3" /> Delete
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Ritual Reels Video S3 Manager */}
+            <div className="bg-white rounded-3xl border border-gray-200/80 shadow-xs p-6 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h3 className="font-serif font-bold text-gray-900 text-xl flex items-center gap-2">
+                    <Video className="w-5 h-5 text-[#5B0868]" />
+                    <span>Ritual Stories (Shop By Reels) — S3 Video Manager</span>
+                  </h3>
+                  <p className="text-xs text-gray-500 mt-1">
+                    Replace stock Mixkit clips with your own Good Bee MP4/WebM product ritual videos hosted in AWS S3.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const updatedContent = { ...siteContent, reels: reelsDraft };
+                    setSiteContent(updatedContent);
+                    try {
+                      await fetch('/api/v1/media/site-content', {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                        body: JSON.stringify(updatedContent)
+                      });
+                    } catch {}
+                    try {
+                      localStorage.setItem('goodbee_site_content', JSON.stringify(updatedContent));
+                      window.dispatchEvent(new Event('goodbee_site_content_updated'));
+                    } catch {}
+                    showNotification('Ritual Reels updated and published to storefront!');
+                  }}
+                  className="px-5 py-2.5 bg-[#5B0868] hover:bg-[#480653] text-white text-xs font-bold uppercase tracking-wider rounded-xl flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>Publish Reels to Storefront</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {reelsDraft.map((reel, idx) => (
+                  <div key={reel.id || idx} className="p-4 rounded-2xl border border-gray-200 bg-[#FAF7F2]/50 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-gray-900">{reel.title}</span>
+                      <span className="text-[10px] font-mono text-gray-500">{reel.duration}</span>
+                    </div>
+                    <S3MediaUploader
+                      token={token}
+                      scope="reels-video"
+                      accept="video/mp4,video/webm,video/quicktime"
+                      compact
+                      entityId={reel.id}
+                      entityType="REEL_VIDEO"
+                      label="Upload MP4 Video to S3"
+                      onUploaded={(res) => {
+                        if (res?.publicUrl) {
+                          setReelsDraft((prev) =>
+                            prev.map((r, i) => (i === idx ? { ...r, videoUrl: res.publicUrl } : r))
+                          );
+                          if (res.asset) setS3Assets((prev) => [res.asset, ...prev]);
+                        }
+                      }}
+                    />
+                    <input
+                      type="text"
+                      value={reel.videoUrl || ''}
+                      onChange={(e) =>
+                        setReelsDraft((prev) =>
+                          prev.map((r, i) => (i === idx ? { ...r, videoUrl: e.target.value } : r))
+                        )
+                      }
+                      placeholder="S3 MP4 Video URL"
+                      className="w-full px-3 py-2 text-[11px] font-mono rounded-xl border border-gray-200 bg-white"
+                    />
+                    <S3MediaUploader
+                      token={token}
+                      scope="product-media"
+                      accept="image/*"
+                      compact
+                      entityId={`${reel.id}-poster`}
+                      entityType="REEL_POSTER"
+                      label="Upload Poster Image to S3"
+                      onUploaded={(res) => {
+                        if (res?.publicUrl) {
+                          setReelsDraft((prev) =>
+                            prev.map((r, i) => (i === idx ? { ...r, posterUrl: res.publicUrl } : r))
+                          );
+                          if (res.asset) setS3Assets((prev) => [res.asset, ...prev]);
+                        }
+                      }}
+                    />
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         )}
@@ -859,21 +1171,39 @@ export default function MediaManagerPortal({ onNavigateHome }) {
             </div>
 
             <form onSubmit={handleSaveMedia} className="p-6 overflow-y-auto space-y-6 flex-1">
-              {/* Primary Image URL */}
-              <div className="space-y-2">
-                <label className="block text-xs font-bold text-gray-700">Primary Product Image URL</label>
+              {/* Primary Image Upload to S3 + URL */}
+              <div className="space-y-3">
+                <label className="block text-xs font-bold text-gray-700">Primary Product Image (Upload to AWS S3 or Paste URL)</label>
+                <S3MediaUploader
+                  token={token}
+                  scope="product-media"
+                  accept="image/*"
+                  compact
+                  entityId={editingMediaProduct.id}
+                  entityType="PRODUCT_PRIMARY"
+                  label="Upload Primary Image to S3"
+                  onUploaded={(res) => {
+                    if (res?.publicUrl) {
+                      setEditingMediaProduct((prev) => ({
+                        ...prev,
+                        image: res.publicUrl
+                      }));
+                      if (res.asset) setS3Assets((prev) => [res.asset, ...prev]);
+                    }
+                  }}
+                />
                 <div className="flex gap-2">
                   <input
                     type="text"
                     required
                     value={editingMediaProduct.image || ''}
                     onChange={(e) => setEditingMediaProduct({ ...editingMediaProduct, image: e.target.value })}
-                    placeholder="/product_media/... or https://..."
+                    placeholder="https://<bucket>.s3... or /product_media/..."
                     className="flex-1 px-3.5 py-2.5 text-xs rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-[#5B0868]"
                   />
                   {editingMediaProduct.image && (
                     <img
-                      src={editingMediaProduct.image}
+                      src={resolveMediaUrl(editingMediaProduct.image)}
                       alt="Preview"
                       className="w-10 h-10 rounded-xl object-cover border border-gray-200 shrink-0"
                     />
@@ -881,7 +1211,32 @@ export default function MediaManagerPortal({ onNavigateHome }) {
                 </div>
               </div>
 
-              {/* 1-Click Pick from Presets */}
+              {/* 1-Click Pick from S3 Uploads or Presets */}
+              {s3Assets.filter((a) => !a.isPrivate && a.mimeType?.startsWith('image/')).length > 0 && (
+                <div>
+                  <span className="block text-xs font-bold text-[#5B0868] mb-2">
+                    Pick From Your AWS S3 Uploaded Images:
+                  </span>
+                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 max-h-36 overflow-y-auto p-2 bg-purple-50/40 rounded-2xl border border-purple-200">
+                    {s3Assets
+                      .filter((a) => !a.isPrivate && a.mimeType?.startsWith('image/'))
+                      .map((asset) => (
+                        <button
+                          key={asset.id || asset.s3Key}
+                          type="button"
+                          onClick={() => setEditingMediaProduct({ ...editingMediaProduct, image: asset.publicUrl })}
+                          className="p-1.5 rounded-xl border border-purple-200 bg-white hover:border-[#5B0868] flex flex-col items-center gap-1 cursor-pointer"
+                        >
+                          <img src={resolveMediaUrl(asset.publicUrl)} alt={asset.originalFilename} className="w-12 h-12 object-cover rounded-lg" />
+                          <span className="text-[9px] text-gray-700 font-medium truncate w-full text-center">
+                            {asset.originalFilename}
+                          </span>
+                        </button>
+                      ))}
+                  </div>
+                </div>
+              )}
+
               <div>
                 <span className="block text-xs font-bold text-gray-700 mb-2">
                   Or 1-Click Select From Good Bee Preset Library:
@@ -898,7 +1253,7 @@ export default function MediaManagerPortal({ onNavigateHome }) {
                           : 'border-gray-200 bg-white hover:border-gray-400'
                       }`}
                     >
-                      <img src={preset.url} alt={preset.label} className="w-12 h-12 object-cover rounded-lg" />
+                      <img src={resolveMediaUrl(preset.url)} alt={preset.label} className="w-12 h-12 object-cover rounded-lg" />
                       <span className="text-[9px] text-gray-700 font-medium truncate w-full text-center">
                         {preset.label}
                       </span>
@@ -909,19 +1264,42 @@ export default function MediaManagerPortal({ onNavigateHome }) {
 
               {/* Additional Gallery Images */}
               <div className="space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between flex-wrap gap-2">
                   <label className="block text-xs font-bold text-gray-700">Gallery Photos Strip</label>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const current = editingMediaProduct.gallery || [];
-                      setEditingMediaProduct({ ...editingMediaProduct, gallery: [...current, ''] });
-                    }}
-                    className="px-2.5 py-1 text-[11px] font-bold text-[#5B0868] bg-purple-50 hover:bg-purple-100 rounded-lg border border-purple-200 flex items-center gap-1 cursor-pointer"
-                  >
-                    <Plus className="w-3 h-3" />
-                    <span>Add Photo Slot</span>
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <S3MediaUploader
+                      token={token}
+                      scope="product-media"
+                      accept="image/*"
+                      multiple
+                      compact
+                      entityId={`${editingMediaProduct.id}-gallery`}
+                      entityType="PRODUCT_GALLERY"
+                      label="Upload Gallery Photos to S3"
+                      onUploaded={(results) => {
+                        const urls = (Array.isArray(results) ? results : [results])
+                          .map((r) => r?.publicUrl)
+                          .filter(Boolean);
+                        if (urls.length) {
+                          setEditingMediaProduct((prev) => ({
+                            ...prev,
+                            gallery: [...(prev.gallery || []), ...urls]
+                          }));
+                        }
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const current = editingMediaProduct.gallery || [];
+                        setEditingMediaProduct({ ...editingMediaProduct, gallery: [...current, ''] });
+                      }}
+                      className="px-2.5 py-1 text-[11px] font-bold text-[#5B0868] bg-purple-50 hover:bg-purple-100 rounded-lg border border-purple-200 flex items-center gap-1 cursor-pointer"
+                    >
+                      <Plus className="w-3 h-3" />
+                      <span>Add URL Slot</span>
+                    </button>
+                  </div>
                 </div>
 
                 <div className="space-y-2">
@@ -940,7 +1318,7 @@ export default function MediaManagerPortal({ onNavigateHome }) {
                       />
                       {imgUrl && (
                         <img
-                          src={imgUrl}
+                          src={resolveMediaUrl(imgUrl)}
                           alt={`Slot ${i}`}
                           className="w-8 h-8 rounded-lg object-cover border border-gray-200 shrink-0"
                         />

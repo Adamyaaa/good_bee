@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { MessageCircle, X } from 'lucide-react';
+import { resolveMediaUrl } from '../../utils/mediaUrl';
 
 export default function WhatsAppConcierge({ bottomOffset = false }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -52,7 +53,7 @@ export default function WhatsAppConcierge({ bottomOffset = false }) {
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-full bg-white p-0.5 border border-brand-gold/40 flex items-center justify-center flex-shrink-0 shadow-sm">
                 <img
-                  src="/assets/goodbee-white-logo.png"
+                  src={resolveMediaUrl('/assets/goodbee-white-logo.png')}
                   alt="Good Bee Emblem"
                   className="w-full h-full object-contain"
                 />

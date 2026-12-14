@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import S3MediaUploader from '../components/common/S3MediaUploader';
+import { resolveMediaUrl } from '../utils/mediaUrl';
+import { getPresignedDownloadUrl } from '../services/s3Upload';
 import {
   FlaskConical,
   Plus,
@@ -312,6 +315,8 @@ export default function ProducerPortal({ onNavigateHome }) {
     fieldVideos: [],
     processingUnitPhotos: [],
     processingUnitVideos: [],
+    gcMsReportUrl: '',
+    certOfAnalysisUrl: '',
     accreditations: [
       { name: 'NPOP India Organic', certNumber: '', authority: 'APEDA India', expiry: '2027' }
     ],
@@ -458,6 +463,8 @@ export default function ProducerPortal({ onNavigateHome }) {
       fieldVideos: form.fieldVideos || [],
       processingUnitPhotos: form.processingUnitPhotos || [],
       processingUnitVideos: form.processingUnitVideos || [],
+      gcMsReportUrl: form.gcMsReportUrl || '',
+      certOfAnalysisUrl: form.certOfAnalysisUrl || '',
       accreditations: form.accreditations || [],
       farmerStory: form.farmerStory || '',
       status: 'PENDING_REVIEW',
@@ -515,6 +522,8 @@ export default function ProducerPortal({ onNavigateHome }) {
       fieldVideos: [],
       processingUnitPhotos: [],
       processingUnitVideos: [],
+      gcMsReportUrl: '',
+      certOfAnalysisUrl: '',
       accreditations: [],
       farmerStory: '',
       labCertDeclaration: true
@@ -853,7 +862,7 @@ Authorized Signatory: Good Bee Finance & Vendor Settlement Desk
                         {/* Title & Image */}
                         <div className="flex gap-3">
                           <img
-                            src={sub.image || 'https://images.unsplash.com/photo-1608248597359-074478e17812?auto=format&fit=crop&w=400&q=80'}
+                            src={resolveMediaUrl(sub.image || 'https://images.unsplash.com/photo-1608248597359-074478e17812?auto=format&fit=crop&w=400&q=80')}
                             alt={sub.title}
                             className="w-18 h-18 rounded-2xl object-cover bg-brand-sand/30 border border-brand-gold/20 flex-shrink-0"
                           />
@@ -961,7 +970,12 @@ Authorized Signatory: Good Bee Finance & Vendor Settlement Desk
                                     stock: sub.stock ?? 50,
                                     ingredients: Array.isArray(sub.ingredients) ? sub.ingredients.join(', ') : (sub.ingredients || ''),
                                     description: sub.description || '',
-                                    image: sub.image || prev.image
+                                    image: sub.image || prev.image,
+                                    fieldPhotos: sub.fieldPhotos || [],
+                                    fieldVideos: sub.fieldVideos || [],
+                                    processingUnitPhotos: sub.processingUnitPhotos || [],
+                                    gcMsReportUrl: sub.gcMsReportUrl || '',
+                                    certOfAnalysisUrl: sub.certOfAnalysisUrl || ''
                                   }));
                                   setShowSubmitModal(true);
                                 }}
@@ -1725,6 +1739,41 @@ Authorized Signatory: Good Bee Finance & Vendor Settlement Desk
                   />
                 </div>
 
+                {/* Primary Product / Batch Photo S3 Upload */}
+                <div className="sm:col-span-2 p-3.5 bg-white rounded-2xl border border-brand-gold/25 space-y-2.5">
+                  <span className="font-bold text-[11px] text-brand-charcoal flex items-center gap-1.5">
+                    <Camera className="w-3.5 h-3.5 text-[#5B0868]" /> Primary Product / Batch Photo (AWS S3)
+                  </span>
+                  <S3MediaUploader
+                    token={token}
+                    scope="product-media"
+                    accept="image/*"
+                    compact
+                    entityId={form.lotNumber}
+                    entityType="SUBMISSION_IMAGE"
+                    label="Upload Primary Photo to S3"
+                    onUploaded={(res) => {
+                      if (res?.publicUrl) setForm((prev) => ({ ...prev, image: res.publicUrl }));
+                    }}
+                  />
+                  <div className="flex items-center gap-2.5">
+                    {form.image && (
+                      <img
+                        src={resolveMediaUrl(form.image)}
+                        alt="Batch preview"
+                        className="w-11 h-11 rounded-xl object-cover border border-brand-gold/30 shrink-0"
+                      />
+                    )}
+                    <input
+                      type="url"
+                      value={form.image}
+                      onChange={(e) => setForm({ ...form, image: e.target.value })}
+                      placeholder="Primary product image URL (auto-filled after S3 upload)"
+                      className="flex-1 p-2 bg-brand-cream/30 border border-brand-gold/20 rounded-lg text-xs font-mono"
+                    />
+                  </div>
+                </div>
+
                 {/* ======================================================= */}
                 {/* FIELD / FARM & PROCESSING UNIT PHOTOS / VIDEOS          */}
                 {/* ======================================================= */}
@@ -1750,6 +1799,24 @@ Authorized Signatory: Good Bee Finance & Vendor Settlement Desk
                           <MapPin className="w-3.5 h-3.5 text-brand-gold-dark" /> Farm / Field Photos ({form.fieldPhotos.length})
                         </span>
                       </div>
+                      <S3MediaUploader
+                        token={token}
+                        scope="producer-field-media"
+                        accept="image/*"
+                        multiple
+                        compact
+                        entityId={form.lotNumber}
+                        entityType="FIELD_PHOTO"
+                        label="Upload Field Photos to S3"
+                        onUploaded={(results) => {
+                          const urls = (Array.isArray(results) ? results : [results])
+                            .map((r) => r?.publicUrl)
+                            .filter(Boolean);
+                          if (urls.length) {
+                            setForm((prev) => ({ ...prev, fieldPhotos: [...prev.fieldPhotos, ...urls] }));
+                          }
+                        }}
+                      />
                       <div className="flex gap-2">
                         <input
                           type="url"
@@ -1823,6 +1890,27 @@ Authorized Signatory: Good Bee Finance & Vendor Settlement Desk
                           <Building2 className="w-3.5 h-3.5 text-[#5B0868]" /> Processing Unit Photos ({form.processingUnitPhotos.length})
                         </span>
                       </div>
+                      <S3MediaUploader
+                        token={token}
+                        scope="producer-facility-media"
+                        accept="image/*"
+                        multiple
+                        compact
+                        entityId={form.lotNumber}
+                        entityType="FACILITY_PHOTO"
+                        label="Upload Unit Photos to S3"
+                        onUploaded={(results) => {
+                          const urls = (Array.isArray(results) ? results : [results])
+                            .map((r) => r?.publicUrl)
+                            .filter(Boolean);
+                          if (urls.length) {
+                            setForm((prev) => ({
+                              ...prev,
+                              processingUnitPhotos: [...prev.processingUnitPhotos, ...urls]
+                            }));
+                          }
+                        }}
+                      />
                       <div className="flex gap-2">
                         <input
                           type="url"
@@ -1879,11 +1967,25 @@ Authorized Signatory: Good Bee Finance & Vendor Settlement Desk
                     </div>
                   </div>
 
-                  {/* Field / Unit Video Links */}
+                  {/* Field / Unit Video Links + S3 Video Upload */}
                   <div className="p-3.5 bg-white rounded-2xl border border-brand-gold/25 space-y-2">
                     <span className="font-bold text-[11px] text-brand-charcoal flex items-center gap-1.5">
-                      <Video className="w-3.5 h-3.5 text-red-600" /> Farm / Processing Video Link (YouTube or MP4)
+                      <Video className="w-3.5 h-3.5 text-red-600" /> Farm / Processing Video (Upload MP4/WebM to S3 or Paste URL)
                     </span>
+                    <S3MediaUploader
+                      token={token}
+                      scope="producer-field-media"
+                      accept="video/mp4,video/webm,video/quicktime"
+                      compact
+                      entityId={form.lotNumber}
+                      entityType="FIELD_VIDEO"
+                      label="Upload Walkthrough Video to S3"
+                      onUploaded={(res) => {
+                        if (res?.publicUrl) {
+                          setForm((prev) => ({ ...prev, fieldVideos: [...prev.fieldVideos, res.publicUrl] }));
+                        }
+                      }}
+                    />
                     <div className="flex gap-2">
                       <input
                         type="url"
@@ -1921,6 +2023,93 @@ Authorized Signatory: Good Bee Finance & Vendor Settlement Desk
                         ))}
                       </div>
                     )}
+                  </div>
+                </div>
+
+                {/* ======================================================= */}
+                {/* PRIVATE S3 LAB COA & GC-MS REPORT DOCUMENTS             */}
+                {/* ======================================================= */}
+                <div className="sm:col-span-2 pt-2 border-t border-brand-gold/20 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-[#5B0868]" />
+                    <span className="font-serif font-bold text-sm text-brand-charcoal">
+                      Laboratory COA &amp; GC-MS Purity Reports (Private AWS S3 Vault)
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="p-3.5 bg-white rounded-2xl border border-brand-gold/25 space-y-2">
+                      <span className="font-bold text-[11px] text-brand-charcoal block">
+                        Certificate of Analysis (COA PDF / Image)
+                      </span>
+                      <S3MediaUploader
+                        token={token}
+                        scope="producer-coa"
+                        accept="application/pdf,image/*"
+                        compact
+                        isPrivate
+                        entityId={form.lotNumber}
+                        entityType="PRODUCER_COA"
+                        label={form.certOfAnalysisUrl ? 'Replace COA File' : 'Upload COA to Private S3'}
+                        onUploaded={(res) => {
+                          if (res?.key) {
+                            setForm((prev) => ({ ...prev, certOfAnalysisUrl: res.key }));
+                          }
+                        }}
+                      />
+                      {form.certOfAnalysisUrl && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              const url = await getPresignedDownloadUrl(form.certOfAnalysisUrl, token, 'coa-report.pdf');
+                              window.open(url, '_blank', 'noopener,noreferrer');
+                            } catch (err) {
+                              alert(err.message || 'Unable to preview private COA');
+                            }
+                          }}
+                          className="text-[11px] font-bold text-[#5B0868] underline flex items-center gap-1 cursor-pointer"
+                        >
+                          <ExternalLink className="w-3 h-3" /> Preview Uploaded COA ({form.certOfAnalysisUrl.split('/').pop()})
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="p-3.5 bg-white rounded-2xl border border-brand-gold/25 space-y-2">
+                      <span className="font-bold text-[11px] text-brand-charcoal block">
+                        GC-MS / Heavy Metal Scan Report (PDF / Image)
+                      </span>
+                      <S3MediaUploader
+                        token={token}
+                        scope="producer-coa"
+                        accept="application/pdf,image/*"
+                        compact
+                        isPrivate
+                        entityId={form.lotNumber}
+                        entityType="PRODUCER_GCMS"
+                        label={form.gcMsReportUrl ? 'Replace GC-MS File' : 'Upload GC-MS to Private S3'}
+                        onUploaded={(res) => {
+                          if (res?.key) {
+                            setForm((prev) => ({ ...prev, gcMsReportUrl: res.key }));
+                          }
+                        }}
+                      />
+                      {form.gcMsReportUrl && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              const url = await getPresignedDownloadUrl(form.gcMsReportUrl, token, 'gc-ms-report.pdf');
+                              window.open(url, '_blank', 'noopener,noreferrer');
+                            } catch (err) {
+                              alert(err.message || 'Unable to preview private GC-MS report');
+                            }
+                          }}
+                          className="text-[11px] font-bold text-emerald-700 underline flex items-center gap-1 cursor-pointer"
+                        >
+                          <ExternalLink className="w-3 h-3" /> Preview Uploaded GC-MS ({form.gcMsReportUrl.split('/').pop()})
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
 

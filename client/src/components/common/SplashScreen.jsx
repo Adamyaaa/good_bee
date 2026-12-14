@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { resolveMediaUrl } from '../../utils/mediaUrl';
 
 export default function SplashScreen({ durationMs = 750, onFinish }) {
   const [fading, setFading] = useState(false);
@@ -25,12 +26,12 @@ export default function SplashScreen({ durationMs = 750, onFinish }) {
       <div className="flex flex-col items-center space-y-4 px-6 text-center animate-in fade-in zoom-in-95 duration-200">
         <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-white border border-brand-gold/40 shadow-luxury flex items-center justify-center p-4">
           <img
-            src="/assets/goodbee-logo-transparent.png"
+            src={resolveMediaUrl('/assets/goodbee-logo-transparent.png')}
             alt="Good Bee"
             className="w-full h-full object-contain"
             onError={(e) => {
               e.currentTarget.onerror = null;
-              e.currentTarget.src = '/assets/goodbee-bee-mark-gold.png';
+              e.currentTarget.src = resolveMediaUrl('/assets/goodbee-bee-mark-gold.png');
             }}
           />
         </div>

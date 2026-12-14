@@ -26,10 +26,14 @@ import {
   findUserByEmail,
   findUserById,
   createUser,
-  updateUserById
+  updateUserById,
+  listRoleApplications,
+  findRoleApplication,
+  updateRoleApplication
 } from '../db/repo.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { ROLES, PRODUCT_STATUS } from '../config/constants.js';
+import { ELEVATABLE_ROLES, PARTNER_APPLICATION_ROLES, buildRoleElevationPatch } from '../utils/roleElevation.js';
 
 const router = Router();
 
@@ -568,27 +572,136 @@ router.get('/users', async (req, res, next) => {
 router.put('/users/:id/role', async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { role, companyName, tier, commissionMarginPct } = req.body;
+    const { role } = req.body || {};
 
-    const validRoles = [ROLES.CUSTOMER, ROLES.PRODUCER, ROLES.DEALER, ROLES.MEDIA_MANAGER, ROLES.DELIVERY_PARTNER];
-    if (!validRoles.includes(role)) {
-      return res.status(400).json({ error: `Invalid role. Allowed roles are: ${validRoles.join(', ')}` });
+    if (!ELEVATABLE_ROLES.includes(role)) {
+      return res.status(400).json({ error: `Invalid role. Allowed roles are: ${ELEVATABLE_ROLES.join(', ')}` });
     }
 
     const existing = await findUserById(id);
     if (!existing) {
       return res.status(404).json({ error: 'User not found.' });
     }
+    if (existing.role === ROLES.ADMIN) {
+      return res.status(403).json({ error: 'Administrator accounts are superuser protected.' });
+    }
 
-    const patch = { role };
-    if (companyName !== undefined) patch.companyName = companyName;
-    if (tier !== undefined) patch.tier = tier;
-    if (commissionMarginPct !== undefined) patch.commissionMarginPct = Number(commissionMarginPct);
+    const config = await getPlatformConfig();
+    const patch = buildRoleElevationPatch(existing, role, req.body || {}, config);
 
     const updated = await updateUserById(id, patch);
     res.json({
-      message: `User role elevated to ${role} successfully!`,
+      message: `User role updated to ${role} successfully!`,
       user: updated
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/v1/admin/role-applications - Partner & role upgrade application queue
+router.get('/role-applications', async (req, res, next) => {
+  try {
+    const statusFilter = req.query.status ? String(req.query.status).toUpperCase() : null;
+    const all = await listRoleApplications();
+    const pendingCount = all.filter((a) => a.status === 'PENDING').length;
+    const applications =
+      statusFilter && statusFilter !== 'ALL' ? all.filter((a) => a.status === statusFilter) : all;
+
+    res.json({
+      count: applications.length,
+      pendingCount,
+      applications
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/v1/admin/role-applications/:id/decide - Approve or Reject a partner application
+router.post('/role-applications/:id/decide', async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const body = req.body || {};
+    const decision = String(body.decision || '').trim().toUpperCase();
+
+    const application = await findRoleApplication(id);
+    if (!application) {
+      return res.status(404).json({ error: 'Role application not found.' });
+    }
+    if (application.status !== 'PENDING') {
+      return res.status(400).json({ error: `This application has already been ${application.status.toLowerCase()}.` });
+    }
+
+    const now = new Date().toISOString();
+
+    if (decision === 'REJECT') {
+      const updatedApp = await updateRoleApplication(id, {
+        status: 'REJECTED',
+        adminNotes: String(body.adminNotes || '').trim() || 'Application declined after administrative review.',
+        reviewedByUserId: req.user.id,
+        reviewedByName: req.user.name,
+        reviewedAt: now
+      });
+      return res.json({
+        message: `Application from ${application.applicantName} declined. Account role remains ${application.currentRole}.`,
+        application: updatedApp
+      });
+    }
+
+    if (decision !== 'APPROVE') {
+      return res.status(400).json({ error: 'Invalid decision. Must be APPROVE or REJECT.' });
+    }
+
+    const applicant = await findUserById(application.userId);
+    if (!applicant) {
+      return res.status(404).json({ error: 'Applicant user account no longer exists.' });
+    }
+    if (applicant.role === ROLES.ADMIN) {
+      return res.status(403).json({ error: 'Administrator accounts cannot be modified through role applications.' });
+    }
+
+    const targetRole = String(body.roleOverride || application.requestedRole).trim().toUpperCase();
+    if (!PARTNER_APPLICATION_ROLES.includes(targetRole)) {
+      return res.status(400).json({ error: `Invalid target role: ${targetRole}` });
+    }
+
+    const config = await getPlatformConfig();
+    const userPatch = buildRoleElevationPatch(
+      applicant,
+      targetRole,
+      {
+        companyName: body.companyName !== undefined ? body.companyName : application.companyName,
+        gstNumber: body.gstNumber !== undefined ? body.gstNumber : application.gstNumber,
+        city: body.city !== undefined ? body.city : application.city,
+        state: body.state !== undefined ? body.state : application.state,
+        phone: application.applicantPhone,
+        tier: body.tier !== undefined ? body.tier : application.requestedTier,
+        commissionMarginPct: body.commissionMarginPct,
+        dealerCode: body.dealerCode,
+        labCertId: body.labCertId !== undefined ? body.labCertId : application.labCertId,
+        referralCode: body.referralCode,
+        partnerCode: body.partnerCode,
+        vehicleType: application.vehicleType,
+        vehicleNumber: application.vehicleNumber,
+        deliveryZone: body.deliveryZone !== undefined ? body.deliveryZone : application.deliveryZone
+      },
+      config
+    );
+
+    const updatedUser = await updateUserById(applicant.id, userPatch);
+    const updatedApp = await updateRoleApplication(id, {
+      status: 'APPROVED',
+      adminNotes: String(body.adminNotes || '').trim() || `Approved and upgraded to ${targetRole}.`,
+      reviewedByUserId: req.user.id,
+      reviewedByName: req.user.name,
+      reviewedAt: now
+    });
+
+    res.json({
+      message: `Approved! ${updatedUser.name}'s account has been upgraded to ${targetRole}.`,
+      application: updatedApp,
+      user: updatedUser
     });
   } catch (err) {
     next(err);

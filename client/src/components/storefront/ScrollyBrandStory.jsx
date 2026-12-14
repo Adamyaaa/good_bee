@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Leaf, Search, FlaskConical, Sun, CheckCircle2, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
+import { resolveMediaUrl } from '../../utils/mediaUrl';
 
 const STORY_STEPS = [
   {
@@ -160,7 +161,7 @@ export default function ScrollyBrandStory() {
             <div className="w-full max-w-[260px] bg-white rounded-2xl p-2.5 border border-brand-gold/25 shadow-sm">
               <div className="aspect-square rounded-xl overflow-hidden bg-[#FAF7F2]">
                 <img
-                  src={step.image}
+                  src={resolveMediaUrl(step.image)}
                   alt={step.title}
                   className="w-full h-full object-cover object-center"
                 />

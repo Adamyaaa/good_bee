@@ -3,6 +3,7 @@ import { getPlatformConfig, savePlatformConfig, getSiteContent } from '../db/rep
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { ROLES } from '../config/constants.js';
 import { WhatsAppService } from '../services/whatsappService.js';
+import { isS3Configured, getPublicBaseUrl, resolvePublicAssetUrl } from '../services/s3Service.js';
 import {
   BRANDING_ASSETS,
   CIRCULAR_CONCERN_FILTERS,
@@ -11,6 +12,19 @@ import {
 } from '../config/storefrontMeta.js';
 
 const router = Router();
+
+function resolveBrandingAssets(assets) {
+  return Object.fromEntries(
+    Object.entries(assets).map(([k, v]) => [k, resolvePublicAssetUrl(v)])
+  );
+}
+
+function resolveConcernFilters(filters) {
+  return filters.map((item) => ({
+    ...item,
+    image: resolvePublicAssetUrl(item.image)
+  }));
+}
 
 // GET /api/v1/config/public - Public settings + storefront CMS + app branding/filters
 router.get('/public', async (req, res, next) => {
@@ -35,12 +49,18 @@ router.get('/public', async (req, res, next) => {
         whatsappNumber: phone,
         conciergeUrl: WhatsAppService.createConciergeUrl('', phone, greeting),
         supportEmail: siteContent.supportEmail || 'care@goodbee.in',
+        websiteUrl: siteContent.websiteUrl || 'https://good-bee.vercel.app',
         operatingHours: siteContent.operatingHours || 'Mon – Sat: 9:30 AM – 7:00 PM IST',
         storeAddress: siteContent.storeAddress || 'Good Bee Skincare Studio, Bengaluru, Karnataka, India'
       },
-      branding: BRANDING_ASSETS,
-      concernFilters: CIRCULAR_CONCERN_FILTERS,
+      branding: resolveBrandingAssets(BRANDING_ASSETS),
+      concernFilters: resolveConcernFilters(CIRCULAR_CONCERN_FILTERS),
       policies: STORE_POLICIES,
+      media: {
+        provider: 'AWS_S3',
+        configured: isS3Configured(),
+        publicBaseUrl: getPublicBaseUrl() || null
+      },
       site: siteContent
     });
   } catch (err) {
@@ -55,13 +75,19 @@ router.get('/storefront-meta', async (req, res, next) => {
     const phone = siteContent.whatsappNumber || '+91-9963075000';
     const greeting = siteContent.whatsappGreeting || 'Hello Good Bee Concierge, I would like guidance on natural skincare formulations.';
     res.json({
-      branding: BRANDING_ASSETS,
-      concernFilters: CIRCULAR_CONCERN_FILTERS,
+      branding: resolveBrandingAssets(BRANDING_ASSETS),
+      concernFilters: resolveConcernFilters(CIRCULAR_CONCERN_FILTERS),
       policies: STORE_POLICIES,
+      media: {
+        provider: 'AWS_S3',
+        configured: isS3Configured(),
+        publicBaseUrl: getPublicBaseUrl() || null
+      },
       customerCare: {
         whatsappNumber: phone,
         conciergeUrl: WhatsAppService.createConciergeUrl('', phone, greeting),
         supportEmail: siteContent.supportEmail || 'care@goodbee.in',
+        websiteUrl: siteContent.websiteUrl || 'https://good-bee.vercel.app',
         operatingHours: siteContent.operatingHours || 'Mon – Sat: 9:30 AM – 7:00 PM IST',
         storeAddress: siteContent.storeAddress || 'Good Bee Skincare Studio, Bengaluru, Karnataka, India'
       }

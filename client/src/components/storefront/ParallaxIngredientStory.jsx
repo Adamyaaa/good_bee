@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowRight, Leaf } from 'lucide-react';
+import { resolveMediaUrl } from '../../utils/mediaUrl';
 
 const HERO_BOTANICALS = [
   {
@@ -58,7 +59,7 @@ export default function ParallaxIngredientStory({ onSelectIngredient }) {
               <div className="space-y-2.5 w-full">
                 <div className="aspect-square rounded-xl overflow-hidden bg-white border border-brand-gold/20">
                   <img
-                    src={active.image}
+                    src={resolveMediaUrl(active.image)}
                     alt={active.name}
                     className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
                     loading="lazy"

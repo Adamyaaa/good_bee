@@ -1,6 +1,7 @@
 import React from 'react';
 import { X, Heart, ShoppingBag, Zap, Trash2, ArrowRight } from 'lucide-react';
 import { useWishlist } from '../../context/WishlistContext';
+import { resolveMediaUrl } from '../../utils/mediaUrl';
 import { useCart } from '../../context/CartContext';
 
 export default function WishlistDrawer({ onBuyNow, onViewProduct }) {
@@ -77,12 +78,12 @@ export default function WishlistDrawer({ onBuyNow, onViewProduct }) {
                   className="w-20 h-20 rounded-xl bg-[#FAF7F2] border border-brand-gold/20 overflow-hidden flex-shrink-0 cursor-pointer"
                 >
                   <img
-                    src={product.image}
+                    src={resolveMediaUrl(product.image)}
                     alt={product.title}
                     className="w-full h-full object-contain p-1"
                     onError={(e) => {
                       e.currentTarget.onerror = null;
-                      e.currentTarget.src = '/product_media/frankincense-essential-oil.jpg';
+                      e.currentTarget.src = resolveMediaUrl('/product_media/frankincense-essential-oil.jpg');
                     }}
                   />
                 </button>

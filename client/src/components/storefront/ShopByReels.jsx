@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Play, Pause, Volume2, VolumeX, ShoppingBag, Eye, ChevronLeft, ChevronRight, X, Check } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
+import { resolveMediaUrl } from '../../utils/mediaUrl';
 
 export const REELS_DATA = [
   {
@@ -100,8 +101,16 @@ export const REELS_DATA = [
   }
 ];
 
-export default function ShopByReels({ onQuickViewProduct }) {
+export default function ShopByReels({ onQuickViewProduct, customReels }) {
   const { addToCart } = useCart();
+  const reelsList = (Array.isArray(customReels) && customReels.length > 0 ? customReels : REELS_DATA).map((reel) => ({
+    ...reel,
+    videoUrl: resolveMediaUrl(reel.videoUrl),
+    posterUrl: resolveMediaUrl(reel.posterUrl),
+    taggedProduct: reel.taggedProduct
+      ? { ...reel.taggedProduct, image: resolveMediaUrl(reel.taggedProduct.image) }
+      : REELS_DATA[0].taggedProduct
+  }));
   const [activeReelIndex, setActiveReelIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
   const [isMuted, setIsMuted] = useState(true);
@@ -116,12 +125,12 @@ export default function ShopByReels({ onQuickViewProduct }) {
 
   const handleNextReel = (e) => {
     e?.stopPropagation();
-    setActiveReelIndex((prev) => (prev + 1) % REELS_DATA.length);
+    setActiveReelIndex((prev) => (prev + 1) % reelsList.length);
   };
 
   const handlePrevReel = (e) => {
     e?.stopPropagation();
-    setActiveReelIndex((prev) => (prev - 1 + REELS_DATA.length) % REELS_DATA.length);
+    setActiveReelIndex((prev) => (prev - 1 + reelsList.length) % reelsList.length);
   };
 
   const handleInstantAdd = (e, product) => {
@@ -133,7 +142,7 @@ export default function ShopByReels({ onQuickViewProduct }) {
     }
   };
 
-  const currentReel = REELS_DATA[activeReelIndex];
+  const currentReel = reelsList[activeReelIndex % reelsList.length];
 
   return (
     <section id="shop-by-reels" className="py-10 sm:py-14 bg-[#FAF7F2] text-[#1A1918] relative overflow-hidden border-t border-brand-gold/20">
@@ -151,7 +160,7 @@ export default function ShopByReels({ onQuickViewProduct }) {
 
         {/* Clean 5-Column Ritual Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-5">
-          {REELS_DATA.map((reel, index) => {
+          {reelsList.map((reel, index) => {
             const product = reel.taggedProduct;
             const isItemAdded = addedId === product.id;
             return (
@@ -343,7 +352,7 @@ export default function ShopByReels({ onQuickViewProduct }) {
               </div>
 
               <div className="flex items-center justify-center gap-1.5 pt-1">
-                {REELS_DATA.map((_, idx) => (
+                {reelsList.map((_, idx) => (
                   <button
                     key={idx}
                     type="button"

@@ -3,6 +3,7 @@ import { Star, ShoppingBag, Eye, Check, ShieldCheck, Heart, Zap } from 'lucide-r
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { CRAFT_TAG_BY_CATEGORY } from '../../data/productsData';
+import { resolveMediaUrl } from '../../utils/mediaUrl';
 
 export default function ProductCard({ product, onViewDetails, onBuyNow, idx = 0 }) {
   const { addToCart } = useCart();
@@ -62,13 +63,13 @@ export default function ProductCard({ product, onViewDetails, onBuyNow, idx = 0 
       {/* 1:1 Studio Product Image Stage */}
       <div className="relative aspect-square overflow-hidden bg-[#FAF7F2]">
         <img
-          src={product.image}
+          src={resolveMediaUrl(product.image)}
           alt={product.title}
           className="w-full h-full object-contain p-1.5 group-hover:scale-105 transition-transform duration-500"
           loading="lazy"
           onError={(e) => {
             e.currentTarget.onerror = null;
-            e.currentTarget.src = '/product_media/frankincense-essential-oil.jpg';
+            e.currentTarget.src = resolveMediaUrl('/product_media/frankincense-essential-oil.jpg');
           }}
         />
 

@@ -27,12 +27,14 @@ import ProductDetailPage from './pages/ProductDetailPage';
 import ConcernFilterPage from './pages/ConcernFilterPage';
 import ShopByConcernCircleBar from './components/storefront/ShopByConcernCircleBar';
 import { GoodBeeApi } from './services/api';
+import { setRuntimeMediaBaseUrl } from './utils/mediaUrl';
 import ShopByReels from './components/storefront/ShopByReels';
 import PortalModal from './components/portal/PortalModal';
 import TrackOrderModal from './components/storefront/TrackOrderModal';
 import SurpriseGiftModal from './components/storefront/SurpriseGiftModal';
 import Checkout from './pages/Checkout';
 import AuthPage from './pages/AuthPage';
+import PartnerApplicationPage from './pages/PartnerApplicationPage';
 
 import { motion, MotionConfig } from 'framer-motion';
 
@@ -51,6 +53,7 @@ function SpaLandingContent() {
   const [activeConcernPage, setActiveConcernPage] = useState(null);
   const [catalogSearch, setCatalogSearch] = useState('');
   const [isAuthPageOpen, setIsAuthPageOpen] = useState({ isOpen: false, mode: 'login' });
+  const [isApplyPageOpen, setIsApplyPageOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [portalModalConfig, setPortalModalConfig] = useState({ isOpen: false, role: 'CUSTOMER' });
   const [isTrackOrderOpen, setIsTrackOrderOpen] = useState(false);
@@ -70,6 +73,7 @@ function SpaLandingContent() {
             setIsCheckoutOpen(false);
             setActiveConcernPage(null);
             setIsAuthPageOpen({ isOpen: false, mode: 'login' });
+            setIsApplyPageOpen(false);
           }
         });
       } else if (hash && hash.startsWith('#concern=')) {
@@ -78,16 +82,27 @@ function SpaLandingContent() {
         setIsCheckoutOpen(false);
         setActivePdpProduct(null);
         setIsAuthPageOpen({ isOpen: false, mode: 'login' });
+        setIsApplyPageOpen(false);
       } else if (hash && hash.startsWith('#portal=')) {
         const targetRole = hash.replace('#portal=', '').toUpperCase();
         setPortalModalConfig({ isOpen: true, role: targetRole });
+      } else if (hash === '#apply' || hash === '#partner-application') {
+        setIsApplyPageOpen(true);
+        setIsCheckoutOpen(false);
+        setActivePdpProduct(null);
+        setActiveConcernPage(null);
+        setIsAuthPageOpen({ isOpen: false, mode: 'login' });
+        setPortalModalConfig({ isOpen: false, role: 'CUSTOMER' });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       } else if (hash === '#login' || hash === '#auth' || hash === '#register') {
         setIsAuthPageOpen({ isOpen: true, mode: hash === '#register' ? 'register' : 'login' });
+        setIsApplyPageOpen(false);
         setIsCheckoutOpen(false);
         setActivePdpProduct(null);
         setActiveConcernPage(null);
       } else if (hash === '#checkout') {
         setIsCheckoutOpen(true);
+        setIsApplyPageOpen(false);
         setActivePdpProduct(null);
         setActiveConcernPage(null);
         setIsAuthPageOpen({ isOpen: false, mode: 'login' });
@@ -95,6 +110,7 @@ function SpaLandingContent() {
         // Any hash other than #checkout or empty hash closes checkout cleanly (BUG-UI-01)
         setIsCheckoutOpen(false);
         setIsAuthPageOpen({ isOpen: false, mode: 'login' });
+        setIsApplyPageOpen(false);
       }
     };
     handleHash();
@@ -149,6 +165,9 @@ function SpaLandingContent() {
       fetch('/api/v1/config/public')
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
+          if (data?.media?.publicBaseUrl) {
+            setRuntimeMediaBaseUrl(data.media.publicBaseUrl);
+          }
           if (data?.site) {
             setSiteContent(data.site);
             try {
@@ -177,7 +196,8 @@ function SpaLandingContent() {
     setActivePdpProduct(null);
     setActiveConcernPage(null);
     setIsAuthPageOpen({ isOpen: false, mode: 'login' });
-    if (window.location.hash.startsWith('#concern=') || window.location.hash.startsWith('#product=') || window.location.hash === '#login' || window.location.hash === '#register' || window.location.hash === '#auth' || window.location.hash === '#checkout') {
+    setIsApplyPageOpen(false);
+    if (window.location.hash.startsWith('#concern=') || window.location.hash.startsWith('#product=') || window.location.hash === '#login' || window.location.hash === '#register' || window.location.hash === '#auth' || window.location.hash === '#checkout' || window.location.hash === '#apply' || window.location.hash === '#partner-application') {
       window.history.pushState(null, '', window.location.pathname);
     }
     setTimeout(() => {
@@ -202,6 +222,17 @@ function SpaLandingContent() {
 
   const handleOpenPortal = (role = 'CUSTOMER') => {
     setPortalModalConfig({ isOpen: true, role });
+  };
+
+  const handleOpenPartnerApplication = () => {
+    setPortalModalConfig({ isOpen: false, role: 'CUSTOMER' });
+    setIsCheckoutOpen(false);
+    setActivePdpProduct(null);
+    setActiveConcernPage(null);
+    setIsAuthPageOpen({ isOpen: false, mode: 'login' });
+    setIsApplyPageOpen(true);
+    window.location.hash = '#apply';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleOpenCheckout = () => {
@@ -285,6 +316,22 @@ function SpaLandingContent() {
                   window.history.pushState(null, '', window.location.pathname);
                 }
               }
+            }}
+          />
+        </main>
+      ) : isApplyPageOpen ? (
+        <main className="flex-grow">
+          <PartnerApplicationPage
+            onBack={() => {
+              setIsApplyPageOpen(false);
+              if (window.location.hash === '#apply' || window.location.hash === '#partner-application') {
+                window.history.pushState(null, '', window.location.pathname);
+              }
+            }}
+            onOpenPortal={(role) => {
+              setIsApplyPageOpen(false);
+              setPortalModalConfig({ isOpen: true, role });
+              window.location.hash = `#portal=${String(role || 'CUSTOMER').toLowerCase()}`;
             }}
           />
         </main>
@@ -372,6 +419,7 @@ function SpaLandingContent() {
             onExplore={() => handleScrollTo('bestsellers')}
             onRoutine={() => handleScrollTo('how-to-apply')}
             onQuickViewProduct={(prod) => setQuickViewProduct(prod)}
+            customSlides={siteContent?.heroSlides}
           />
 
           {/* 2. Top-of-Page Bestsellers Horizontal Shelf (NatHabit-Style Quick Discovery) */}
@@ -440,7 +488,10 @@ function SpaLandingContent() {
           </section>
 
           {/* 9. Ritual Stories Video Feed */}
-          <ShopByReels onQuickViewProduct={(prod) => setQuickViewProduct(prod)} />
+          <ShopByReels
+            onQuickViewProduct={(prod) => setQuickViewProduct(prod)}
+            customReels={siteContent?.reels}
+          />
 
           {/* 10. Customer Stories */}
           <section id="stories" className="py-10 sm:py-14 bg-white border-t border-brand-gold/20 scroll-mt-28">
@@ -528,7 +579,9 @@ function SpaLandingContent() {
       {/* Global Comprehensive Footer */}
       <Footer
         onNavigate={(dest, params) => {
-          if (params?.filterConcern || params?.filterCategory) {
+          if (dest === 'apply') {
+            handleOpenPartnerApplication();
+          } else if (params?.filterConcern || params?.filterCategory) {
             setSelectedConcern(params.filterConcern || params.filterCategory);
             handleScrollTo('formulations');
           } else if (params?.defaultRole) {
@@ -538,6 +591,7 @@ function SpaLandingContent() {
           }
         }}
         onOpenTrackOrder={() => setIsTrackOrderOpen(true)}
+        onOpenPartnerApplication={handleOpenPartnerApplication}
       />
 
       {/* Global Slide-Over Shopping Bag */}
@@ -619,6 +673,7 @@ function SpaLandingContent() {
         onClose={() => setPortalModalConfig({ isOpen: false, role: 'CUSTOMER' })}
         onInstantBuy={handleInstantBuy}
         onOpenTrackOrder={() => setIsTrackOrderOpen(true)}
+        onOpenPartnerApplication={handleOpenPartnerApplication}
       />
 
     </div>

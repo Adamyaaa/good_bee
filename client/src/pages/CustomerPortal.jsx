@@ -4,6 +4,7 @@ import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 import { useLocationInfo } from '../context/LocationContext';
 import { STORE_POLICIES } from '../data/storePolicies';
+import { resolveMediaUrl } from '../utils/mediaUrl';
 import {
   User,
   Package,
@@ -27,7 +28,7 @@ import {
   Save
 } from 'lucide-react';
 
-export default function CustomerPortal({ onNavigateHome, onBuyNow, onOpenTrackOrder }) {
+export default function CustomerPortal({ onNavigateHome, onBuyNow, onOpenTrackOrder, onOpenPartnerApplication }) {
   const { user, token, updateProfile } = useAuth();
   const { addToCart } = useCart();
   const { wishlistProducts, removeFromWishlist } = useWishlist();
@@ -35,6 +36,7 @@ export default function CustomerPortal({ onNavigateHome, onBuyNow, onOpenTrackOr
 
   const [activeTab, setActiveTab] = useState('orders');
   const [orders, setOrders] = useState([]);
+  const [roleApplications, setRoleApplications] = useState([]);
   const [loadingOrders, setLoadingOrders] = useState(true);
   const [policies, setPolicies] = useState(STORE_POLICIES);
   const [expandedPolicy, setExpandedPolicy] = useState('shipping');
@@ -95,6 +97,21 @@ export default function CustomerPortal({ onNavigateHome, onBuyNow, onOpenTrackOr
     return () => {
       active = false;
     };
+  }, [user?.id, token]);
+
+  useEffect(() => {
+    if (!token) {
+      setRoleApplications([]);
+      return;
+    }
+    fetch('/api/v1/auth/role-applications', {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.applications)) setRoleApplications(data.applications);
+      })
+      .catch(() => {});
   }, [user?.id, token]);
 
   // Optionally sync live policies from server in background
@@ -174,7 +191,7 @@ export default function CustomerPortal({ onNavigateHome, onBuyNow, onOpenTrackOr
           price: Number(it.price || 0),
           mrp: Number(it.mrp || it.price || 0),
           volume: it.volume || '',
-          image: it.image || '/product_media/frankincense-essential-oil.jpg'
+          image: resolveMediaUrl(it.image || '/product_media/frankincense-essential-oil.jpg')
         },
         Number(it.quantity || 1),
         true
@@ -239,6 +256,37 @@ export default function CustomerPortal({ onNavigateHome, onBuyNow, onOpenTrackOr
             className="px-6 py-3 bg-brand-gold text-brand-charcoal text-xs font-bold uppercase tracking-wider rounded-full hover:bg-brand-gold-light transition-colors shadow-md cursor-pointer"
           >
             Redeem on Formulations
+          </button>
+        </div>
+
+        {/* Partner / Dealer Upgrade Status Banner */}
+        <div className="bg-white p-5 sm:p-6 rounded-3xl border border-brand-gold/25 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-[#5B0868] block">
+              Good Bee Partner Ecosystem
+            </span>
+            <h3 className="font-serif text-lg font-semibold text-brand-charcoal">
+              {roleApplications.some((a) => a.status === 'PENDING')
+                ? 'Your Partner Upgrade Application is Pending Admin Approval'
+                : 'Become a Good Bee Wholesaler, Botanical Vendor, or Promoter'}
+            </h3>
+            <p className="text-xs text-brand-muted">
+              {roleApplications.length > 0
+                ? `Latest request (${roleApplications[0].requestedRole}): ${roleApplications[0].status}${
+                    roleApplications[0].adminNotes ? ` — "${roleApplications[0].adminNotes}"` : ''
+                  }`
+                : 'Apply from your Customer account to request Dealer, Producer, Promoter, Delivery Fleet, or Media privileges. Only approved requests upgrade your account.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (onOpenPartnerApplication) onOpenPartnerApplication();
+              else window.location.hash = '#apply';
+            }}
+            className="px-5 py-2.5 rounded-xl bg-purple-50 hover:bg-[#5B0868] text-[#5B0868] hover:text-white border border-purple-200 text-xs font-bold uppercase tracking-wider transition-colors self-start md:self-auto whitespace-nowrap cursor-pointer"
+          >
+            {roleApplications.length > 0 ? 'View / Submit Application' : 'Apply for Partner Role'}
           </button>
         </div>
 

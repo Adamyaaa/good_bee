@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Shield, FlaskConical, Package, User, LogOut, ArrowLeft, Lock, AlertTriangle, Image as ImageIcon, Megaphone, Truck } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { resolveMediaUrl } from '../../utils/mediaUrl';
 
 // Portals
 import ProducerPortal from '../../pages/ProducerPortal';
@@ -12,7 +13,7 @@ import MediaManagerPortal from '../../pages/MediaManagerPortal';
 import DeliveryPartnerPortal from '../../pages/DeliveryPartnerPortal';
 import Login from '../../pages/Login';
 
-export default function PortalModal({ initialRole = null, isOpen, onClose, onInstantBuy, onOpenTrackOrder }) {
+export default function PortalModal({ initialRole = null, isOpen, onClose, onInstantBuy, onOpenTrackOrder, onOpenPartnerApplication }) {
   const { user, logout } = useAuth();
   const [requestedPortal, setRequestedPortal] = useState(initialRole || (user ? user.role : 'CUSTOMER'));
 
@@ -95,11 +96,12 @@ export default function PortalModal({ initialRole = null, isOpen, onClose, onIns
               >
                 <div className="h-8 sm:h-9 w-auto flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
                   <img
-                    src="/assets/goodbee-bee-mark-gold.png"
+                    src={resolveMediaUrl('/assets/goodbee-bee-mark-gold.png')}
                     alt="Good Bee Emblem"
                     className="h-full w-auto object-contain"
                     onError={(e) => {
-                      e.target.src = '/assets/goodbee-bee-mark.png';
+                      e.target.onerror = null;
+                      e.target.src = resolveMediaUrl('/assets/goodbee-bee-mark.png');
                     }}
                   />
                 </div>
@@ -235,18 +237,30 @@ export default function PortalModal({ initialRole = null, isOpen, onClose, onIns
               <div className="p-3 bg-purple-50 rounded-xl border border-purple-100 text-[11px] text-[#5B0868] text-left">
                 <strong>Default Security Policy:</strong> New accounts default to Customer Accounts. If you are an authorized Botanical Vendor or Wholesale Distributor, your Good Bee Administrator must elevate your account in the Admin Tower before you can access this desk.
               </div>
-              <div className="pt-2 flex flex-col sm:flex-row gap-2 justify-center">
+              <div className="pt-2 flex flex-col sm:flex-row gap-2 justify-center flex-wrap">
+                {user.role === 'CUSTOMER' && onOpenPartnerApplication && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenPartnerApplication();
+                    }}
+                    className="px-4 py-2 text-xs font-bold text-white bg-[#5B0868] rounded-xl hover:bg-[#480653] transition-colors cursor-pointer"
+                  >
+                    Apply for Partner / Dealer Upgrade
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setRequestedPortal(user.role)}
-                  className="px-4 py-2 text-xs font-bold text-white bg-[#5B0868] rounded-xl hover:bg-[#480653] transition-colors"
+                  className="px-4 py-2 text-xs font-bold text-[#5B0868] bg-purple-50 border border-purple-200 rounded-xl hover:bg-purple-100 transition-colors cursor-pointer"
                 >
                   Go to My {user.role === 'CUSTOMER' ? 'Customer' : user.role} Portal
                 </button>
                 <button
                   type="button"
                   onClick={() => logout()}
-                  className="px-4 py-2 text-xs font-semibold text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200 transition-colors"
+                  className="px-4 py-2 text-xs font-semibold text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200 transition-colors cursor-pointer"
                 >
                   Sign in with Different ID
                 </button>
@@ -275,6 +289,10 @@ export default function PortalModal({ initialRole = null, isOpen, onClose, onIns
             onOpenTrackOrder={() => {
               onClose();
               onOpenTrackOrder?.();
+            }}
+            onOpenPartnerApplication={() => {
+              onClose();
+              onOpenPartnerApplication?.();
             }}
           />
         )}

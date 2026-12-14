@@ -9,8 +9,23 @@ import {
 } from '../db/repo.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { ROLES, PRODUCT_STATUS } from '../config/constants.js';
+import { resolvePublicAssetUrl } from '../services/s3Service.js';
 
 const router = Router();
+
+function formatProductMedia(p) {
+  if (!p) return p;
+  return {
+    ...p,
+    image: resolvePublicAssetUrl(p.image),
+    gallery: Array.isArray(p.gallery) ? p.gallery.map(resolvePublicAssetUrl) : [],
+    fieldPhotos: Array.isArray(p.fieldPhotos) ? p.fieldPhotos.map(resolvePublicAssetUrl) : [],
+    fieldVideos: Array.isArray(p.fieldVideos) ? p.fieldVideos.map(resolvePublicAssetUrl) : [],
+    processingUnitPhotos: Array.isArray(p.processingUnitPhotos)
+      ? p.processingUnitPhotos.map(resolvePublicAssetUrl)
+      : []
+  };
+}
 
 // GET /api/v1/products - Public listing with filters
 router.get('/', async (req, res, next) => {
@@ -27,7 +42,7 @@ router.get('/', async (req, res, next) => {
 
     res.json({
       count: list.length,
-      products: list
+      products: list.map(formatProductMedia)
     });
   } catch (err) {
     next(err);
@@ -53,7 +68,10 @@ router.get('/:slug', async (req, res, next) => {
       )
       .slice(0, 3);
 
-    res.json({ product, related });
+    res.json({
+      product: formatProductMedia(product),
+      related: related.map(formatProductMedia)
+    });
   } catch (err) {
     next(err);
   }

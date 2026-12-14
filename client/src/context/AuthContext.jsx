@@ -263,6 +263,42 @@ export const AuthProvider = ({ children }) => {
     return safeUser;
   };
 
+  const applyAuthSession = (authUser, authToken) => {
+    if (!authUser || !authToken) return null;
+    const safeUser = { ...authUser };
+    delete safeUser.password;
+    delete safeUser.passwordSecondary;
+    delete safeUser.passwordHash;
+    setUser(safeUser);
+    setToken(authToken);
+    localStorage.setItem('goodbee_user', JSON.stringify(safeUser));
+    localStorage.setItem('goodbee_token', authToken);
+    return safeUser;
+  };
+
+  const refreshSession = async () => {
+    const activeToken = token || localStorage.getItem('goodbee_token');
+    if (!activeToken) return null;
+    try {
+      const res = await fetch('/api/v1/auth/me', {
+        headers: { Authorization: `Bearer ${activeToken}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.user) {
+          const safeUser = { ...data.user };
+          delete safeUser.password;
+          delete safeUser.passwordSecondary;
+          delete safeUser.passwordHash;
+          setUser(safeUser);
+          localStorage.setItem('goodbee_user', JSON.stringify(safeUser));
+          return safeUser;
+        }
+      }
+    } catch {}
+    return null;
+  };
+
   const quickSwitchRole = async (targetRole) => {
     const demo = DEMO_ACCOUNTS[targetRole];
     if (demo) {
@@ -271,7 +307,20 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, login, register, logout, updateProfile, quickSwitchRole, DEMO_ACCOUNTS }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        token,
+        login,
+        register,
+        logout,
+        updateProfile,
+        applyAuthSession,
+        refreshSession,
+        quickSwitchRole,
+        DEMO_ACCOUNTS
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

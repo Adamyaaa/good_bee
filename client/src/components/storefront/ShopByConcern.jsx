@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import { CONCERNS_DATA } from '../../data/concernsData';
+import { resolveMediaUrl } from '../../utils/mediaUrl';
 
 const STARTING_PRICES = {
   'flash-deals': 249,
@@ -48,7 +49,7 @@ export default function ShopByConcern({ onSelectConcern }) {
               >
                 <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl overflow-hidden border border-brand-gold/30 group-hover:border-[#5B0868] flex-shrink-0 bg-[#FAF7F2]">
                   <img
-                    src={concern.image}
+                    src={resolveMediaUrl(concern.image)}
                     alt={concern.label}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     loading="lazy"

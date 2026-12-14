@@ -183,6 +183,8 @@ export function mapSubmissionRow(r) {
     activePurity: r.active_purity || '',
     coaStatus: r.coa_status || '',
     batchDoc: r.batch_doc || '',
+    gcMsReportUrl: r.gc_ms_report_url || '',
+    certOfAnalysisUrl: r.cert_of_analysis_url || '',
     manufacturingProcess: r.manufacturing_process || '',
     status: r.status || PRODUCT_STATUS.PENDING_REVIEW,
     adminNotes: r.admin_notes || '',
@@ -302,11 +304,12 @@ export async function updateUserById(id, fields) {
       `UPDATE users SET
         name = $1, email = $2, role = $3, phone = $4, company_name = $5,
         lab_cert_id = $6, dealer_code = $7, gst_number = $8, tier = $9, commission_margin_pct = $10,
-        city = $11, state = $12, pincode = $13, addresses = $14, wishlist = $15,
-        total_orders = $16, total_spend = $17, credit_limit = $18,
-        vehicle_type = $19, vehicle_number = $20,
-        delivery_zone = $21, duty_status = $22, status = $23, updated_at = CURRENT_TIMESTAMP
-      WHERE id = $24`,
+        referral_code = $11, partner_code = $12, title = $13,
+        city = $14, state = $15, pincode = $16, addresses = $17, wishlist = $18,
+        total_orders = $19, total_spend = $20, credit_limit = $21,
+        vehicle_type = $22, vehicle_number = $23,
+        delivery_zone = $24, duty_status = $25, status = $26, updated_at = CURRENT_TIMESTAMP
+      WHERE id = $27`,
       [
         merged.name,
         merged.email,
@@ -318,6 +321,9 @@ export async function updateUserById(id, fields) {
         merged.gstNumber || null,
         merged.tier || null,
         merged.commissionMarginPct ?? 0,
+        merged.referralCode || null,
+        merged.partnerCode || null,
+        merged.title || null,
         merged.city || null,
         merged.state || null,
         merged.pincode || null,
@@ -828,9 +834,10 @@ export async function createSubmission(s) {
         description, image, gallery, field_photos, field_videos,
         processing_unit_photos, processing_unit_videos, accreditations,
         farmer_story, lot_number, origin, harvest_season, active_purity,
-        coa_status, batch_doc, manufacturing_process, status, admin_notes, submitted_at
+        coa_status, batch_doc, gc_ms_report_url, cert_of_analysis_url,
+        manufacturing_process, status, admin_notes, submitted_at
       ) VALUES (
-        $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32
+        $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34
       )`,
       [
         s.id,
@@ -861,6 +868,8 @@ export async function createSubmission(s) {
         s.activePurity || null,
         s.coaStatus || null,
         s.batchDoc || null,
+        s.gcMsReportUrl || null,
+        s.certOfAnalysisUrl || null,
         s.manufacturingProcess || null,
         s.status || PRODUCT_STATUS.PENDING_REVIEW,
         s.adminNotes || '',
@@ -882,11 +891,12 @@ export async function updateSubmission(id, fields) {
       `UPDATE supplier_submissions SET
         title = $1, product_name = $1, category = $2, concerns = $3, price = $4,
         mrp = $5, volume = $6, stock = $7, ingredients = $8, description = $9,
-        image = $10, field_photos = $11, field_videos = $12,
-        processing_unit_photos = $13, processing_unit_videos = $14,
-        accreditations = $15, farmer_story = $16, status = $17,
-        admin_notes = $18, submitted_at = $19, reviewed_at = $20, updated_at = CURRENT_TIMESTAMP
-      WHERE id = $21`,
+        image = $10, gallery = $11, field_photos = $12, field_videos = $13,
+        processing_unit_photos = $14, processing_unit_videos = $15,
+        accreditations = $16, farmer_story = $17, gc_ms_report_url = $18,
+        cert_of_analysis_url = $19, status = $20,
+        admin_notes = $21, submitted_at = $22, reviewed_at = $23, updated_at = CURRENT_TIMESTAMP
+      WHERE id = $24`,
       [
         m.title,
         m.category,
@@ -898,12 +908,15 @@ export async function updateSubmission(id, fields) {
         typeof m.ingredients === 'string' ? m.ingredients : JSON.stringify(m.ingredients || []),
         m.description || '',
         m.image || '',
+        JSON.stringify(m.gallery || (m.image ? [m.image] : [])),
         JSON.stringify(m.fieldPhotos || []),
         JSON.stringify(m.fieldVideos || []),
         JSON.stringify(m.processingUnitPhotos || []),
         JSON.stringify(m.processingUnitVideos || []),
         JSON.stringify(m.accreditations || []),
         m.farmerStory ? JSON.stringify(m.farmerStory) : null,
+        m.gcMsReportUrl || null,
+        m.certOfAnalysisUrl || null,
         m.status,
         m.adminNotes || '',
         m.submittedAt || new Date().toISOString(),
@@ -1289,4 +1302,283 @@ export async function markAllDeliveryNotificationsRead({ partnerId, isAdmin }) {
   store.deliveryNotifications.forEach((n) => {
     if (isAdmin || n.deliveryPartnerId === partnerId) n.isRead = true;
   });
+}
+
+// --- Partner & Role Upgrade Applications ---
+export function mapRoleApplicationRow(r) {
+  if (!r) return null;
+  return {
+    id: r.id,
+    userId: r.user_id,
+    applicantName: r.applicant_name,
+    applicantEmail: r.applicant_email,
+    applicantPhone: r.applicant_phone || '',
+    currentRole: r.current_role || ROLES.CUSTOMER,
+    requestedRole: r.requested_role,
+    companyName: r.company_name || '',
+    gstNumber: r.gst_number || '',
+    labCertId: r.lab_cert_id || '',
+    city: r.city || '',
+    state: r.state || '',
+    vehicleType: r.vehicle_type || '',
+    vehicleNumber: r.vehicle_number || '',
+    deliveryZone: r.delivery_zone || '',
+    requestedTier: r.requested_tier || '',
+    portfolioUrl: r.portfolio_url || '',
+    experienceNotes: r.experience_notes || '',
+    status: r.status || 'PENDING',
+    adminNotes: r.admin_notes || '',
+    reviewedByUserId: r.reviewed_by_user_id || null,
+    reviewedByName: r.reviewed_by_name || '',
+    reviewedAt: toIso(r.reviewed_at),
+    createdAt: toIso(r.created_at),
+    updatedAt: toIso(r.updated_at)
+  };
+}
+
+export async function listRoleApplications({ userId = null, status = null } = {}) {
+  let list;
+  if (isConnected()) {
+    if (userId) {
+      const res = await query(
+        'SELECT * FROM role_applications WHERE user_id = $1 ORDER BY created_at DESC',
+        [userId]
+      );
+      list = res.rows.map(mapRoleApplicationRow);
+    } else if (status && status !== 'ALL') {
+      const res = await query(
+        'SELECT * FROM role_applications WHERE status = $1 ORDER BY created_at DESC',
+        [status]
+      );
+      list = res.rows.map(mapRoleApplicationRow);
+    } else {
+      const res = await query('SELECT * FROM role_applications ORDER BY created_at DESC');
+      list = res.rows.map(mapRoleApplicationRow);
+    }
+  } else {
+    list = [...(store.roleApplications || [])];
+    if (userId) list = list.filter((a) => a.userId === userId);
+  }
+
+  if (status && status !== 'ALL') {
+    list = list.filter((a) => a.status === status);
+  }
+  return list;
+}
+
+export async function findRoleApplication(id) {
+  if (isConnected()) {
+    const res = await query('SELECT * FROM role_applications WHERE id = $1 LIMIT 1', [id]);
+    return res.rows.length > 0 ? mapRoleApplicationRow(res.rows[0]) : null;
+  }
+  return (store.roleApplications || []).find((a) => a.id === id) || null;
+}
+
+export async function findPendingRoleApplication(userId, requestedRole) {
+  if (isConnected()) {
+    const res = await query(
+      `SELECT * FROM role_applications WHERE user_id = $1 AND requested_role = $2 AND status = 'PENDING' LIMIT 1`,
+      [userId, requestedRole]
+    );
+    return res.rows.length > 0 ? mapRoleApplicationRow(res.rows[0]) : null;
+  }
+  return (
+    (store.roleApplications || []).find(
+      (a) => a.userId === userId && a.requestedRole === requestedRole && a.status === 'PENDING'
+    ) || null
+  );
+}
+
+export async function createRoleApplication(app) {
+  if (isConnected()) {
+    await query(
+      `INSERT INTO role_applications (
+        id, user_id, applicant_name, applicant_email, applicant_phone,
+        "current_role", requested_role, company_name, gst_number, lab_cert_id,
+        city, state, vehicle_type, vehicle_number, delivery_zone,
+        requested_tier, portfolio_url, experience_notes, status, created_at
+      )
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)`,
+      [
+        app.id,
+        app.userId,
+        app.applicantName,
+        app.applicantEmail,
+        app.applicantPhone || null,
+        app.currentRole || ROLES.CUSTOMER,
+        app.requestedRole,
+        app.companyName || null,
+        app.gstNumber || null,
+        app.labCertId || null,
+        app.city || null,
+        app.state || null,
+        app.vehicleType || null,
+        app.vehicleNumber || null,
+        app.deliveryZone || null,
+        app.requestedTier || null,
+        app.portfolioUrl || null,
+        app.experienceNotes || null,
+        app.status || 'PENDING',
+        app.createdAt || new Date().toISOString()
+      ]
+    );
+    return findRoleApplication(app.id);
+  }
+  store.roleApplications = store.roleApplications || [];
+  const created = {
+    ...app,
+    status: app.status || 'PENDING',
+    createdAt: app.createdAt || new Date().toISOString(),
+    updatedAt: app.createdAt || new Date().toISOString()
+  };
+  store.roleApplications.unshift(created);
+  return created;
+}
+
+export async function updateRoleApplication(id, fields) {
+  if (isConnected()) {
+    const current = await findRoleApplication(id);
+    if (!current) return null;
+    const m = { ...current, ...fields };
+    await query(
+      `UPDATE role_applications SET
+        status = $1, admin_notes = $2, reviewed_by_user_id = $3,
+        reviewed_by_name = $4, reviewed_at = $5, updated_at = CURRENT_TIMESTAMP
+      WHERE id = $6`,
+      [
+        m.status,
+        m.adminNotes || null,
+        m.reviewedByUserId || null,
+        m.reviewedByName || null,
+        m.reviewedAt || null,
+        current.id
+      ]
+    );
+    return findRoleApplication(current.id);
+  }
+  const idx = (store.roleApplications || []).findIndex((a) => a.id === id);
+  if (idx === -1) return null;
+  store.roleApplications[idx] = {
+    ...store.roleApplications[idx],
+    ...fields,
+    updatedAt: new Date().toISOString()
+  };
+  return store.roleApplications[idx];
+}
+
+// --- Cloud Media & Document Assets (AWS S3) ---
+export function mapMediaAssetRow(r) {
+  if (!r) return null;
+  return {
+    id: r.id,
+    s3Key: r.s3_key,
+    publicUrl: r.public_url || null,
+    scope: r.scope,
+    mimeType: r.mime_type,
+    sizeBytes: Number(r.size_bytes || 0),
+    isPrivate: Boolean(r.is_private),
+    originalFilename: r.original_filename || '',
+    uploadedByUserId: r.uploaded_by_user_id || null,
+    uploadedByName: r.uploaded_by_name || '',
+    uploadedByRole: r.uploaded_by_role || '',
+    entityType: r.entity_type || null,
+    entityId: r.entity_id || null,
+    createdAt: toIso(r.created_at)
+  };
+}
+
+export async function listMediaAssets({ scope = null, userId = null, includePrivate = true, limit = 150 } = {}) {
+  if (isConnected()) {
+    const clauses = [];
+    const params = [];
+    if (scope && scope !== 'ALL') {
+      params.push(scope);
+      clauses.push(`scope = $${params.length}`);
+    }
+    if (userId) {
+      params.push(userId);
+      clauses.push(`uploaded_by_user_id = $${params.length}`);
+    }
+    if (!includePrivate) {
+      clauses.push('is_private = FALSE');
+    }
+    params.push(Math.min(500, Math.max(1, Number(limit) || 150)));
+    const whereSql = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+    const res = await query(
+      `SELECT * FROM media_assets ${whereSql} ORDER BY created_at DESC LIMIT $${params.length}`,
+      params
+    );
+    return res.rows.map(mapMediaAssetRow);
+  }
+
+  let list = [...(store.mediaAssets || [])];
+  if (scope && scope !== 'ALL') list = list.filter((a) => a.scope === scope);
+  if (userId) list = list.filter((a) => a.uploadedByUserId === userId);
+  if (!includePrivate) list = list.filter((a) => !a.isPrivate);
+  return list.slice(0, limit);
+}
+
+export async function findMediaAssetByIdOrKey(idOrKey) {
+  if (!idOrKey) return null;
+  if (isConnected()) {
+    const res = await query(
+      'SELECT * FROM media_assets WHERE id = $1 OR s3_key = $1 LIMIT 1',
+      [idOrKey]
+    );
+    return res.rows.length > 0 ? mapMediaAssetRow(res.rows[0]) : null;
+  }
+  return (store.mediaAssets || []).find((a) => a.id === idOrKey || a.s3Key === idOrKey) || null;
+}
+
+export async function createMediaAsset(asset) {
+  if (isConnected()) {
+    await query(
+      `INSERT INTO media_assets (
+        id, s3_key, public_url, scope, mime_type, size_bytes, is_private,
+        original_filename, uploaded_by_user_id, uploaded_by_name, uploaded_by_role,
+        entity_type, entity_id, created_at
+      )
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+      ON CONFLICT (s3_key) DO UPDATE SET
+        public_url = EXCLUDED.public_url,
+        scope = EXCLUDED.scope,
+        mime_type = EXCLUDED.mime_type,
+        size_bytes = EXCLUDED.size_bytes`,
+      [
+        asset.id,
+        asset.s3Key,
+        asset.publicUrl || null,
+        asset.scope,
+        asset.mimeType,
+        Number(asset.sizeBytes || 0),
+        Boolean(asset.isPrivate),
+        asset.originalFilename || '',
+        asset.uploadedByUserId || null,
+        asset.uploadedByName || '',
+        asset.uploadedByRole || '',
+        asset.entityType || null,
+        asset.entityId || null,
+        asset.createdAt || new Date().toISOString()
+      ]
+    );
+    return findMediaAssetByIdOrKey(asset.s3Key);
+  }
+  store.mediaAssets = store.mediaAssets || [];
+  const existingIdx = store.mediaAssets.findIndex((a) => a.s3Key === asset.s3Key);
+  const record = { ...asset, createdAt: asset.createdAt || new Date().toISOString() };
+  if (existingIdx >= 0) store.mediaAssets[existingIdx] = record;
+  else store.mediaAssets.unshift(record);
+  return record;
+}
+
+export async function deleteMediaAsset(id) {
+  if (isConnected()) {
+    const res = await query('DELETE FROM media_assets WHERE id = $1 RETURNING *', [id]);
+    return res.rows.length > 0 ? mapMediaAssetRow(res.rows[0]) : null;
+  }
+  store.mediaAssets = store.mediaAssets || [];
+  const idx = store.mediaAssets.findIndex((a) => a.id === id);
+  if (idx === -1) return null;
+  const [removed] = store.mediaAssets.splice(idx, 1);
+  return removed;
 }

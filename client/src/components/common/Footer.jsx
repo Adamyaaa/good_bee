@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { MessageCircle, ArrowUpRight, ShieldCheck, MapPin } from 'lucide-react';
 import SocialLinksRow from './SocialIcons';
+import { resolveMediaUrl } from '../../utils/mediaUrl';
 
-export default function Footer({ onNavigate, onOpenTrackOrder }) {
+export default function Footer({ onNavigate, onOpenTrackOrder, onOpenPartnerApplication }) {
   const [siteContent, setSiteContent] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem('goodbee_site_content') || '{}');
@@ -36,7 +37,7 @@ export default function Footer({ onNavigate, onOpenTrackOrder }) {
             <div className="flex items-center gap-3.5">
               <div className="h-12 w-auto sm:h-14 flex items-center justify-center flex-shrink-0">
                 <img
-                  src="/assets/goodbee-bee-mark.png"
+                  src={resolveMediaUrl('/assets/goodbee-bee-mark.png')}
                   alt="Good Bee Emblem"
                   className="h-full w-auto object-contain filter invert brightness-200"
                 />
@@ -201,6 +202,16 @@ export default function Footer({ onNavigate, onOpenTrackOrder }) {
                 </button>
               </li>
               <li>
+                <button
+                  type="button"
+                  onClick={() => (onOpenPartnerApplication ? onOpenPartnerApplication() : onNavigate('apply'))}
+                  className="hover:text-brand-gold text-brand-gold-light font-semibold transition-colors text-left flex items-center gap-1.5 cursor-pointer"
+                >
+                  <span>Apply for Partner / Dealer Account</span>
+                  <span className="text-[9px] px-1.5 py-0.5 rounded bg-brand-gold/20 text-brand-gold-light border border-brand-gold/40 font-mono uppercase">Apply</span>
+                </button>
+              </li>
+              <li>
                 <button onClick={() => onNavigate('login', { defaultRole: 'ADMIN' })} className="hover:text-brand-gold transition-colors text-brand-sand/50 text-[11px] block text-left">
                   Store Admin Suite
                 </button>
@@ -232,7 +243,19 @@ export default function Footer({ onNavigate, onOpenTrackOrder }) {
                   {siteContent.supportEmail || 'care@goodbee.in'}
                 </a>
               </li>
-              <li>Web: www.goodbee.in</li>
+              <li>
+                <a
+                  href={(() => {
+                    const raw = (siteContent.websiteUrl || 'https://good-bee.vercel.app').trim();
+                    return /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+                  })()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-brand-gold transition-colors"
+                >
+                  Web: {(siteContent.websiteUrl || 'https://good-bee.vercel.app').replace(/^https?:\/\//i, '').replace(/\/+$/, '')}
+                </a>
+              </li>
               <li>{siteContent.operatingHours || 'Mon – Sat: 9:30 AM – 7:00 PM IST'}</li>
               {siteContent.storeAddress && (
                 <li className="text-[11px] text-brand-sand/50 pt-1 leading-relaxed">

@@ -19,6 +19,7 @@ import { useLocationInfo } from '../context/LocationContext';
 import { SEED_REVIEWS, DEFAULT_PRODUCT_REVIEWS } from '../data/reviewsData';
 import { INITIAL_PRODUCTS } from '../data/productsData';
 import { GoodBeeApi } from '../services/api';
+import { resolveMediaUrl } from '../utils/mediaUrl';
 import ProductCard from '../components/storefront/ProductCard';
 
 function renderFormattedLine(text) {
@@ -220,12 +221,12 @@ export default function ProductDetailPage({ product, onBack, onInstantBuy, onSel
           <div className="lg:col-span-5 space-y-3">
             <div className="relative rounded-2xl overflow-hidden border border-gray-200 bg-[#FAF7F2] aspect-square max-h-[min(440px,calc(100vh-170px))] w-full shadow-xs group flex items-center justify-center">
               <img
-                src={gallery[selectedImageIndex]?.url || product.image}
+                src={resolveMediaUrl(gallery[selectedImageIndex]?.url || product.image)}
                 alt={displayTitle}
                 className="w-full h-full object-contain p-2 sm:p-3 transition-transform duration-500 group-hover:scale-105"
                 onError={(e) => {
                   e.currentTarget.onerror = null;
-                  e.currentTarget.src = '/product_media/frankincense-essential-oil.jpg';
+                  e.currentTarget.src = resolveMediaUrl('/product_media/frankincense-essential-oil.jpg');
                 }}
               />
 
@@ -255,7 +256,7 @@ export default function ProductDetailPage({ product, onBack, onInstantBuy, onSel
                         : 'border-gray-200 opacity-70 hover:opacity-100'
                     }`}
                   >
-                    <img src={asset.url} alt={`Angle ${i + 1}`} className="w-full h-full object-cover rounded-lg" />
+                    <img src={resolveMediaUrl(asset.url)} alt={`Angle ${i + 1}`} className="w-full h-full object-cover rounded-lg" />
                   </button>
                 ))}
               </div>

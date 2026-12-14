@@ -38,6 +38,8 @@ function buildQcRecordFromSubmission(sub) {
       ? 'Dr. S. Radhakrishnan, Ph.D. (Good Bee QC Board)'
       : 'Master Formulation Assay Queue',
     coaStatus: isApproved ? 'PASSED_CLEAN' : isRevision ? 'REVISION_NEEDED' : 'IN_ASSAY',
+    gcMsReportUrl: sub.gcMsReportUrl || '',
+    certOfAnalysisUrl: sub.certOfAnalysisUrl || '',
     parameters: [
       {
         name: 'Active Botanical Purity Index',
@@ -105,6 +107,10 @@ router.post('/submissions', async (req, res, next) => {
       activePurity,
       coaStatus,
       labCertId,
+      gcMsReportUrl,
+      certOfAnalysisUrl,
+      batchDoc,
+      gallery,
       status = PRODUCT_STATUS.PENDING_REVIEW
     } = req.body;
 
@@ -127,6 +133,7 @@ router.post('/submissions', async (req, res, next) => {
       ingredients: ingredients || '',
       description: description || '',
       image: image || '/product_media/clear-skin-soap-1.jpg',
+      gallery: Array.isArray(gallery) ? gallery : image ? [image] : [],
       fieldPhotos: Array.isArray(fieldPhotos) ? fieldPhotos : fieldPhotos ? [fieldPhotos] : [],
       fieldVideos: Array.isArray(fieldVideos) ? fieldVideos : fieldVideos ? [fieldVideos] : [],
       processingUnitPhotos: Array.isArray(processingUnitPhotos)
@@ -146,6 +153,9 @@ router.post('/submissions', async (req, res, next) => {
       harvestSeason: harvestSeason || '',
       activePurity: activePurity || '',
       coaStatus: coaStatus || 'IN_ASSAY',
+      gcMsReportUrl: gcMsReportUrl || '',
+      certOfAnalysisUrl: certOfAnalysisUrl || '',
+      batchDoc: batchDoc || '',
       status: [PRODUCT_STATUS.DRAFT, PRODUCT_STATUS.PENDING_REVIEW].includes(status)
         ? status
         : PRODUCT_STATUS.PENDING_REVIEW,
@@ -206,6 +216,10 @@ router.put('/submissions/:id', async (req, res, next) => {
       'origin',
       'harvestSeason',
       'activePurity',
+      'gcMsReportUrl',
+      'certOfAnalysisUrl',
+      'batchDoc',
+      'gallery',
       'status'
     ];
     const patch = {};

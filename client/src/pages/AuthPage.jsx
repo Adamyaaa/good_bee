@@ -18,6 +18,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import PasswordStrengthMeter from '../components/common/PasswordStrengthMeter';
 import { validatePasswordForRegistration } from '../utils/passwordStrength';
+import { resolveMediaUrl } from '../utils/mediaUrl';
 
 export default function AuthPage({ initialMode = 'login', onBack, onAuthSuccess }) {
   const { login, register } = useAuth();
@@ -92,11 +93,12 @@ export default function AuthPage({ initialMode = 'login', onBack, onAuthSuccess 
 
         <div className="flex items-center gap-2">
           <img
-            src="/assets/goodbee-bee-mark-gold.png"
+            src={resolveMediaUrl('/assets/goodbee-bee-mark-gold.png')}
             alt="Good Bee Emblem"
             className="h-8 w-auto object-contain"
             onError={(e) => {
-              e.target.src = '/assets/goodbee-bee-mark.png';
+              e.target.onerror = null;
+              e.target.src = resolveMediaUrl('/assets/goodbee-bee-mark.png');
             }}
           />
           <span className="font-serif text-lg font-bold tracking-[0.14em] text-gray-900 hidden sm:inline">

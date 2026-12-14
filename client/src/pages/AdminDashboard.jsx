@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { DEFAULT_SITE_CONTENT } from '../services/mockBackend';
 import { PRESET_MEDIA_LIBRARY, PRODUCT_CATEGORIES } from '../data/productsData';
+import S3MediaUploader from '../components/common/S3MediaUploader';
+import { resolveMediaUrl } from '../utils/mediaUrl';
 import WholesalerManager from '../components/admin/WholesalerManager';
 import SupplierApprovalQueue from '../components/admin/SupplierApprovalQueue';
 import RoleAccessManager from '../components/admin/RoleAccessManager';
@@ -58,6 +60,7 @@ export default function AdminDashboard({ onNavigateHome }) {
   const [products, setProducts] = useState([]);
   const [wholesalers, setWholesalers] = useState([]);
   const [submissions, setSubmissions] = useState([]);
+  const [roleApplications, setRoleApplications] = useState([]);
   const [productSearch, setProductSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [salesReportTimeframe, setSalesReportTimeframe] = useState('ALL'); // 'THIS_MONTH', 'LAST_30_DAYS', 'ALL'
@@ -282,6 +285,13 @@ export default function AdminDashboard({ onNavigateHome }) {
         const resSub = await fetch('/api/v1/admin/submissions', { headers });
         const subData = await resSub.json();
         if (subData.submissions) setSubmissions(subData.submissions);
+      } catch (e) {}
+
+      // Load Partner & Role Upgrade Applications
+      try {
+        const resApps = await fetch('/api/v1/admin/role-applications', { headers });
+        const appsData = await resApps.json();
+        if (Array.isArray(appsData.applications)) setRoleApplications(appsData.applications);
       } catch (e) {}
     } catch (err) {
       console.error(err);
@@ -676,6 +686,7 @@ export default function AdminDashboard({ onNavigateHome }) {
 
   const pendingOrdersCount = orders.filter((o) => o.status === 'PROCESSING').length;
   const pendingSubmissionsCount = submissions.filter((s) => s.status === 'PENDING_REVIEW' || s.status === 'PENDING').length;
+  const pendingRoleAppsCount = roleApplications.filter((a) => a.status === 'PENDING').length;
 
   const filteredProducts = products.filter((p) => {
     const matchesCat = categoryFilter === 'All' || p.category === categoryFilter;
@@ -729,7 +740,12 @@ export default function AdminDashboard({ onNavigateHome }) {
         <div className="flex gap-1.5 sm:gap-2 overflow-x-auto pb-1 text-xs font-semibold no-scrollbar">
           {[
             { id: 'ANALYTICS', label: 'Overview Telemetry', icon: LayoutDashboard },
-            { id: 'ROLES', label: 'User Roles & Access', icon: Users },
+            {
+              id: 'ROLES',
+              label: pendingRoleAppsCount > 0 ? `User Roles & Requests (${pendingRoleAppsCount})` : 'User Roles & Access',
+              icon: Users,
+              badge: pendingRoleAppsCount > 0
+            },
             { id: 'ORDERS', label: `Customer Orders (${pendingOrdersCount})`, icon: ShoppingBag, badge: pendingOrdersCount > 0 },
             { id: 'ABANDONED_CARTS', label: `Abandoned Carts (${abandonedCarts.length})`, icon: ShoppingCart, badge: abandonedCarts.length > 0 },
             { id: 'WHOLESALERS', label: `Wholesaler Matrix & Margins (${wholesalers.length || 14})`, icon: Building2 },
@@ -1225,7 +1241,7 @@ export default function AdminDashboard({ onNavigateHome }) {
 
         {/* USER ROLES & ACCESS PROMOTION TOWER */}
         {activeTab === 'ROLES' && (
-          <RoleAccessManager token={token} />
+          <RoleAccessManager token={token} onRoleUpdated={loadAllAdminData} />
         )}
 
         {/* WHOLESALER MATRIX & INDIVIDUAL MARGINS TAB */}
@@ -2073,6 +2089,17 @@ export default function AdminDashboard({ onNavigateHome }) {
                       />
                     </div>
                   </div>
+
+                  <div>
+                    <label className="block mb-1 text-gray-600 font-medium">Live Storefront URL</label>
+                    <input
+                      type="url"
+                      value={siteContent.websiteUrl || ''}
+                      onChange={(e) => setSiteContent({ ...siteContent, websiteUrl: e.target.value })}
+                      className="w-full p-2.5 bg-white border border-gray-200 rounded-xl text-gray-900 font-mono"
+                      placeholder="https://good-bee.vercel.app"
+                    />
+                  </div>
                 </div>
               )}
 
@@ -2416,20 +2443,35 @@ export default function AdminDashboard({ onNavigateHome }) {
                 </div>
               </div>
 
-              {/* Image Picker */}
+              {/* Image Picker + Direct AWS S3 Upload */}
               <div className="p-3.5 bg-white rounded-xl border border-gray-200 space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between flex-wrap gap-2">
                   <label className="text-gray-600 font-medium flex items-center gap-1.5">
                     <ImageIcon className="w-4 h-4 text-[#5B0868]" />
-                    <span>Product Imagery</span>
+                    <span>Product Imagery (AWS S3 / Preset)</span>
                   </label>
-                  <span className="text-[10px] text-gray-400">Pick authentic preset or custom URL</span>
+                  <span className="text-[10px] text-gray-400">Upload file directly to S3, pick preset, or paste URL</span>
                 </div>
+
+                <S3MediaUploader
+                  token={token}
+                  scope="product-media"
+                  accept="image/*"
+                  compact
+                  entityId={activeProductForm.id || 'admin-catalog'}
+                  entityType="PRODUCT"
+                  label="Upload Photo to S3"
+                  onUploaded={(res) => {
+                    if (res?.publicUrl) {
+                      setActiveProductForm((prev) => ({ ...prev, image: res.publicUrl }));
+                    }
+                  }}
+                />
 
                 <div className="flex items-center gap-3">
                   {activeProductForm.image && (
                     <img
-                      src={activeProductForm.image}
+                      src={resolveMediaUrl(activeProductForm.image)}
                       alt="Preview"
                       className="w-14 h-14 object-cover rounded-xl border border-gray-200 flex-shrink-0"
                     />
@@ -2450,7 +2492,7 @@ export default function AdminDashboard({ onNavigateHome }) {
                       type="text"
                       value={activeProductForm.image}
                       onChange={(e) => setActiveProductForm({ ...activeProductForm, image: e.target.value })}
-                      placeholder="Or enter direct image path / URL"
+                      placeholder="https://<bucket>.s3... or /product_media/..."
                       className="w-full p-2 bg-gray-50 border border-gray-200 rounded-lg text-gray-600 text-xs font-mono"
                     />
                   </div>

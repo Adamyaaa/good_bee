@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth, DEMO_ACCOUNTS } from '../context/AuthContext';
 import PasswordStrengthMeter from '../components/common/PasswordStrengthMeter';
 import { validatePasswordForRegistration } from '../utils/passwordStrength';
+import { resolveMediaUrl } from '../utils/mediaUrl';
 import { Shield, User, Package, FlaskConical, ArrowRight, AlertCircle, CheckCircle2, Building, Key, Image as ImageIcon, Megaphone, Truck, Eye, EyeOff } from 'lucide-react';
 
 const ROLE_TABS = [
@@ -94,11 +95,12 @@ export default function Login({ defaultRole = 'CUSTOMER', onLoggedIn, onBack }) 
         <div className="text-center space-y-2">
           <div className="w-14 h-14 mx-auto rounded-full bg-white p-2 border border-brand-gold/40 shadow-sm flex items-center justify-center">
             <img
-              src="/assets/goodbee-bee-mark-gold.png"
+              src={resolveMediaUrl('/assets/goodbee-bee-mark-gold.png')}
               alt="Good Bee Emblem"
               className="w-full h-full object-contain"
               onError={(e) => {
-                e.target.src = '/assets/goodbee-bee-mark.png';
+                e.target.onerror = null;
+                e.target.src = resolveMediaUrl('/assets/goodbee-bee-mark.png');
               }}
             />
           </div>

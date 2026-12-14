@@ -17,6 +17,7 @@ import {
   Info
 } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
+import { resolveMediaUrl } from '../../utils/mediaUrl';
 
 // 3 Curated Regimens modeled like Plum & Dot & Key's iconic application guides
 export const ROUTINES = {
@@ -437,7 +438,7 @@ export default function SkincareRoutineGuide({ onSelectProduct }) {
 
                 <div className="aspect-square rounded-xl overflow-hidden bg-white border border-brand-gold/20">
                   <img
-                    src={step.image}
+                    src={resolveMediaUrl(step.image)}
                     alt={step.title}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     loading="lazy"

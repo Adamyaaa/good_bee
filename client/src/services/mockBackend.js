@@ -916,6 +916,7 @@ export const DEFAULT_SITE_CONTENT = {
   whatsappNumber: '+91-9963075000',
   whatsappGreeting: 'Hello Good Bee Concierge, I would like guidance on natural skincare formulations.',
   supportEmail: 'care@goodbee.in',
+  websiteUrl: 'https://good-bee.vercel.app',
   upiVpa: 'goodbee.official@okaxis',
   payeeName: 'GOOD BEE Skincare Laboratory',
   storeAddress: 'Good Bee Skincare Studio, Bengaluru, Karnataka, India',
@@ -1080,6 +1081,12 @@ export async function handleMockApiRequest(url, init = {}) {
     if (!currentUser) {
       return jsonResponse({ error: 'Unauthorized' }, 401);
     }
+    const users = getStored('goodbee_users', DEFAULT_USERS);
+    const fresh = users.find((u) => u.id === currentUser.id || u.email === currentUser.email);
+    if (fresh) {
+      const { password, passwordSecondary, passwordHash, ...safeUser } = fresh;
+      return jsonResponse({ user: safeUser });
+    }
     return jsonResponse({ user: currentUser });
   }
 
@@ -1145,6 +1152,117 @@ export async function handleMockApiRequest(url, init = {}) {
     localStorage.setItem('goodbee_user', JSON.stringify(updatedUser));
     setStored('goodbee_wishlist', nextList);
     return jsonResponse({ added: !exists, count: nextList.length, productIds: nextList });
+  }
+
+  // 2.4b Auth: Partner & Role Upgrade Applications
+  if (path === '/api/v1/auth/role-applications' && method === 'GET') {
+    const currentUser = JSON.parse(localStorage.getItem('goodbee_user') || 'null');
+    if (!currentUser) return jsonResponse({ error: 'Authentication required.' }, 401);
+    const allApps = getStored('goodbee_role_applications', []);
+    const applications = allApps.filter((a) => a.userId === currentUser.id);
+    return jsonResponse({ count: applications.length, applications });
+  }
+
+  if (path === '/api/v1/auth/role-applications' && method === 'POST') {
+    const PARTNER_ROLES = ['DEALER', 'PRODUCER', 'PROMOTER', 'MEDIA_MANAGER', 'DELIVERY_PARTNER'];
+    const requestedRole = String(body.requestedRole || '').trim().toUpperCase();
+    if (!PARTNER_ROLES.includes(requestedRole)) {
+      return jsonResponse({ error: `Please select a valid partner role: ${PARTNER_ROLES.join(', ')}.` }, 400);
+    }
+
+    const users = getStored('goodbee_users', DEFAULT_USERS);
+    const allApps = getStored('goodbee_role_applications', []);
+    let currentUser = JSON.parse(localStorage.getItem('goodbee_user') || 'null');
+    let issuedToken = null;
+    let newlyCreatedSafeUser = null;
+
+    if (currentUser) {
+      if (currentUser.role === 'ADMIN') {
+        return jsonResponse({ error: 'Administrator accounts already hold full platform access.' }, 400);
+      }
+      if (currentUser.role === requestedRole) {
+        return jsonResponse({ error: `Your account already has the ${requestedRole} role.` }, 400);
+      }
+      const dup = allApps.find(
+        (a) => a.userId === currentUser.id && a.requestedRole === requestedRole && a.status === 'PENDING'
+      );
+      if (dup) {
+        return jsonResponse({ error: `You already have a pending ${requestedRole} application under review by Admin.` }, 409);
+      }
+    } else {
+      const cleanName = String(body.name || '').trim();
+      const cleanEmail = String(body.email || '').trim().toLowerCase();
+      const rawPassword = String(body.password || '');
+      if (!cleanName || !cleanEmail || !rawPassword) {
+        return jsonResponse({
+          error: 'Full name, email address, and password are required to create your Good Bee account and submit an application.'
+        }, 400);
+      }
+      const existing = users.find((u) => (u.email || '').trim().toLowerCase() === cleanEmail);
+      if (existing) {
+        return jsonResponse({
+          error: 'An account with this email already exists. Please sign in first to submit your partner application.'
+        }, 409);
+      }
+      const passwordValidation = validatePasswordForRegistration(rawPassword);
+      if (!passwordValidation.isValid) {
+        return jsonResponse({ error: passwordValidation.message }, 400);
+      }
+      const newUser = {
+        id: `usr_${Date.now()}`,
+        name: cleanName,
+        email: cleanEmail,
+        role: 'CUSTOMER',
+        phone: String(body.phone || '').trim(),
+        city: String(body.city || '').trim(),
+        state: String(body.state || '').trim(),
+        loyaltyPoints: 0,
+        status: 'ACTIVE',
+        createdAt: new Date().toISOString()
+      };
+      users.push({ ...newUser, password: rawPassword });
+      setStored('goodbee_users', users);
+      currentUser = newUser;
+      newlyCreatedSafeUser = newUser;
+      issuedToken = `gb_demo_token_${newUser.id}_${Date.now()}`;
+    }
+
+    const application = {
+      id: `app_role_${Date.now()}_${Math.floor(100 + Math.random() * 899)}`,
+      userId: currentUser.id,
+      applicantName: String(body.name || currentUser.name).trim(),
+      applicantEmail: currentUser.email,
+      applicantPhone: String(body.phone || currentUser.phone || '').trim(),
+      currentRole: currentUser.role || 'CUSTOMER',
+      requestedRole,
+      companyName: String(body.companyName || currentUser.companyName || '').trim(),
+      gstNumber: String(body.gstNumber || '').trim().toUpperCase(),
+      labCertId: String(body.labCertId || '').trim().toUpperCase(),
+      city: String(body.city || currentUser.city || '').trim(),
+      state: String(body.state || currentUser.state || '').trim(),
+      vehicleType: String(body.vehicleType || '').trim(),
+      vehicleNumber: String(body.vehicleNumber || '').trim().toUpperCase(),
+      deliveryZone: String(body.deliveryZone || '').trim(),
+      requestedTier: String(body.requestedTier || (requestedRole === 'DEALER' ? 'Gold Tier Partner' : '')).trim(),
+      portfolioUrl: String(body.portfolioUrl || '').trim(),
+      experienceNotes: String(body.experienceNotes || '').trim(),
+      status: 'PENDING',
+      adminNotes: '',
+      createdAt: new Date().toISOString()
+    };
+    allApps.unshift(application);
+    setStored('goodbee_role_applications', allApps);
+
+    return jsonResponse(
+      {
+        message: issuedToken
+          ? 'Your Good Bee Customer account was created and your partner application has been sent to Admin for approval.'
+          : 'Application submitted! Your account stays a Customer account until Admin approves your request.',
+        application,
+        ...(issuedToken ? { token: issuedToken, user: newlyCreatedSafeUser } : {})
+      },
+      201
+    );
   }
 
   // 2.5 Public Config for Storefront & Concierge
@@ -2028,7 +2146,7 @@ export async function handleMockApiRequest(url, init = {}) {
 
   // 15. Admin Users & Role Elevation
   if (path === '/api/v1/admin/users' && method === 'GET') {
-    const users = getStored('goodbee_users', DEFAULT_USERS);
+    const users = getStored('goodbee_users', DEFAULT_USERS).map(({ password, passwordSecondary, passwordHash, ...safe }) => safe);
     return jsonResponse({ count: users.length, users });
   }
 
@@ -2036,17 +2154,135 @@ export async function handleMockApiRequest(url, init = {}) {
     const id = path.split('/')[5];
     const users = getStored('goodbee_users', DEFAULT_USERS);
     const uIndex = users.findIndex((u) => u.id === id);
-    if (uIndex !== -1) {
-      users[uIndex].role = body.role || users[uIndex].role;
-      if (body.companyName !== undefined) users[uIndex].companyName = body.companyName;
-      if (body.tier !== undefined) users[uIndex].tier = body.tier;
-      setStored('goodbee_users', users);
+    if (uIndex === -1) return jsonResponse({ error: 'User not found' }, 404);
+    const targetRole = body.role || users[uIndex].role;
+    const allowedRoles = ['CUSTOMER', 'PRODUCER', 'DEALER', 'PROMOTER', 'MEDIA_MANAGER', 'DELIVERY_PARTNER'];
+    if (!allowedRoles.includes(targetRole)) {
+      return jsonResponse({ error: `Invalid role. Allowed roles are: ${allowedRoles.join(', ')}` }, 400);
+    }
+    if (users[uIndex].role === 'ADMIN') {
+      return jsonResponse({ error: 'Administrator accounts are superuser protected.' }, 403);
+    }
+
+    const u = users[uIndex];
+    u.role = targetRole;
+    if (body.companyName !== undefined) u.companyName = body.companyName;
+    if (body.gstNumber !== undefined) u.gstNumber = body.gstNumber;
+    if (targetRole === 'DEALER') {
+      u.tier = body.tier || u.tier || 'Gold Tier Partner';
+      const tierLower = u.tier.toLowerCase();
+      u.commissionMarginPct =
+        body.commissionMarginPct !== undefined && body.commissionMarginPct !== ''
+          ? Math.min(Math.max(Number(body.commissionMarginPct), 5), 45)
+          : u.commissionMarginPct || (tierLower.includes('platinum') ? 25 : tierLower.includes('gold') ? 22 : 18);
+      u.dealerCode = body.dealerCode || u.dealerCode || `DLR-IND-${Math.floor(1000 + Math.random() * 9000)}`;
+    } else if (targetRole === 'PRODUCER') {
+      u.labCertId = body.labCertId || u.labCertId || `LAB-GB-${Math.floor(1000 + Math.random() * 9000)}`;
+    } else if (targetRole === 'PROMOTER') {
+      const prefix = (u.name || 'BEE').replace(/[^a-zA-Z]/g, '').slice(0, 5).toUpperCase() || 'BEE';
+      u.referralCode = body.referralCode || u.referralCode || `${prefix}${Math.floor(10 + Math.random() * 89)}`;
+    } else if (targetRole === 'DELIVERY_PARTNER') {
+      u.partnerCode = body.partnerCode || u.partnerCode || `DEL-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 899)}`;
+      u.deliveryZone = body.deliveryZone || u.deliveryZone || u.city || 'Regional Dispatch Hub';
+      u.vehicleType = body.vehicleType || u.vehicleType || 'Two-Wheeler EV';
+      u.dutyStatus = u.dutyStatus || 'ON_DUTY';
+    }
+    setStored('goodbee_users', users);
+    const { password, passwordSecondary, passwordHash, ...safeUser } = u;
+    return jsonResponse({
+      message: `User role updated to ${u.role} successfully!`,
+      user: safeUser
+    });
+  }
+
+  // 15.1 Admin: Partner & Role Upgrade Applications
+  if (path === '/api/v1/admin/role-applications' && method === 'GET') {
+    const statusFilter = searchParams.get('status')?.toUpperCase();
+    const allApps = getStored('goodbee_role_applications', []);
+    const pendingCount = allApps.filter((a) => a.status === 'PENDING').length;
+    const applications =
+      statusFilter && statusFilter !== 'ALL' ? allApps.filter((a) => a.status === statusFilter) : allApps;
+    return jsonResponse({ count: applications.length, pendingCount, applications });
+  }
+
+  if (path.startsWith('/api/v1/admin/role-applications/') && path.endsWith('/decide') && method === 'POST') {
+    const id = path.split('/')[5];
+    const allApps = getStored('goodbee_role_applications', []);
+    const aIdx = allApps.findIndex((a) => a.id === id);
+    if (aIdx === -1) return jsonResponse({ error: 'Role application not found.' }, 404);
+    const app = allApps[aIdx];
+    if (app.status !== 'PENDING') {
+      return jsonResponse({ error: `This application has already been ${app.status.toLowerCase()}.` }, 400);
+    }
+
+    const decision = String(body.decision || '').trim().toUpperCase();
+    const now = new Date().toISOString();
+
+    if (decision === 'REJECT') {
+      app.status = 'REJECTED';
+      app.adminNotes = String(body.adminNotes || '').trim() || 'Application declined after administrative review.';
+      app.reviewedAt = now;
+      app.reviewedByName = 'Good Bee Administrator';
+      setStored('goodbee_role_applications', allApps);
       return jsonResponse({
-        message: `User elevated to ${users[uIndex].role} successfully.`,
-        user: users[uIndex]
+        message: `Application from ${app.applicantName} declined. Account role remains ${app.currentRole}.`,
+        application: app
       });
     }
-    return jsonResponse({ error: 'User not found' }, 404);
+
+    if (decision !== 'APPROVE') {
+      return jsonResponse({ error: 'Invalid decision. Must be APPROVE or REJECT.' }, 400);
+    }
+
+    const users = getStored('goodbee_users', DEFAULT_USERS);
+    const uIdx = users.findIndex((u) => u.id === app.userId);
+    if (uIdx === -1) return jsonResponse({ error: 'Applicant user account not found.' }, 404);
+
+    const targetRole = String(body.roleOverride || app.requestedRole).trim().toUpperCase();
+    const u = users[uIdx];
+    u.role = targetRole;
+    if (body.companyName || app.companyName) u.companyName = body.companyName || app.companyName;
+    if (body.gstNumber || app.gstNumber) u.gstNumber = body.gstNumber || app.gstNumber;
+    if (app.city) u.city = app.city;
+    if (app.state) u.state = app.state;
+    if (targetRole === 'DEALER') {
+      u.tier = body.tier || app.requestedTier || 'Gold Tier Partner';
+      const tierLower = u.tier.toLowerCase();
+      u.commissionMarginPct =
+        body.commissionMarginPct !== undefined && body.commissionMarginPct !== ''
+          ? Math.min(Math.max(Number(body.commissionMarginPct), 5), 45)
+          : tierLower.includes('platinum')
+          ? 25
+          : tierLower.includes('gold')
+          ? 22
+          : 18;
+      u.dealerCode = body.dealerCode || u.dealerCode || `DLR-IND-${Math.floor(1000 + Math.random() * 9000)}`;
+    } else if (targetRole === 'PRODUCER') {
+      u.labCertId = body.labCertId || app.labCertId || u.labCertId || `LAB-GB-${Math.floor(1000 + Math.random() * 9000)}`;
+    } else if (targetRole === 'PROMOTER') {
+      const prefix = (u.name || 'BEE').replace(/[^a-zA-Z]/g, '').slice(0, 5).toUpperCase() || 'BEE';
+      u.referralCode = body.referralCode || u.referralCode || `${prefix}${Math.floor(10 + Math.random() * 89)}`;
+    } else if (targetRole === 'DELIVERY_PARTNER') {
+      u.partnerCode = body.partnerCode || u.partnerCode || `DEL-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 899)}`;
+      u.vehicleType = app.vehicleType || u.vehicleType || 'Two-Wheeler EV';
+      u.vehicleNumber = app.vehicleNumber || u.vehicleNumber || '';
+      u.deliveryZone = body.deliveryZone || app.deliveryZone || u.city || 'Regional Dispatch Hub';
+      u.dutyStatus = u.dutyStatus || 'ON_DUTY';
+    }
+    setStored('goodbee_users', users);
+
+    app.status = 'APPROVED';
+    app.adminNotes = String(body.adminNotes || '').trim() || `Approved and upgraded to ${targetRole}.`;
+    app.reviewedAt = now;
+    app.reviewedByName = 'Good Bee Administrator';
+    setStored('goodbee_role_applications', allApps);
+
+    const { password, passwordSecondary, passwordHash, ...safeUser } = u;
+    return jsonResponse({
+      message: `Approved! ${safeUser.name}'s account has been upgraded to ${targetRole}.`,
+      application: app,
+      user: safeUser
+    });
   }
 
   // 16. Media Manager & Stock Operations API
