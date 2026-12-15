@@ -4,6 +4,7 @@ import { requireAuth, requireRole, optionalAuth } from '../middleware/auth.js';
 import { ROLES } from '../config/constants.js';
 import { WhatsAppService } from '../services/whatsappService.js';
 import { isS3Configured, getPublicBaseUrl, resolvePublicAssetUrl } from '../services/s3Service.js';
+import { getRazorpayPublicStatus } from '../services/razorpayService.js';
 import { normalizeIndianPhone } from '../utils/phone.js';
 import {
   BRANDING_ASSETS,
@@ -43,8 +44,10 @@ router.get('/public', async (req, res, next) => {
       payment: {
         currency: config.payment.currency || 'INR',
         allowDynamicQr: config.payment.allowDynamicQr !== false,
+        allowRazorpay: config.payment.allowRazorpay !== false,
         upiVpa: siteContent.upiVpa || config.payment.upiVpa,
-        payeeName: siteContent.payeeName || config.payment.payeeName
+        payeeName: siteContent.payeeName || config.payment.payeeName,
+        razorpay: getRazorpayPublicStatus()
       },
       customerCare: {
         whatsappNumber: phone,
@@ -143,7 +146,7 @@ router.get('/pincode/:pincode', (req, res) => {
 router.get('/admin', requireAuth, requireRole([ROLES.ADMIN]), async (req, res, next) => {
   try {
     const config = await getPlatformConfig();
-    res.json({ config });
+    res.json({ config, razorpay: getRazorpayPublicStatus() });
   } catch (err) {
     next(err);
   }

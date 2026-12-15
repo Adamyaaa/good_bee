@@ -26,12 +26,19 @@ export const ORDER_STATUS = {
   CANCELLED: 'CANCELLED'
 };
 
+export const PAYMENT_METHODS = {
+  RAZORPAY: 'RAZORPAY',
+  DYNAMIC_UPI_QR: 'DYNAMIC_UPI_QR',
+  COD: 'COD'
+};
+
 export const DEFAULT_CONFIG = {
   payment: {
     upiVpa: 'goodbee.official@okaxis',
     payeeName: 'GOOD BEE Skincare Laboratory',
     merchantCode: '5977',
     allowDynamicQr: true,
+    allowRazorpay: true,
     currency: 'INR'
   },
   whatsapp: {

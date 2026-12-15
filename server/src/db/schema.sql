@@ -155,9 +155,22 @@ ALTER TABLE orders ADD COLUMN IF NOT EXISTS promoter_id VARCHAR(64);
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS dealer_id VARCHAR(64);
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS paid_at TIMESTAMP WITH TIME ZONE;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivered_at TIMESTAMP WITH TIME ZONE;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS gateway VARCHAR(32);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS currency VARCHAR(16) DEFAULT 'INR';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS razorpay_order_id VARCHAR(128);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS razorpay_payment_id VARCHAR(128);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS razorpay_signature VARCHAR(256);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_gateway_status VARCHAR(64);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_failure_reason TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS refund_id VARCHAR(128);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS refund_status VARCHAR(64);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS refunded_amount NUMERIC(10,2) DEFAULT 0.00;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_meta JSONB DEFAULT '{}'::jsonb;
 
 CREATE INDEX IF NOT EXISTS idx_orders_customer_email ON orders(customer_email);
 CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(order_status);
+CREATE INDEX IF NOT EXISTS idx_orders_razorpay_order_id ON orders(razorpay_order_id);
+CREATE INDEX IF NOT EXISTS idx_orders_razorpay_payment_id ON orders(razorpay_payment_id);
 
 -- 5.1 B2B Dealer Wholesale Purchase Orders Table
 CREATE TABLE IF NOT EXISTS dealer_orders (
@@ -437,3 +450,16 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_visitor_leads_normalized_phone
     ON visitor_leads(normalized_phone);
 CREATE INDEX IF NOT EXISTS idx_visitor_leads_last_seen
     ON visitor_leads(last_seen_at DESC);
+
+-- 15. Payment Webhook Deduplication Events Table
+CREATE TABLE IF NOT EXISTS payment_webhook_events (
+    event_id VARCHAR(128) PRIMARY KEY,
+    event_type VARCHAR(64) NOT NULL,
+    razorpay_order_id VARCHAR(128),
+    razorpay_payment_id VARCHAR(128),
+    payload JSONB DEFAULT '{}'::jsonb,
+    processed_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_payment_webhook_order
+    ON payment_webhook_events(razorpay_order_id);

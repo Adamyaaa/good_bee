@@ -10,6 +10,7 @@ class DataStore {
     this.submissions = [];
     this.orders = [];
     this.commissions = [];
+    this.webhookEvents = new Map();
     this.config = { ...DEFAULT_CONFIG };
     this.siteContent = {
       announcement: 'Complimentary Delivery Across India on Orders Above ₹999',

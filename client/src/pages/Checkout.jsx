@@ -7,7 +7,8 @@ import { upsertAbandonedCartSession, clearAbandonedCartSession } from '../utils/
 import DynamicPaymentQrModal from '../components/storefront/DynamicPaymentQrModal';
 import { GoodBeeApi } from '../services/api';
 import { resolveMediaUrl } from '../utils/mediaUrl';
-import { ShieldCheck, QrCode, CheckCircle2, MessageCircle, ArrowLeft, ArrowRight, MapPin, Zap, Loader2 } from 'lucide-react';
+import { ShieldCheck, QrCode, CheckCircle2, MessageCircle, ArrowLeft, ArrowRight, MapPin, Zap, Loader2, CreditCard, AlertCircle, RefreshCw } from 'lucide-react';
+import { loadRazorpayCheckoutScript } from '../utils/razorpayLoader';
 import confetti from 'canvas-confetti';
 
 const STATE_CITIES = {
@@ -54,7 +55,7 @@ export default function Checkout({ onBack, onNavigateHome }) {
     city: initialCity,
     state: STATE_CITIES[initialState] ? initialState : 'Other State / UT',
     pincode: locationInfo?.pincode || user?.pincode || savedAddr?.pincode || '400001',
-    paymentMethod: 'DYNAMIC_UPI_QR'
+    paymentMethod: 'RAZORPAY'
   });
 
   useEffect(() => {
@@ -73,11 +74,54 @@ export default function Checkout({ onBack, onNavigateHome }) {
   const [pincodeLoading, setPincodeLoading] = useState(false);
   const [pincodeMessage, setPincodeMessage] = useState('');
   const [placingOrder, setPlacingOrder] = useState(false);
+  const [verifyingPayment, setVerifyingPayment] = useState(false);
+  const [reconcilingPayment, setReconcilingPayment] = useState(false);
+  const [paymentError, setPaymentError] = useState('');
+  const [paymentNotice, setPaymentNotice] = useState('');
   const [activeOrder, setActiveOrder] = useState(null);
+  const [checkoutToken, setCheckoutToken] = useState('');
+  const [activeOrderFingerprint, setActiveOrderFingerprint] = useState('');
+  const [razorpayConfig, setRazorpayConfig] = useState({
+    configured: false,
+    mode: 'unconfigured',
+    keyId: null,
+    webhookConfigured: false,
+    loaded: false
+  });
+  const [allowDynamicQr, setAllowDynamicQr] = useState(true);
   const [dynamicQrData, setDynamicQrData] = useState(null);
   const [whatsappSupportUrl, setWhatsappSupportUrl] = useState('');
   const [showQrModal, setShowQrModal] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/v1/config/public')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data?.payment) return;
+        const rzp = data.payment.razorpay || {};
+        setRazorpayConfig({
+          configured: Boolean(rzp.configured),
+          mode: rzp.mode || 'unconfigured',
+          keyId: rzp.keyId || null,
+          webhookConfigured: Boolean(rzp.webhookConfigured),
+          loaded: true
+        });
+        if (typeof data.payment.allowDynamicQr === 'boolean') {
+          setAllowDynamicQr(data.payment.allowDynamicQr);
+        }
+        if (rzp.configured) {
+          loadRazorpayCheckoutScript().catch(() => {});
+        }
+      })
+      .catch(() => {
+        if (active) setRazorpayConfig((prev) => ({ ...prev, loaded: true }));
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Record active checkout session for Abandoned Cart recovery
   useEffect(() => {
@@ -163,13 +207,196 @@ export default function Checkout({ onBack, onNavigateHome }) {
     }
   };
 
+  const buildCheckoutFingerprint = () =>
+    JSON.stringify({
+      items: items.map((i) => ({ id: i.id, qty: i.quantity })),
+      promoterCode: promoterCode || '',
+      pincode: form.pincode,
+      street: form.street,
+      city: form.city,
+      state: form.state,
+      email: form.email,
+      phone: form.phone,
+      paymentMethod: form.paymentMethod
+    });
+
+  const openRazorpayCheckout = async ({ order, razorpay, tokenForOrder }) => {
+    const RazorpayCtor = await loadRazorpayCheckoutScript();
+    const options = {
+      key: razorpay.key,
+      amount: razorpay.amount,
+      currency: razorpay.currency || 'INR',
+      order_id: razorpay.orderId,
+      name: 'GOOD BEE',
+      description: `Order #${order.id} • 100% Natural Skincare`,
+      image: resolveMediaUrl('/assets/good-bee-logo.png'),
+      prefill: {
+        name: form.name.trim(),
+        email: form.email.trim(),
+        contact: form.phone.trim()
+      },
+      notes: {
+        internalOrderId: order.id
+      },
+      theme: {
+        color: '#5B0868'
+      },
+      handler: async (paymentResponse) => {
+        setVerifyingPayment(true);
+        setPaymentError('');
+        setPaymentNotice('Verifying payment signature with Good Bee server...');
+        try {
+          const verifyRes = await fetch(`/api/v1/orders/${order.id}/razorpay/verify`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(token ? { Authorization: `Bearer ${token}` } : {})
+            },
+            body: JSON.stringify({
+              ...paymentResponse,
+              checkoutToken: tokenForOrder
+            })
+          });
+          const verifyData = await verifyRes.json().catch(() => ({}));
+          if (verifyRes.ok && verifyData.success && verifyData.order) {
+            setPaymentNotice('');
+            handlePaymentSuccess(verifyData.order);
+            return;
+          }
+          if (verifyRes.status === 202 || verifyData.pendingCapture) {
+            if (verifyData.order) setActiveOrder(verifyData.order);
+            setPaymentNotice(
+              verifyData.message ||
+                'Payment authorized by your bank and awaiting capture. Use "Check Payment Status" shortly.'
+            );
+            return;
+          }
+          throw new Error(verifyData.error || verifyData.message || 'Payment verification failed.');
+        } catch (err) {
+          setPaymentNotice('');
+          setPaymentError(
+            err.message ||
+              'Payment could not be verified automatically. Click "Check Payment Status" below before retrying.'
+          );
+        } finally {
+          setVerifyingPayment(false);
+          setPlacingOrder(false);
+        }
+      },
+      modal: {
+        ondismiss: () => {
+          setPlacingOrder(false);
+          setVerifyingPayment(false);
+          setPaymentNotice(
+            `Razorpay Checkout closed before completion. Order #${order.id} is saved — click Pay Now to retry or pick another method.`
+          );
+        }
+      }
+    };
+
+    const checkout = new RazorpayCtor(options);
+    checkout.on('payment.failed', async (failureEvent) => {
+      const errDesc =
+        failureEvent?.error?.description ||
+        failureEvent?.error?.reason ||
+        'Payment failed at the gateway. Please retry or try another payment method.';
+      setPaymentNotice('');
+      setPaymentError(errDesc);
+      setPlacingOrder(false);
+      setVerifyingPayment(false);
+      fetch(`/api/v1/orders/${order.id}/razorpay/failed`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({
+          paymentId: failureEvent?.error?.metadata?.payment_id || null,
+          reason: errDesc,
+          code: failureEvent?.error?.code || null,
+          checkoutToken: tokenForOrder
+        })
+      }).catch(() => {});
+    });
+
+    checkout.open();
+  };
+
+  const handleReconcileRazorpay = async () => {
+    if (!activeOrder?.id || reconcilingPayment) return;
+    setReconcilingPayment(true);
+    setPaymentError('');
+    setPaymentNotice('Checking latest payment confirmation with Razorpay...');
+    try {
+      const res = await fetch(`/api/v1/orders/${activeOrder.id}/razorpay/reconcile`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({ checkoutToken })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (data.paid && data.order) {
+        setPaymentNotice('');
+        handlePaymentSuccess(data.order);
+        return;
+      }
+      if (data.pendingCapture) {
+        if (data.order) setActiveOrder(data.order);
+        setPaymentNotice(data.message || 'Payment is still awaiting capture.');
+        return;
+      }
+      setPaymentNotice('');
+      setPaymentError(data.error || `No captured payment found yet (status: ${data.status || 'pending'}).`);
+    } catch (err) {
+      setPaymentNotice('');
+      setPaymentError(err.message || 'Unable to check payment status right now.');
+    } finally {
+      setReconcilingPayment(false);
+    }
+  };
+
   const handleSubmitOrder = async (e) => {
     e.preventDefault();
-    if (!items.length) return;
+    if (!items.length || placingOrder || verifyingPayment) return;
 
     setPlacingOrder(true);
+    setPaymentError('');
+    setPaymentNotice('');
 
     try {
+      const currentFingerprint = buildCheckoutFingerprint();
+      const canReusePendingRazorpayOrder =
+        form.paymentMethod === 'RAZORPAY' &&
+        activeOrder?.id &&
+        activeOrder.paymentMethod === 'RAZORPAY' &&
+        !['PAID', 'PAYMENT_VERIFIED', 'REFUNDED'].includes(activeOrder.paymentStatus) &&
+        activeOrderFingerprint === currentFingerprint &&
+        checkoutToken;
+
+      if (canReusePendingRazorpayOrder) {
+        const retryRes = await fetch(`/api/v1/orders/${activeOrder.id}/razorpay/order`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {})
+          },
+          body: JSON.stringify({ checkoutToken })
+        });
+        const retryData = await retryRes.json().catch(() => ({}));
+        if (!retryRes.ok || !retryData.razorpay) {
+          throw new Error(retryData.error || 'Unable to resume Razorpay payment session.');
+        }
+        if (retryData.order) setActiveOrder(retryData.order);
+        await openRazorpayCheckout({
+          order: retryData.order || activeOrder,
+          razorpay: retryData.razorpay,
+          tokenForOrder: checkoutToken
+        });
+        return;
+      }
+
       const res = await fetch('/api/v1/orders', {
         method: 'POST',
         headers: {
@@ -199,17 +426,26 @@ export default function Checkout({ onBack, onNavigateHome }) {
       }
 
       setActiveOrder(data.order);
+      setCheckoutToken(data.checkoutToken || '');
+      setActiveOrderFingerprint(currentFingerprint);
       setDynamicQrData(data.dynamicQr);
       setWhatsappSupportUrl(data.whatsappSupportUrl);
 
-      if (form.paymentMethod === 'DYNAMIC_UPI_QR' && data.dynamicQr) {
+      if (form.paymentMethod === 'RAZORPAY' && data.razorpay) {
+        await openRazorpayCheckout({
+          order: data.order,
+          razorpay: data.razorpay,
+          tokenForOrder: data.checkoutToken || ''
+        });
+      } else if (form.paymentMethod === 'DYNAMIC_UPI_QR' && data.dynamicQr) {
         setShowQrModal(true);
+        setPlacingOrder(false);
       } else {
         handlePaymentSuccess(data.order);
+        setPlacingOrder(false);
       }
     } catch (err) {
-      alert(err.message || 'Error creating order');
-    } finally {
+      setPaymentError(err.message || 'Error creating order');
       setPlacingOrder(false);
     }
   };
@@ -218,14 +454,15 @@ export default function Checkout({ onBack, onNavigateHome }) {
     setShowQrModal(false);
     const completeOrder = {
       ...order,
-      customerName: form.name,
-      customerPhone: form.phone || '+91 99630 75000',
-      customerEmail: form.email,
-      placedAt: new Date().toISOString(),
-      status: 'PROCESSING',
+      customerName: order.customerName || form.name,
+      customerPhone: order.customerPhone || form.phone || '+91 99630 75000',
+      customerEmail: order.customerEmail || form.email,
+      placedAt: order.paidAt || new Date().toISOString(),
+      status: order.orderStatus || order.status || 'PROCESSING',
       courier: 'Blue Dart Express Priority',
-      awbNumber: `BD-${Math.floor(100000000 + Math.random() * 900000000)}IN`,
-      items: items.map((it) => ({
+      awbNumber: order.razorpayPaymentId || order.upiRef || `BD-${Math.floor(100000000 + Math.random() * 900000000)}IN`,
+      items: (Array.isArray(order.items) && order.items.length > 0 ? order.items : items).map((it) => ({
+        productId: it.productId || it.id,
         title: it.title || it.product?.title || 'Good Bee Formulation',
         price: it.price || it.product?.price || 0,
         quantity: it.quantity,
@@ -261,6 +498,20 @@ export default function Checkout({ onBack, onNavigateHome }) {
       .map((it, idx) => `${idx + 1}. ${it.title || it.product?.title} (Qty: ${it.quantity}) - ₹${((it.price || it.product?.price || 0) * it.quantity).toLocaleString('en-IN')}`)
       .join('\n');
 
+    const paymentModeLabel =
+      confirmedOrder.paymentMethod === 'RAZORPAY'
+        ? `Razorpay Online Gateway [VERIFIED]${confirmedOrder.razorpayPaymentId ? ` (Ref: ${confirmedOrder.razorpayPaymentId})` : ''}`
+        : confirmedOrder.paymentMethod === 'COD'
+        ? 'Cash on Delivery (Pending Settlement)'
+        : 'Dynamic UPI QR [VERIFIED]';
+
+    const paymentBadgeLabel =
+      confirmedOrder.paymentMethod === 'RAZORPAY'
+        ? 'Payment Verified (Razorpay)'
+        : confirmedOrder.paymentMethod === 'COD'
+        ? 'Order Confirmed (Cash on Delivery)'
+        : 'Payment Verified (Dynamic UPI QR)';
+
     const customerReceiptMsg = `*GOOD BEE — OFFICIAL PAYMENT RECEIPT*
 ━━━━━━━━━━━━━━━━━━━━
 *Order ID:* #${confirmedOrder.id}
@@ -271,8 +522,8 @@ export default function Checkout({ onBack, onNavigateHome }) {
 *ITEMS ORDERED:*
 ${itemsSummary}
 
-*TOTAL PAID:* ₹${confirmedOrder.total.toLocaleString('en-IN')}
-*Payment Mode:* Dynamic UPI QR [VERIFIED]
+*TOTAL ${confirmedOrder.paymentMethod === 'COD' ? 'PAYABLE' : 'PAID'}:* ₹${confirmedOrder.total.toLocaleString('en-IN')}
+*Payment Mode:* ${paymentModeLabel}
 *Delivery Address:* ${confirmedOrder.shippingAddress.street}, ${confirmedOrder.shippingAddress.city} - ${confirmedOrder.shippingAddress.pincode}
 *Courier Partner:* Blue Dart Express Priority
 ━━━━━━━━━━━━━━━━━━━━
@@ -288,7 +539,7 @@ Thank you for choosing 100% natural, research-driven skincare!`;
 *ITEMS TO PACK:*
 ${itemsSummary}
 
-*Amount Collected:* ₹${confirmedOrder.total.toLocaleString('en-IN')} [PAID via UPI QR]
+*Order Total:* ₹${confirmedOrder.total.toLocaleString('en-IN')} [${paymentModeLabel}]
 *Priority:* Blue Dart Air Priority
 ━━━━━━━━━━━━━━━━━━━━
 Action: Please print lot batch certificate and initiate packaging.`;
@@ -323,9 +574,16 @@ Action: Please print lot batch certificate and initiate packaging.`;
               </div>
               <div className="text-right">
                 <span className="text-[10px] font-semibold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full border border-emerald-300">
-                  Payment Verified (Dynamic UPI QR)
+                  {paymentBadgeLabel}
                 </span>
-                <p className="text-xs text-brand-muted mt-1">Paid: ₹{confirmedOrder.total.toLocaleString('en-IN')}</p>
+                <p className="text-xs text-brand-muted mt-1">
+                  {confirmedOrder.paymentMethod === 'COD' ? 'Pay on Delivery' : 'Paid'}: ₹{confirmedOrder.total.toLocaleString('en-IN')}
+                </p>
+                {confirmedOrder.razorpayPaymentId && (
+                  <p className="text-[10px] font-mono text-gray-500 mt-0.5">
+                    Txn: {confirmedOrder.razorpayPaymentId}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -479,9 +737,12 @@ Action: Please print lot batch certificate and initiate packaging.`;
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                 <div>
-                  <label className="block mb-1 font-medium text-brand-charcoal">Full Name</label>
+                  <label htmlFor="checkout-name" className="block mb-1 font-medium text-brand-charcoal">Full Name</label>
                   <input
+                    id="checkout-name"
+                    name="name"
                     type="text"
+                    autoComplete="name"
                     required
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -490,10 +751,13 @@ Action: Please print lot batch certificate and initiate packaging.`;
                   />
                 </div>
                 <div>
-                  <label className="block mb-1 font-medium text-brand-charcoal">Phone Number</label>
+                  <label htmlFor="checkout-phone" className="block mb-1 font-medium text-brand-charcoal">Phone Number</label>
                   <input
+                    id="checkout-phone"
+                    name="phone"
                     type="tel"
                     autoComplete="tel"
+                    inputMode="tel"
                     required
                     value={form.phone}
                     onChange={(e) => setForm({ ...form, phone: e.target.value })}
@@ -502,9 +766,15 @@ Action: Please print lot batch certificate and initiate packaging.`;
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block mb-1 font-medium text-brand-charcoal">Email Address</label>
+                  <label htmlFor="checkout-email" className="block mb-1 font-medium text-brand-charcoal">Email Address</label>
                   <input
+                    id="checkout-email"
+                    name="email"
                     type="email"
+                    autoComplete="email"
+                    autoCorrect="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
                     required
                     value={form.email}
                     onChange={(e) => setForm({ ...form, email: e.target.value })}
@@ -568,9 +838,12 @@ Action: Please print lot batch certificate and initiate packaging.`;
                 
                 {/* Street */}
                 <div className="sm:col-span-2">
-                  <label className="block mb-1 font-medium text-brand-charcoal">Street Address / Landmark</label>
+                  <label htmlFor="checkout-street" className="block mb-1 font-medium text-brand-charcoal">Street Address / Landmark</label>
                   <input
+                    id="checkout-street"
+                    name="street"
                     type="text"
+                    autoComplete="street-address"
                     required
                     value={form.street}
                     onChange={(e) => setForm({ ...form, street: e.target.value })}
@@ -581,8 +854,11 @@ Action: Please print lot batch certificate and initiate packaging.`;
 
                 {/* State */}
                 <div>
-                  <label className="block mb-1 font-medium text-brand-charcoal">State / Region</label>
+                  <label htmlFor="checkout-state" className="block mb-1 font-medium text-brand-charcoal">State / Region</label>
                   <select
+                    id="checkout-state"
+                    name="state"
+                    autoComplete="address-level1"
                     required
                     value={form.state}
                     onChange={(e) => {
@@ -608,8 +884,11 @@ Action: Please print lot batch certificate and initiate packaging.`;
 
                 {/* City */}
                 <div>
-                  <label className="block mb-1 font-medium text-brand-charcoal">City / District</label>
+                  <label htmlFor="checkout-city" className="block mb-1 font-medium text-brand-charcoal">City / District</label>
                   <select
+                    id="checkout-city"
+                    name="city"
+                    autoComplete="address-level2"
                     required
                     value={isCustomCity ? 'Other City...' : form.city}
                     onChange={(e) => {
@@ -635,9 +914,12 @@ Action: Please print lot batch certificate and initiate packaging.`;
                 {/* Optional Custom City input if 'Other City...' selected */}
                 {isCustomCity && (
                   <div className="sm:col-span-2">
-                    <label className="block mb-1 font-medium text-brand-charcoal">Enter Your Town / Locality Name</label>
+                    <label htmlFor="checkout-custom-city" className="block mb-1 font-medium text-brand-charcoal">Enter Your Town / Locality Name</label>
                     <input
+                      id="checkout-custom-city"
+                      name="customCity"
                       type="text"
+                      autoComplete="address-level2"
                       required
                       value={form.city}
                       onChange={(e) => {
@@ -653,7 +935,7 @@ Action: Please print lot batch certificate and initiate packaging.`;
                 {/* PIN Code with 6-digit Auto-fill */}
                 <div className="sm:col-span-2">
                   <div className="flex items-center justify-between mb-1">
-                    <label className="font-medium text-brand-charcoal">PIN Code (6 Digits)</label>
+                    <label htmlFor="checkout-pincode" className="font-medium text-brand-charcoal">PIN Code (6 Digits)</label>
                     {pincodeLoading && (
                       <span className="text-[11px] text-purple-700 font-medium flex items-center gap-1 animate-pulse">
                         <Loader2 className="w-3 h-3 animate-spin" /> Fetching location...
@@ -666,7 +948,11 @@ Action: Please print lot batch certificate and initiate packaging.`;
                     )}
                   </div>
                   <input
+                    id="checkout-pincode"
+                    name="pincode"
                     type="text"
+                    inputMode="numeric"
+                    autoComplete="postal-code"
                     required
                     maxLength={6}
                     pattern="^[1-9][0-9]{5}$"
@@ -689,48 +975,122 @@ Action: Please print lot batch certificate and initiate packaging.`;
                 <span className="w-6 h-6 rounded-lg bg-[#5B0868] text-white text-xs font-sans font-bold flex items-center justify-center">3</span>
                 <span>Payment Method</span>
               </h3>
-              
-              <div className="space-y-3">
-                <label className={`flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition-all ${
-                  form.paymentMethod === 'DYNAMIC_UPI_QR'
-                    ? 'border-[#5B0868] bg-purple-50/40 shadow-2xs'
-                    : 'border-brand-gold/30 bg-[#FAF7F2]'
-                }`}>
+
+              <fieldset className="space-y-3">
+                <legend className="sr-only">Select payment method</legend>
+
+                {/* Razorpay Checkout (Primary Recommended Online Gateway) */}
+                <label
+                  htmlFor="pm-razorpay"
+                  className={`flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition-all ${
+                    form.paymentMethod === 'RAZORPAY'
+                      ? 'border-[#5B0868] bg-purple-50/40 shadow-2xs'
+                      : 'border-brand-gold/30 bg-[#FAF7F2]'
+                  }`}
+                >
                   <input
+                    id="pm-razorpay"
                     type="radio"
                     name="paymentMethod"
-                    value="DYNAMIC_UPI_QR"
-                    checked={form.paymentMethod === 'DYNAMIC_UPI_QR'}
-                    onChange={() => setForm({ ...form, paymentMethod: 'DYNAMIC_UPI_QR' })}
-                    className="mt-1 accent-[#5B0868]"
+                    value="RAZORPAY"
+                    checked={form.paymentMethod === 'RAZORPAY'}
+                    onChange={() => {
+                      setForm({ ...form, paymentMethod: 'RAZORPAY' });
+                      setPaymentError('');
+                    }}
+                    className="mt-1 accent-[#5B0868] focus-visible:ring-2 focus-visible:ring-[#5B0868]"
                   />
-                  <div>
+                  <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
+                      <CreditCard className="w-4 h-4 text-[#5B0868] flex-shrink-0" />
                       <span className="font-semibold text-xs text-[#1A1918]">
-                        Dynamic Payment QR (All UPI Apps)
+                        Razorpay Secure Checkout (Cards, UPI, Netbanking, Wallets)
                       </span>
                       <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-[#5B0868] text-white">
                         Recommended
                       </span>
+                      {razorpayConfig.loaded && razorpayConfig.configured && (
+                        <span
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                            razorpayConfig.mode === 'live'
+                              ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                              : 'bg-amber-100 text-amber-800 border border-amber-200'
+                          }`}
+                        >
+                          {razorpayConfig.mode === 'live' ? 'Live Mode' : 'Test Mode Active'}
+                        </span>
+                      )}
+                      {razorpayConfig.loaded && !razorpayConfig.configured && (
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-amber-50 text-amber-800 border border-amber-200">
+                          Credentials Pending
+                        </span>
+                      )}
                     </div>
-                    <p className="text-[11px] text-gray-600 mt-0.5">
-                      Dynamically generated for the exact ₹{total.toLocaleString('en-IN')} invoice amount. Zero fees via GPay, PhonePe, Paytm, or BHIM.
+                    <p className="text-[11px] text-gray-600 mt-1">
+                      Pay ₹{total.toLocaleString('en-IN')} instantly via Credit/Debit Cards, UPI Intent/QR, Netbanking, or Wallets with cryptographic server verification.
                     </p>
+                    {razorpayConfig.loaded && !razorpayConfig.configured && (
+                      <p className="text-[11px] text-amber-800 bg-amber-50/80 border border-amber-200 rounded-lg px-2.5 py-1.5 mt-2">
+                        Add <code className="font-mono font-semibold">RAZORPAY_KEY_ID</code> and <code className="font-mono font-semibold">RAZORPAY_KEY_SECRET</code> in <code className="font-mono">server/.env</code> to launch Razorpay Checkout, or choose Direct UPI QR / COD below.
+                      </p>
+                    )}
                   </div>
                 </label>
 
-                <label className={`flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition-all ${
-                  form.paymentMethod === 'COD'
-                    ? 'border-[#5B0868] bg-purple-50/40 shadow-2xs'
-                    : 'border-brand-gold/30 bg-[#FAF7F2]'
-                }`}>
+                {allowDynamicQr && (
+                  <label
+                    htmlFor="pm-upi-qr"
+                    className={`flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition-all ${
+                      form.paymentMethod === 'DYNAMIC_UPI_QR'
+                        ? 'border-[#5B0868] bg-purple-50/40 shadow-2xs'
+                        : 'border-brand-gold/30 bg-[#FAF7F2]'
+                    }`}
+                  >
+                    <input
+                      id="pm-upi-qr"
+                      type="radio"
+                      name="paymentMethod"
+                      value="DYNAMIC_UPI_QR"
+                      checked={form.paymentMethod === 'DYNAMIC_UPI_QR'}
+                      onChange={() => {
+                        setForm({ ...form, paymentMethod: 'DYNAMIC_UPI_QR' });
+                        setPaymentError('');
+                      }}
+                      className="mt-1 accent-[#5B0868] focus-visible:ring-2 focus-visible:ring-[#5B0868]"
+                    />
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <QrCode className="w-4 h-4 text-[#5B0868] flex-shrink-0" />
+                        <span className="font-semibold text-xs text-[#1A1918]">
+                          Direct UPI QR (GPay, PhonePe, Paytm, BHIM)
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-gray-600 mt-0.5">
+                        Dynamically generated for the exact ₹{total.toLocaleString('en-IN')} invoice amount. Zero fees via any UPI app.
+                      </p>
+                    </div>
+                  </label>
+                )}
+
+                <label
+                  htmlFor="pm-cod"
+                  className={`flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition-all ${
+                    form.paymentMethod === 'COD'
+                      ? 'border-[#5B0868] bg-purple-50/40 shadow-2xs'
+                      : 'border-brand-gold/30 bg-[#FAF7F2]'
+                  }`}
+                >
                   <input
+                    id="pm-cod"
                     type="radio"
                     name="paymentMethod"
                     value="COD"
                     checked={form.paymentMethod === 'COD'}
-                    onChange={() => setForm({ ...form, paymentMethod: 'COD' })}
-                    className="mt-1 accent-[#5B0868]"
+                    onChange={() => {
+                      setForm({ ...form, paymentMethod: 'COD' });
+                      setPaymentError('');
+                    }}
+                    className="mt-1 accent-[#5B0868] focus-visible:ring-2 focus-visible:ring-[#5B0868]"
                   />
                   <div>
                     <span className="font-semibold text-xs text-[#1A1918]">
@@ -741,21 +1101,80 @@ Action: Please print lot batch certificate and initiate packaging.`;
                     </p>
                   </div>
                 </label>
-              </div>
+              </fieldset>
             </div>
+
+            {paymentError && (
+              <div
+                role="alert"
+                className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs flex items-start gap-2.5"
+              >
+                <AlertCircle className="w-4 h-4 text-red-600 flex-shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <p className="font-semibold">Payment Attention Required</p>
+                  <p>{paymentError}</p>
+                </div>
+              </div>
+            )}
+
+            {paymentNotice && (
+              <div
+                aria-live="polite"
+                className="p-3.5 rounded-xl bg-purple-50 border border-purple-200 text-[#5B0868] text-xs flex items-start gap-2.5"
+              >
+                <Loader2 className={`w-4 h-4 flex-shrink-0 mt-0.5 ${verifyingPayment || reconcilingPayment ? 'animate-spin' : ''}`} />
+                <span>{paymentNotice}</span>
+              </div>
+            )}
+
+            {activeOrder && activeOrder.paymentMethod === 'RAZORPAY' && activeOrder.razorpayOrderId && !confirmedOrder && (
+              <div className="p-3.5 rounded-xl bg-white border border-brand-gold/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                <div>
+                  <span className="font-semibold text-[#1A1918] block">
+                    Pending Gateway Order #{activeOrder.id}
+                  </span>
+                  <span className="text-[11px] text-gray-600 font-mono">
+                    Razorpay Ref: {activeOrder.razorpayOrderId}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleReconcileRazorpay}
+                  disabled={reconcilingPayment || verifyingPayment}
+                  className="px-3.5 py-2 rounded-lg bg-[#FAF7F2] hover:bg-purple-50 border border-brand-gold/40 text-[#5B0868] font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${reconcilingPayment ? 'animate-spin' : ''}`} />
+                  <span>{reconcilingPayment ? 'Checking...' : 'Check Payment Status'}</span>
+                </button>
+              </div>
+            )}
 
             <div className="space-y-3">
               <button
                 type="submit"
-                disabled={placingOrder || items.length === 0}
+                disabled={placingOrder || verifyingPayment || items.length === 0}
                 className="w-full py-4 bg-[#5B0868] hover:bg-[#480653] text-white text-xs font-bold uppercase tracking-widest rounded-xl transition-all active:scale-[0.98] shadow-md flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
                 data-testid="place-order-submit-btn"
               >
-                {placingOrder ? (
-                  <span>Generating Dynamic Invoice QR...</span>
+                {verifyingPayment ? (
+                  <span>Verifying Razorpay Payment...</span>
+                ) : placingOrder ? (
+                  <span>
+                    {form.paymentMethod === 'RAZORPAY'
+                      ? 'Opening Razorpay Checkout...'
+                      : form.paymentMethod === 'DYNAMIC_UPI_QR'
+                      ? 'Generating Dynamic Invoice QR...'
+                      : 'Confirming Order...'}
+                  </span>
                 ) : (
                   <>
-                    <span>Place Order & Pay ₹{total.toLocaleString('en-IN')}</span>
+                    <span>
+                      {form.paymentMethod === 'RAZORPAY'
+                        ? `Pay ₹${total.toLocaleString('en-IN')} with Razorpay`
+                        : form.paymentMethod === 'COD'
+                        ? `Place COD Order • ₹${total.toLocaleString('en-IN')}`
+                        : `Place Order & Pay ₹${total.toLocaleString('en-IN')}`}
+                    </span>
                     <ArrowRight className="w-4 h-4" />
                   </>
                 )}

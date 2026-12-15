@@ -118,6 +118,17 @@ export function mapOrderRow(r) {
     total: Number(r.total),
     paymentMethod: r.payment_method,
     paymentStatus: r.payment_status,
+    gateway: r.gateway || null,
+    currency: r.currency || 'INR',
+    razorpayOrderId: r.razorpay_order_id || null,
+    razorpayPaymentId: r.razorpay_payment_id || null,
+    razorpaySignature: r.razorpay_signature || null,
+    paymentGatewayStatus: r.payment_gateway_status || null,
+    paymentFailureReason: r.payment_failure_reason || null,
+    refundId: r.refund_id || null,
+    refundStatus: r.refund_status || null,
+    refundedAmount: Number(r.refunded_amount || 0),
+    paymentMeta: parseJson(r.payment_meta, {}),
     upiRef: r.upi_ref,
     orderStatus: status,
     status,
@@ -635,16 +646,38 @@ export async function findOrder(idOrPhone) {
   );
 }
 
+export async function findOrderByRazorpayOrderId(razorpayOrderId) {
+  const cleanId = String(razorpayOrderId || '').trim();
+  if (!cleanId) return null;
+  if (isConnected()) {
+    const res = await query('SELECT * FROM orders WHERE razorpay_order_id = $1 LIMIT 1', [cleanId]);
+    return res.rows.length > 0 ? mapOrderRow(res.rows[0]) : null;
+  }
+  return store.orders.find((o) => o.razorpayOrderId === cleanId) || null;
+}
+
+export async function findOrderByRazorpayPaymentId(razorpayPaymentId) {
+  const cleanId = String(razorpayPaymentId || '').trim();
+  if (!cleanId) return null;
+  if (isConnected()) {
+    const res = await query('SELECT * FROM orders WHERE razorpay_payment_id = $1 LIMIT 1', [cleanId]);
+    return res.rows.length > 0 ? mapOrderRow(res.rows[0]) : null;
+  }
+  return store.orders.find((o) => o.razorpayPaymentId === cleanId) || null;
+}
+
 export async function createOrder(o) {
   if (isConnected()) {
     await query(
       `INSERT INTO orders (
         id, customer_id, customer_name, customer_email, customer_phone,
         items, subtotal, discount, shipping, total, payment_method,
-        payment_status, upi_ref, order_status, shipping_address,
+        payment_status, gateway, currency, razorpay_order_id, razorpay_payment_id,
+        razorpay_signature, payment_gateway_status, payment_failure_reason,
+        payment_meta, upi_ref, order_status, shipping_address,
         promoter_code, promoter_id, dealer_id, created_at
       )
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)`,
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27)`,
       [
         o.id,
         o.customerId || null,
@@ -658,6 +691,14 @@ export async function createOrder(o) {
         o.total,
         o.paymentMethod || 'DYNAMIC_UPI_QR',
         o.paymentStatus || 'PENDING_PAYMENT',
+        o.gateway || null,
+        o.currency || 'INR',
+        o.razorpayOrderId || null,
+        o.razorpayPaymentId || null,
+        o.razorpaySignature || null,
+        o.paymentGatewayStatus || null,
+        o.paymentFailureReason || null,
+        JSON.stringify(o.paymentMeta || {}),
         o.upiRef || null,
         o.orderStatus || ORDER_STATUS.PENDING_PAYMENT,
         JSON.stringify(o.shippingAddress || {}),
@@ -669,8 +710,22 @@ export async function createOrder(o) {
     );
     return findOrder(o.id);
   }
-  store.orders.unshift(o);
-  return o;
+  const normalized = {
+    gateway: null,
+    currency: 'INR',
+    razorpayOrderId: null,
+    razorpayPaymentId: null,
+    razorpaySignature: null,
+    paymentGatewayStatus: null,
+    paymentFailureReason: null,
+    refundId: null,
+    refundStatus: null,
+    refundedAmount: 0,
+    paymentMeta: {},
+    ...o
+  };
+  store.orders.unshift(normalized);
+  return normalized;
 }
 
 export async function updateOrder(id, fields) {
@@ -678,17 +733,50 @@ export async function updateOrder(id, fields) {
     const current = await findOrder(id);
     if (!current) return null;
     const status = fields.status || fields.orderStatus || current.orderStatus;
-    const paymentStatus = fields.paymentStatus || current.paymentStatus;
+    const paymentStatus = fields.paymentStatus !== undefined ? fields.paymentStatus : current.paymentStatus;
     const upiRef = fields.upiRef !== undefined ? fields.upiRef : current.upiRef;
     const paidAt = fields.paidAt !== undefined ? fields.paidAt : current.paidAt;
     const deliveredAt = fields.deliveredAt !== undefined ? fields.deliveredAt : current.deliveredAt;
+    const gateway = fields.gateway !== undefined ? fields.gateway : current.gateway;
+    const currency = fields.currency !== undefined ? fields.currency : (current.currency || 'INR');
+    const razorpayOrderId = fields.razorpayOrderId !== undefined ? fields.razorpayOrderId : current.razorpayOrderId;
+    const razorpayPaymentId = fields.razorpayPaymentId !== undefined ? fields.razorpayPaymentId : current.razorpayPaymentId;
+    const razorpaySignature = fields.razorpaySignature !== undefined ? fields.razorpaySignature : current.razorpaySignature;
+    const paymentGatewayStatus = fields.paymentGatewayStatus !== undefined ? fields.paymentGatewayStatus : current.paymentGatewayStatus;
+    const paymentFailureReason = fields.paymentFailureReason !== undefined ? fields.paymentFailureReason : current.paymentFailureReason;
+    const refundId = fields.refundId !== undefined ? fields.refundId : current.refundId;
+    const refundStatus = fields.refundStatus !== undefined ? fields.refundStatus : current.refundStatus;
+    const refundedAmount = fields.refundedAmount !== undefined ? fields.refundedAmount : (current.refundedAmount || 0);
+    const paymentMeta = fields.paymentMeta !== undefined ? fields.paymentMeta : (current.paymentMeta || {});
 
     await query(
       `UPDATE orders SET
         order_status = $1, payment_status = $2, upi_ref = $3,
-        paid_at = $4, delivered_at = $5, updated_at = CURRENT_TIMESTAMP
-      WHERE id = $6`,
-      [status, paymentStatus, upiRef, paidAt || null, deliveredAt || null, current.id]
+        paid_at = $4, delivered_at = $5, gateway = $6, currency = $7,
+        razorpay_order_id = $8, razorpay_payment_id = $9, razorpay_signature = $10,
+        payment_gateway_status = $11, payment_failure_reason = $12,
+        refund_id = $13, refund_status = $14, refunded_amount = $15,
+        payment_meta = $16, updated_at = CURRENT_TIMESTAMP
+      WHERE id = $17`,
+      [
+        status,
+        paymentStatus,
+        upiRef,
+        paidAt || null,
+        deliveredAt || null,
+        gateway || null,
+        currency,
+        razorpayOrderId || null,
+        razorpayPaymentId || null,
+        razorpaySignature || null,
+        paymentGatewayStatus || null,
+        paymentFailureReason || null,
+        refundId || null,
+        refundStatus || null,
+        Number(refundedAmount || 0),
+        JSON.stringify(paymentMeta || {}),
+        current.id
+      ]
     );
     return findOrder(current.id);
   }
@@ -698,11 +786,131 @@ export async function updateOrder(id, fields) {
     order.orderStatus = fields.status || fields.orderStatus;
     order.status = order.orderStatus;
   }
-  if (fields.paymentStatus) order.paymentStatus = fields.paymentStatus;
-  if (fields.upiRef !== undefined) order.upiRef = fields.upiRef;
-  if (fields.paidAt !== undefined) order.paidAt = fields.paidAt;
-  if (fields.deliveredAt !== undefined) order.deliveredAt = fields.deliveredAt;
+  const copyKeys = [
+    'paymentStatus',
+    'upiRef',
+    'paidAt',
+    'deliveredAt',
+    'gateway',
+    'currency',
+    'razorpayOrderId',
+    'razorpayPaymentId',
+    'razorpaySignature',
+    'paymentGatewayStatus',
+    'paymentFailureReason',
+    'refundId',
+    'refundStatus',
+    'refundedAmount',
+    'paymentMeta'
+  ];
+  for (const key of copyKeys) {
+    if (fields[key] !== undefined) {
+      order[key] = fields[key];
+    }
+  }
+  order.updatedAt = new Date().toISOString();
   return order;
+}
+
+/**
+ * Transitions an unpaid order to PAID atomically so concurrent client verify + webhook
+ * callbacks can deduct inventory strictly once.
+ */
+export async function markOrderPaidAtomically(orderId, fields = {}) {
+  const paidAt = fields.paidAt || new Date().toISOString();
+  const nextStatus = fields.orderStatus || fields.status || ORDER_STATUS.PROCESSING;
+
+  if (isConnected()) {
+    const res = await query(
+      `UPDATE orders SET
+        payment_status = 'PAID',
+        order_status = $1,
+        gateway = COALESCE($2, gateway),
+        razorpay_order_id = COALESCE($3, razorpay_order_id),
+        razorpay_payment_id = COALESCE($4, razorpay_payment_id),
+        razorpay_signature = COALESCE($5, razorpay_signature),
+        payment_gateway_status = COALESCE($6, payment_gateway_status),
+        upi_ref = COALESCE($7, upi_ref),
+        payment_failure_reason = NULL,
+        paid_at = COALESCE(paid_at, $8::timestamptz),
+        payment_meta = COALESCE($9::jsonb, payment_meta),
+        updated_at = CURRENT_TIMESTAMP
+      WHERE id = $10
+        AND payment_status NOT IN ('PAID', 'PAYMENT_VERIFIED', 'REFUNDED')
+      RETURNING *`,
+      [
+        nextStatus,
+        fields.gateway || null,
+        fields.razorpayOrderId || null,
+        fields.razorpayPaymentId || null,
+        fields.razorpaySignature || null,
+        fields.paymentGatewayStatus || null,
+        fields.upiRef || null,
+        paidAt,
+        fields.paymentMeta ? JSON.stringify(fields.paymentMeta) : null,
+        orderId
+      ]
+    );
+    if (res.rows.length > 0) {
+      return { order: mapOrderRow(res.rows[0]), transitionedToPaid: true };
+    }
+    const existing = await findOrder(orderId);
+    return { order: existing, transitionedToPaid: false };
+  }
+
+  const order = store.orders.find((o) => o.id === orderId);
+  if (!order) return { order: null, transitionedToPaid: false };
+  if (['PAID', 'PAYMENT_VERIFIED', 'REFUNDED'].includes(order.paymentStatus)) {
+    return { order, transitionedToPaid: false };
+  }
+  order.paymentStatus = 'PAID';
+  order.orderStatus = nextStatus;
+  order.status = nextStatus;
+  if (fields.gateway) order.gateway = fields.gateway;
+  if (fields.razorpayOrderId) order.razorpayOrderId = fields.razorpayOrderId;
+  if (fields.razorpayPaymentId) order.razorpayPaymentId = fields.razorpayPaymentId;
+  if (fields.razorpaySignature) order.razorpaySignature = fields.razorpaySignature;
+  if (fields.paymentGatewayStatus) order.paymentGatewayStatus = fields.paymentGatewayStatus;
+  if (fields.upiRef) order.upiRef = fields.upiRef;
+  order.paymentFailureReason = null;
+  order.paidAt = order.paidAt || paidAt;
+  if (fields.paymentMeta) order.paymentMeta = fields.paymentMeta;
+  order.updatedAt = new Date().toISOString();
+  return { order, transitionedToPaid: true };
+}
+
+export async function recordWebhookEventOnce({
+  eventId,
+  eventType,
+  razorpayOrderId = null,
+  razorpayPaymentId = null,
+  payload = {}
+}) {
+  const cleanId = String(eventId || '').trim();
+  if (!cleanId) return true;
+  if (isConnected()) {
+    const res = await query(
+      `INSERT INTO payment_webhook_events (
+        event_id, event_type, razorpay_order_id, razorpay_payment_id, payload
+      ) VALUES ($1,$2,$3,$4,$5)
+      ON CONFLICT (event_id) DO NOTHING
+      RETURNING event_id`,
+      [cleanId, eventType || 'unknown', razorpayOrderId, razorpayPaymentId, JSON.stringify(payload || {})]
+    );
+    return res.rows.length > 0;
+  }
+  store.webhookEvents = store.webhookEvents || new Map();
+  if (store.webhookEvents.has(cleanId)) {
+    return false;
+  }
+  store.webhookEvents.set(cleanId, {
+    eventId: cleanId,
+    eventType,
+    razorpayOrderId,
+    razorpayPaymentId,
+    processedAt: new Date().toISOString()
+  });
+  return true;
 }
 
 export async function deductProductStock(productId, quantity) {

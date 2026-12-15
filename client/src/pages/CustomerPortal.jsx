@@ -366,9 +366,20 @@ export default function CustomerPortal({ onNavigateHome, onBuyNow, onOpenTrackOr
                         <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
                           {ord.status || ord.orderStatus}
                         </span>
+                        {ord.paymentStatus && (
+                          <span className="text-[10px] font-mono font-semibold uppercase px-2 py-0.5 rounded-full bg-purple-50 text-[#5B0868] border border-purple-200">
+                            {ord.paymentStatus}
+                          </span>
+                        )}
                       </div>
                       <p className="text-[11px] text-brand-muted">
-                        Placed on {ord.date || (ord.createdAt ? new Date(ord.createdAt).toLocaleDateString('en-IN') : 'Recent')} via {ord.paymentMethod}
+                        Placed on {ord.date || (ord.createdAt ? new Date(ord.createdAt).toLocaleDateString('en-IN') : 'Recent')} via{' '}
+                        {ord.paymentMethod === 'RAZORPAY'
+                          ? 'Razorpay Online'
+                          : ord.paymentMethod === 'DYNAMIC_UPI_QR'
+                          ? 'Dynamic UPI QR'
+                          : 'Cash on Delivery'}
+                        {ord.razorpayPaymentId ? ` (${ord.razorpayPaymentId})` : ''}
                       </p>
                       <p className="text-xs font-medium text-brand-charcoal">
                         {(ord.items || []).map((i) => `${i.quantity}x ${i.title}`).join(', ')}

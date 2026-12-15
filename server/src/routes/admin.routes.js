@@ -2,7 +2,10 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import {
   listOrders,
+  findOrder,
   updateOrder,
+  markOrderPaidAtomically,
+  deductProductStock,
   listProducts,
   createProduct,
   updateProduct,
@@ -35,8 +38,9 @@ import {
   deleteVisitorLead
 } from '../db/repo.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
-import { ROLES, PRODUCT_STATUS } from '../config/constants.js';
+import { ROLES, PRODUCT_STATUS, ORDER_STATUS } from '../config/constants.js';
 import { ELEVATABLE_ROLES, PARTNER_APPLICATION_ROLES, buildRoleElevationPatch } from '../utils/roleElevation.js';
+import { RazorpayService, isRazorpayConfigured, getRazorpayPublicStatus } from '../services/razorpayService.js';
 
 const router = Router();
 
@@ -84,7 +88,8 @@ router.get('/analytics', async (req, res, next) => {
         averageOrderValue: Math.round((grossOrderValue || totalRevenue) / Math.max(orders.length, 1))
       },
       recentOrders: orders.slice(0, 5),
-      lowStockList: lowStockProducts
+      lowStockList: lowStockProducts,
+      razorpayStatus: getRazorpayPublicStatus()
     });
   } catch (err) {
     next(err);
@@ -94,9 +99,123 @@ router.get('/analytics', async (req, res, next) => {
 // GET /api/v1/admin/orders
 router.get('/orders', async (req, res, next) => {
   try {
-    const orders = await listOrders();
+    const orders = (await listOrders()).map(({ razorpaySignature, ...safe }) => safe);
     res.json({ count: orders.length, orders });
   } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/v1/admin/orders/:id/reconcile-payment - Sync payment status from Razorpay gateway
+router.post('/orders/:id/reconcile-payment', async (req, res, next) => {
+  try {
+    if (!isRazorpayConfigured()) {
+      return res.status(503).json({
+        error: 'Razorpay credentials are not configured yet.',
+        code: 'RAZORPAY_NOT_CONFIGURED'
+      });
+    }
+    const existing = await findOrder(req.params.id);
+    if (!existing) {
+      return res.status(404).json({ error: 'Order not found.' });
+    }
+    if (!existing.razorpayOrderId) {
+      return res.status(400).json({ error: 'Order does not have a Razorpay gateway order ID.' });
+    }
+    const gw = await RazorpayService.reconcileOrderWithGateway({
+      razorpayOrderId: existing.razorpayOrderId,
+      expectedAmountInr: existing.total,
+      expectedCurrency: existing.currency || 'INR'
+    });
+    if (gw.captured && gw.payment) {
+      const { order: updated, transitionedToPaid } = await markOrderPaidAtomically(existing.id, {
+        gateway: 'RAZORPAY',
+        razorpayOrderId: existing.razorpayOrderId,
+        razorpayPaymentId: gw.payment.id,
+        paymentGatewayStatus: 'captured',
+        paidAt: new Date().toISOString()
+      });
+      if (transitionedToPaid && Array.isArray(updated.items)) {
+        for (const item of updated.items) {
+          await deductProductStock(item.productId || item.id, item.quantity);
+        }
+      }
+      const { razorpaySignature, ...safeOrder } = updated;
+      return res.json({ message: 'Order reconciled and marked PAID.', paid: true, order: safeOrder });
+    }
+    if (gw.authorized && gw.payment) {
+      const updated = await updateOrder(existing.id, {
+        paymentStatus: 'AUTHORIZED',
+        paymentGatewayStatus: 'authorized',
+        razorpayPaymentId: gw.payment.id
+      });
+      const { razorpaySignature, ...safeOrder } = updated;
+      return res.json({ message: 'Payment is authorized, awaiting capture.', paid: false, order: safeOrder });
+    }
+    const { razorpaySignature, ...safeExisting } = existing;
+    return res.json({
+      message: `Gateway status is currently "${gw.status}".`,
+      paid: false,
+      order: safeExisting
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/v1/admin/orders/:id/refund - Issue a full or partial Razorpay refund
+router.post('/orders/:id/refund', async (req, res, next) => {
+  try {
+    if (!isRazorpayConfigured()) {
+      return res.status(503).json({
+        error: 'Razorpay credentials are not configured yet.',
+        code: 'RAZORPAY_NOT_CONFIGURED'
+      });
+    }
+    const existing = await findOrder(req.params.id);
+    if (!existing) {
+      return res.status(404).json({ error: 'Order not found.' });
+    }
+    if (!existing.razorpayPaymentId) {
+      return res.status(400).json({ error: 'No Razorpay payment ID recorded on this order.' });
+    }
+    if (!['PAID', 'PAYMENT_VERIFIED', 'PARTIALLY_REFUNDED'].includes(existing.paymentStatus)) {
+      return res.status(400).json({ error: 'Only paid orders can be refunded via Razorpay.' });
+    }
+
+    const requestedAmount = req.body?.amount ? Number(req.body.amount) : Number(existing.total);
+    if (!Number.isFinite(requestedAmount) || requestedAmount <= 0 || requestedAmount > Number(existing.total)) {
+      return res.status(400).json({ error: 'Refund amount must be between ₹1 and the order total.' });
+    }
+
+    const refund = await RazorpayService.refundPayment({
+      razorpayPaymentId: existing.razorpayPaymentId,
+      amountInr: requestedAmount,
+      notes: {
+        internalOrderId: existing.id,
+        initiatedBy: req.user.email
+      }
+    });
+
+    const isFullRefund = requestedAmount >= Number(existing.total);
+    const updated = await updateOrder(existing.id, {
+      refundId: refund.id,
+      refundStatus: refund.status || 'processed',
+      refundedAmount: requestedAmount,
+      paymentStatus: isFullRefund ? 'REFUNDED' : 'PARTIALLY_REFUNDED',
+      paymentGatewayStatus: 'refunded',
+      ...(isFullRefund ? { orderStatus: ORDER_STATUS.CANCELLED } : {})
+    });
+    const { razorpaySignature, ...safeOrder } = updated;
+    res.json({
+      message: `Refund ${refund.id} initiated for ₹${requestedAmount.toLocaleString('en-IN')}.`,
+      refund,
+      order: safeOrder
+    });
+  } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ error: err.message });
+    }
     next(err);
   }
 });

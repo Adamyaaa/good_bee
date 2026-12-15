@@ -1278,8 +1278,17 @@ export async function handleMockApiRequest(url, init = {}) {
         enabled: true
       },
       payment: {
+        currency: 'INR',
+        allowDynamicQr: true,
+        allowRazorpay: true,
         upiVpa: siteContent.upiVpa || 'goodbee.official@okaxis',
-        payeeName: siteContent.payeeName || 'GOOD BEE Skincare Laboratory'
+        payeeName: siteContent.payeeName || 'GOOD BEE Skincare Laboratory',
+        razorpay: {
+          configured: false,
+          mode: 'unconfigured',
+          keyId: null,
+          webhookConfigured: false
+        }
       },
       branding: BRANDING_ASSETS,
       concernFilters: CONCERNS_DATA,
@@ -2141,6 +2150,12 @@ export async function handleMockApiRequest(url, init = {}) {
 
   // 14. Orders: Create Order
   if (path === '/api/v1/orders' && method === 'POST') {
+    if (body.paymentMethod === 'RAZORPAY') {
+      return jsonResponse({
+        error: 'Razorpay Checkout requires live Express backend and Razorpay credentials in server/.env.',
+        code: 'RAZORPAY_NOT_CONFIGURED'
+      }, 503);
+    }
     const orders = getStored('goodbee_orders', DEFAULT_ORDERS);
     const items = body.items || [];
     const calculatedSubtotal = items.reduce(

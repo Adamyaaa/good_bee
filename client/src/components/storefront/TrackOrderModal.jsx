@@ -11,11 +11,28 @@ export default function TrackOrderModal({ isOpen, onClose }) {
   const buildOrderView = (o) => {
     const status = o.orderStatus || o.status || 'PROCESSING';
     const isPaid = o.paymentStatus === 'PAID' || o.paymentStatus === 'PAYMENT_VERIFIED';
+    const isAuthorized = o.paymentStatus === 'AUTHORIZED';
+    const isRefunded = o.paymentStatus === 'REFUNDED' || o.paymentStatus === 'PARTIALLY_REFUNDED';
+    const isFailed = o.paymentStatus === 'FAILED';
     const isDispatched = status === 'DISPATCHED' || status === 'SHIPPED' || status === 'OUT_FOR_DELIVERY' || status === 'DELIVERED';
     const isDelivered = status === 'DELIVERED';
     const addr = o.shippingAddress && typeof o.shippingAddress === 'object'
       ? [o.shippingAddress.street, o.shippingAddress.city, o.shippingAddress.state, o.shippingAddress.pincode].filter(Boolean).join(', ')
       : (o.shippingAddress || 'Address on file');
+
+    const paymentStepTitle = isRefunded
+      ? 'Payment Refunded'
+      : isPaid
+      ? o.paymentMethod === 'RAZORPAY'
+        ? 'Payment Verified via Razorpay'
+        : 'Payment Verified'
+      : isAuthorized
+      ? 'Payment Authorized (Awaiting Capture)'
+      : isFailed
+      ? 'Payment Failed (Retry Needed)'
+      : o.paymentMethod === 'COD' || o.paymentMethod === 'CASH_ON_DELIVERY'
+      ? 'Cash on Delivery Selected'
+      : 'Payment Pending';
 
     return {
       id: o.id,
@@ -24,14 +41,14 @@ export default function TrackOrderModal({ isOpen, onClose }) {
       placedAt: o.createdAt ? new Date(o.createdAt).toLocaleString('en-IN') : 'Recent',
       status,
       courier: 'Good Bee Priority Dispatch',
-      awbNumber: o.upiRef || o.id,
+      awbNumber: o.razorpayPaymentId || o.upiRef || o.id,
       estimatedDelivery: isDelivered ? 'Delivered' : '2–4 Business Days',
       destination: addr,
       items: o.items || [],
       total: o.total || 0,
       steps: [
         { title: 'Order Placed & Registered', date: o.createdAt ? new Date(o.createdAt).toLocaleDateString('en-IN') : 'Confirmed', done: true },
-        { title: isPaid ? 'Payment Verified' : 'Payment Pending / COD', date: o.paidAt ? new Date(o.paidAt).toLocaleDateString('en-IN') : status, done: isPaid || o.paymentMethod === 'CASH_ON_DELIVERY' },
+        { title: paymentStepTitle, date: o.paidAt ? new Date(o.paidAt).toLocaleDateString('en-IN') : status, done: isPaid || o.paymentMethod === 'COD' || o.paymentMethod === 'CASH_ON_DELIVERY' },
         { title: 'Dispatched from Good Bee Lab', date: isDispatched ? 'In Transit' : 'Preparing', done: isDispatched, active: isDispatched && !isDelivered },
         { title: 'Delivered to Destination', date: o.deliveredAt ? new Date(o.deliveredAt).toLocaleDateString('en-IN') : 'Pending', done: isDelivered }
       ]

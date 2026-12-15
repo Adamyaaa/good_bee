@@ -39,7 +39,16 @@ app.use(
     allowedHeaders: ['Content-Type', 'Authorization']
   })
 );
-app.use(express.json({ limit: '5mb' }));
+app.use(
+  express.json({
+    limit: '5mb',
+    verify: (req, res, buf) => {
+      if (req.originalUrl && req.originalUrl.includes('/razorpay/webhook')) {
+        req.rawBody = buf;
+      }
+    }
+  })
+);
 app.use(morgan('dev'));
 
 // Serve local product & brand media fallback when present (if not fully migrated out of repo)

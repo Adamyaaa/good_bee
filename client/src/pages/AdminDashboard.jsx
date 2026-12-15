@@ -245,6 +245,9 @@ export default function AdminDashboard({ onNavigateHome }) {
 
   const [loading, setLoading] = useState(true);
   const [actionSuccess, setActionSuccess] = useState('');
+  const [razorpayStatus, setRazorpayStatus] = useState({ configured: false, mode: 'unconfigured', keyId: null, webhookConfigured: false });
+  const [reconcilingOrderId, setReconcilingOrderId] = useState(null);
+  const [refundingOrderId, setRefundingOrderId] = useState(null);
 
   useEffect(() => {
     loadAllAdminData();
@@ -259,6 +262,9 @@ export default function AdminDashboard({ onNavigateHome }) {
       const resAna = await fetch('/api/v1/admin/analytics', { headers });
       const anaData = await resAna.json();
       setAnalytics(anaData);
+      if (anaData?.razorpayStatus) {
+        setRazorpayStatus(anaData.razorpayStatus);
+      }
 
       // Load orders
       const resOrd = await fetch('/api/v1/admin/orders', { headers });
@@ -384,6 +390,50 @@ export default function AdminDashboard({ onNavigateHome }) {
       loadAllAdminData();
     } catch (err) {
       alert(err.message);
+    }
+  };
+
+  const handleReconcileOrderPayment = async (orderId) => {
+    setReconcilingOrderId(orderId);
+    try {
+      const res = await fetch(`/api/v1/admin/orders/${orderId}/reconcile-payment`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Unable to reconcile payment with Razorpay.');
+      setActionSuccess(data.message || `Order #${orderId} reconciled.`);
+      setTimeout(() => setActionSuccess(''), 4000);
+      loadAllAdminData();
+    } catch (err) {
+      setActionSuccess(`Reconcile error: ${err.message}`);
+      setTimeout(() => setActionSuccess(''), 5000);
+    } finally {
+      setReconcilingOrderId(null);
+    }
+  };
+
+  const handleRefundRazorpayOrder = async (ord) => {
+    setRefundingOrderId(ord.id);
+    try {
+      const res = await fetch(`/api/v1/admin/orders/${ord.id}/refund`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ amount: ord.total })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Refund failed.');
+      setActionSuccess(data.message || `Refund initiated for order #${ord.id}.`);
+      setTimeout(() => setActionSuccess(''), 5000);
+      loadAllAdminData();
+    } catch (err) {
+      setActionSuccess(`Refund error: ${err.message}`);
+      setTimeout(() => setActionSuccess(''), 5000);
+    } finally {
+      setRefundingOrderId(null);
     }
   };
 
@@ -887,8 +937,12 @@ export default function AdminDashboard({ onNavigateHome }) {
                           <td className="p-3 text-gray-700">{ord.customerName}</td>
                           <td className="p-3 font-bold text-gray-900">₹{ord.total}</td>
                           <td className="p-3">
-                            <span className="px-2 py-0.5 rounded text-[10px] bg-gray-100 border border-gray-200 text-gray-600">
-                              {ord.paymentMethod === 'DYNAMIC_UPI_QR' ? 'UPI' : 'COD'}
+                            <span className="px-2 py-0.5 rounded text-[10px] bg-gray-100 border border-gray-200 text-gray-700 font-semibold">
+                              {ord.paymentMethod === 'RAZORPAY'
+                                ? `RAZORPAY (${ord.paymentStatus || 'PENDING'})`
+                                : ord.paymentMethod === 'DYNAMIC_UPI_QR'
+                                ? `UPI (${ord.paymentStatus || 'PENDING'})`
+                                : 'COD'}
                             </span>
                           </td>
                           <td className="p-3">
@@ -999,7 +1053,7 @@ export default function AdminDashboard({ onNavigateHome }) {
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${
                             ord.status === 'DELIVERED'
                               ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
@@ -1007,10 +1061,14 @@ export default function AdminDashboard({ onNavigateHome }) {
                               ? 'bg-blue-50 text-blue-800 border border-blue-200'
                               : 'bg-amber-50 text-amber-800 border border-amber-200'
                           }`}>
-                            {ord.status}
+                            {ord.status || ord.orderStatus}
                           </span>
-                          <span className="px-2.5 py-1 rounded-full text-xs font-mono bg-gray-100 border border-gray-200 text-gray-600">
-                            {ord.paymentMethod === 'DYNAMIC_UPI_QR' ? 'UPI PAID' : 'COD'}
+                          <span className="px-2.5 py-1 rounded-full text-xs font-mono bg-gray-100 border border-gray-200 text-gray-700">
+                            {ord.paymentMethod === 'RAZORPAY'
+                              ? `RAZORPAY • ${ord.paymentStatus || 'PENDING'}`
+                              : ord.paymentMethod === 'DYNAMIC_UPI_QR'
+                              ? `UPI QR • ${ord.paymentStatus || 'PENDING'}`
+                              : `COD • ${ord.paymentStatus || 'PENDING_ON_DELIVERY'}`}
                           </span>
                         </div>
                       </div>
@@ -1031,8 +1089,21 @@ export default function AdminDashboard({ onNavigateHome }) {
                           </p>
                           <p className="text-gray-500 flex items-start gap-1.5 pt-1 border-t border-gray-200">
                             <MapPin className="w-3.5 h-3.5 text-[#5B0868] mt-0.5" />
-                            <span>{ord.shippingAddress}</span>
+                            <span>
+                              {ord.shippingAddress && typeof ord.shippingAddress === 'object'
+                                ? [ord.shippingAddress.street, ord.shippingAddress.city, ord.shippingAddress.state, ord.shippingAddress.pincode]
+                                    .filter(Boolean)
+                                    .join(', ')
+                                : String(ord.shippingAddress || 'Address on file')}
+                            </span>
                           </p>
+                          {(ord.razorpayOrderId || ord.razorpayPaymentId || ord.refundId) && (
+                            <div className="pt-1.5 border-t border-gray-200 text-[10px] font-mono text-gray-600 space-y-0.5">
+                              {ord.razorpayOrderId && <p>RZP Order: {ord.razorpayOrderId}</p>}
+                              {ord.razorpayPaymentId && <p>RZP Payment: {ord.razorpayPaymentId}</p>}
+                              {ord.refundId && <p className="text-rose-700">Refund: {ord.refundId} ({ord.refundStatus})</p>}
+                            </div>
+                          )}
 
                           <div className="pt-2">
                             <a
@@ -1052,25 +1123,30 @@ export default function AdminDashboard({ onNavigateHome }) {
                             Formulation Items
                           </span>
                           <div className="space-y-2">
-                            {ord.items?.map((it, idx) => (
-                              <div
-                                key={idx}
-                                className="flex items-center gap-3 p-2 bg-gray-50 rounded-xl border border-gray-200/60"
-                              >
-                                {it.product?.image && (
-                                  <img
-                                    src={it.product.image}
-                                    alt={it.product.title}
-                                    className="w-10 h-10 object-cover rounded-lg border border-gray-200 flex-shrink-0"
-                                  />
-                                )}
-                                <div className="flex-1 min-w-0">
-                                  <p className="text-gray-900 font-medium truncate">{it.product?.title || 'Skincare Item'}</p>
-                                  <p className="text-[11px] text-gray-500">Qty: {it.quantity} &times; ₹{it.product?.price}</p>
+                            {ord.items?.map((it, idx) => {
+                              const itemTitle = it.title || it.product?.title || 'Skincare Item';
+                              const itemPrice = Number(it.price ?? it.product?.price ?? 0);
+                              const itemImg = it.image || it.product?.image;
+                              return (
+                                <div
+                                  key={idx}
+                                  className="flex items-center gap-3 p-2 bg-gray-50 rounded-xl border border-gray-200/60"
+                                >
+                                  {itemImg && (
+                                    <img
+                                      src={resolveMediaUrl(itemImg)}
+                                      alt={itemTitle}
+                                      className="w-10 h-10 object-cover rounded-lg border border-gray-200 flex-shrink-0"
+                                    />
+                                  )}
+                                  <div className="flex-1 min-w-0">
+                                    <p className="text-gray-900 font-medium truncate">{itemTitle}</p>
+                                    <p className="text-[11px] text-gray-500">Qty: {it.quantity} &times; ₹{itemPrice}</p>
+                                  </div>
+                                  <span className="font-bold text-gray-900">₹{itemPrice * it.quantity}</span>
                                 </div>
-                                <span className="font-bold text-gray-900">₹{(it.product?.price || 0) * it.quantity}</span>
-                              </div>
-                            ))}
+                              );
+                            })}
                           </div>
                         </div>
 
@@ -1116,6 +1192,26 @@ export default function AdminDashboard({ onNavigateHome }) {
                                 className="w-full py-1 text-[10px] text-gray-500 hover:text-[#5B0868] underline"
                               >
                                 Reset to Processing
+                              </button>
+                            )}
+                            {ord.paymentMethod === 'RAZORPAY' && ord.razorpayOrderId && !['PAID', 'PAYMENT_VERIFIED', 'REFUNDED'].includes(ord.paymentStatus) && (
+                              <button
+                                type="button"
+                                onClick={() => handleReconcileOrderPayment(ord.id)}
+                                disabled={reconcilingOrderId === ord.id}
+                                className="w-full py-1.5 px-2 rounded-lg text-[11px] font-bold bg-purple-50 hover:bg-purple-100 text-[#5B0868] border border-purple-200 transition-colors cursor-pointer disabled:opacity-50"
+                              >
+                                {reconcilingOrderId === ord.id ? 'Reconciling...' : 'Reconcile Razorpay'}
+                              </button>
+                            )}
+                            {ord.paymentMethod === 'RAZORPAY' && ord.razorpayPaymentId && ['PAID', 'PAYMENT_VERIFIED'].includes(ord.paymentStatus) && (
+                              <button
+                                type="button"
+                                onClick={() => handleRefundRazorpayOrder(ord)}
+                                disabled={refundingOrderId === ord.id}
+                                className="w-full py-1.5 px-2 rounded-lg text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 transition-colors cursor-pointer disabled:opacity-50"
+                              >
+                                {refundingOrderId === ord.id ? 'Refunding...' : 'Refund via Razorpay'}
                               </button>
                             )}
                           </div>
@@ -1638,7 +1734,7 @@ export default function AdminDashboard({ onNavigateHome }) {
                 { id: 'SOURCING', label: 'Apiary Sourcing', icon: Compass },
                 { id: 'TESTIMONIALS', label: `Patron Reviews (${siteContent.testimonials?.length || 0})`, icon: Star },
                 { id: 'COUPONS', label: `Coupons & Offers (${siteContent.coupons?.length || 0})`, icon: Percent },
-                { id: 'GATEWAYS', label: 'Concierge & UPI', icon: MessageCircle }
+                { id: 'GATEWAYS', label: 'Concierge & Gateways', icon: MessageCircle }
               ].map((sub) => {
                 const Icon = sub.icon;
                 const isActive = siteCmsSubTab === sub.id;
@@ -2125,6 +2221,35 @@ export default function AdminDashboard({ onNavigateHome }) {
                       className="w-full p-2.5 bg-white border border-gray-200 rounded-xl text-gray-900 font-mono"
                       placeholder="https://good-bee.vercel.app"
                     />
+                  </div>
+
+                  <div className="p-4 rounded-xl bg-white border border-gray-200 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-xs text-gray-900">Razorpay Payment Gateway Status</span>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                          razorpayStatus.configured
+                            ? razorpayStatus.mode === 'live'
+                              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                              : 'bg-amber-50 text-amber-800 border border-amber-200'
+                            : 'bg-gray-100 text-gray-700 border border-gray-200'
+                        }`}
+                      >
+                        {razorpayStatus.configured
+                          ? razorpayStatus.mode === 'live'
+                            ? 'Live Mode Active'
+                            : 'Test Mode Active'
+                          : 'Credentials Pending'}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-gray-600">
+                      {razorpayStatus.configured
+                        ? `Key ID: ${razorpayStatus.keyId} • Webhook secret: ${razorpayStatus.webhookConfigured ? 'Configured' : 'Not set'}`
+                        : 'Set RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, and RAZORPAY_WEBHOOK_SECRET in server/.env (or Render environment) to enable Razorpay Checkout.'}
+                    </p>
+                    <p className="text-[10px] text-gray-500 font-mono">
+                      Webhook Endpoint: /api/v1/orders/razorpay/webhook
+                    </p>
                   </div>
                 </div>
               )}
