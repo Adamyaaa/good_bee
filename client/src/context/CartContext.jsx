@@ -23,6 +23,28 @@ export const CartProvider = ({ children }) => {
   const [promoterCode, setPromoterCode] = useState(() => localStorage.getItem('goodbee_coupon') || '');
   const [isDiscountApplied, setIsDiscountApplied] = useState(() => Boolean(localStorage.getItem('goodbee_coupon')));
   const [couponFeedback, setCouponFeedback] = useState({ message: '', isError: false });
+  const [remoteCoupons, setRemoteCoupons] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    const loadCoupons = () => {
+      if (import.meta.env && import.meta.env.VITE_OFFLINE_DEMO === 'true') return;
+      fetch('/api/v1/config/public')
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (active && Array.isArray(data?.site?.coupons)) {
+            setRemoteCoupons(data.site.coupons);
+          }
+        })
+        .catch(() => {});
+    };
+    loadCoupons();
+    window.addEventListener('goodbee_site_content_updated', loadCoupons);
+    return () => {
+      active = false;
+      window.removeEventListener('goodbee_site_content_updated', loadCoupons);
+    };
+  }, []);
 
   // Authentication gating modal state
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
@@ -34,14 +56,41 @@ export const CartProvider = ({ children }) => {
     } catch (e) {}
   }, [items]);
 
-  // Valid Coupons & Rules Matrix (SHOP-20, SHOP-21)
-  const VALID_COUPONS = {
-    'BOTANICAL10': { discountPct: 10, minSubtotal: 0, description: '10% Off Sitewide' },
-    'BEE10': { discountPct: 10, minSubtotal: 0, description: '10% Welcome Privilege' },
-    'ELENA10': { discountPct: 10, minSubtotal: 0, description: '10% Brand Ambassador Discount' },
-    'HONEY15': { discountPct: 15, minSubtotal: 0, description: '15% First Order Surprise' },
-    'PUREBEE15': { discountPct: 15, minSubtotal: 1500, description: '15% Off Orders Above ₹1,500' }
-  };
+  // Valid Coupons & Rules Matrix (SHOP-20, SHOP-21) merged with live Admin CMS coupons
+  const VALID_COUPONS = React.useMemo(() => {
+    const merged = {
+      'BOTANICAL10': { discountPct: 10, minSubtotal: 0, description: '10% Off Sitewide' },
+      'BEE10': { discountPct: 10, minSubtotal: 0, description: '10% Welcome Privilege' },
+      'ELENA10': { discountPct: 10, minSubtotal: 0, description: '10% Brand Ambassador Discount' },
+      'HONEY15': { discountPct: 15, minSubtotal: 0, description: '15% First Order Surprise' },
+      'PUREBEE15': { discountPct: 15, minSubtotal: 1500, description: '15% Off Orders Above ₹1,500' }
+    };
+    if (Array.isArray(remoteCoupons)) {
+      remoteCoupons.forEach((c) => {
+        if (!c?.code) return;
+        const code = String(c.code).trim().toUpperCase();
+        if (c.active === false) {
+          delete merged[code];
+        } else {
+          merged[code] = {
+            discountPct: Number(c.discountPct || 0),
+            minSubtotal: Number(c.minOrder ?? c.minSubtotal ?? 0),
+            description: c.description || `${Number(c.discountPct || 0)}% Off`
+          };
+        }
+      });
+    }
+    return merged;
+  }, [remoteCoupons]);
+
+  const availableCoupons = React.useMemo(
+    () =>
+      Object.entries(VALID_COUPONS).map(([code, meta]) => ({
+        code,
+        ...meta
+      })),
+    [VALID_COUPONS]
+  );
 
   /**
    * SHOP-11: Clamped Add to Cart
@@ -218,7 +267,8 @@ export const CartProvider = ({ children }) => {
         shipping,
         total,
         itemCount,
-        VALID_COUPONS
+        VALID_COUPONS,
+        availableCoupons
       }}
     >
       {children}

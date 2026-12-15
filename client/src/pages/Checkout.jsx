@@ -7,7 +7,7 @@ import { upsertAbandonedCartSession, clearAbandonedCartSession } from '../utils/
 import DynamicPaymentQrModal from '../components/storefront/DynamicPaymentQrModal';
 import { GoodBeeApi } from '../services/api';
 import { resolveMediaUrl } from '../utils/mediaUrl';
-import { ShieldCheck, QrCode, CheckCircle2, MessageCircle, ArrowLeft, ArrowRight, MapPin, Zap, Loader2, CreditCard, AlertCircle, RefreshCw } from 'lucide-react';
+import { ShieldCheck, QrCode, CheckCircle2, MessageCircle, ArrowLeft, ArrowRight, MapPin, Zap, Loader2, CreditCard, AlertCircle, RefreshCw, Tag } from 'lucide-react';
 import { loadRazorpayCheckoutScript } from '../utils/razorpayLoader';
 import confetti from 'canvas-confetti';
 
@@ -37,7 +37,20 @@ const SAVED_ADDRESS_PRESETS = [
 ];
 
 export default function Checkout({ onBack, onNavigateHome }) {
-  const { items, subtotal, discount, shipping, total, promoterCode, clearCart } = useCart();
+  const {
+    items,
+    subtotal,
+    discount,
+    shipping,
+    total,
+    promoterCode,
+    applyPromoCode,
+    removePromoCode,
+    isDiscountApplied,
+    couponFeedback,
+    availableCoupons,
+    clearCart
+  } = useCart();
   const { user, token } = useAuth();
   const { locationInfo } = useLocationInfo();
   const { visitorPhone, effectivePhone } = useVisitorContact();
@@ -93,6 +106,46 @@ export default function Checkout({ onBack, onNavigateHome }) {
   const [whatsappSupportUrl, setWhatsappSupportUrl] = useState('');
   const [showQrModal, setShowQrModal] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState(null);
+  const [couponInput, setCouponInput] = useState(promoterCode || '');
+  const [localCouponFeedback, setLocalCouponFeedback] = useState({ message: '', isError: false });
+
+  useEffect(() => {
+    setCouponInput(promoterCode || '');
+  }, [promoterCode]);
+
+  const resetPendingGatewaySessionIfUnpaid = () => {
+    if (activeOrder && !['PAID', 'PAYMENT_VERIFIED', 'REFUNDED'].includes(activeOrder.paymentStatus)) {
+      setActiveOrder(null);
+      setCheckoutToken('');
+      setActiveOrderFingerprint('');
+      setPaymentNotice('');
+    }
+  };
+
+  const handleApplyCheckoutCoupon = (e) => {
+    e?.preventDefault?.();
+    const res = applyPromoCode(couponInput);
+    setLocalCouponFeedback({ message: res.message, isError: !res.success });
+    if (res.success) {
+      resetPendingGatewaySessionIfUnpaid();
+    }
+  };
+
+  const handleQuickApplyCoupon = (code) => {
+    setCouponInput(code);
+    const res = applyPromoCode(code);
+    setLocalCouponFeedback({ message: res.message, isError: !res.success });
+    if (res.success) {
+      resetPendingGatewaySessionIfUnpaid();
+    }
+  };
+
+  const handleRemoveCheckoutCoupon = () => {
+    removePromoCode();
+    setCouponInput('');
+    setLocalCouponFeedback({ message: '', isError: false });
+    resetPendingGatewaySessionIfUnpaid();
+  };
 
   useEffect(() => {
     let active = true;
@@ -1218,6 +1271,107 @@ Action: Please print lot batch certificate and initiate packaging.`;
                   </span>
                 </div>
               ))}
+            </div>
+
+            {/* Promo / Coupon Code Application */}
+            <div className="pt-2 border-t border-gray-100 space-y-2.5">
+              <form onSubmit={handleApplyCheckoutCoupon} className="space-y-1.5">
+                <label
+                  htmlFor="checkout-coupon-input"
+                  className="block text-[11px] font-bold uppercase tracking-wider text-gray-600"
+                >
+                  Promo or Referral Coupon Code
+                </label>
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                    <Tag className="w-3.5 h-3.5 text-[#5B0868] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      id="checkout-coupon-input"
+                      name="couponCode"
+                      type="text"
+                      autoCorrect="off"
+                      autoCapitalize="characters"
+                      spellCheck={false}
+                      value={couponInput}
+                      onChange={(e) => {
+                        setCouponInput(e.target.value.toUpperCase());
+                        if (localCouponFeedback.message) {
+                          setLocalCouponFeedback({ message: '', isError: false });
+                        }
+                      }}
+                      placeholder="Enter code (e.g. BOTANICAL10)"
+                      className="w-full pl-8 pr-3 py-2 bg-[#FAF7F2] border border-brand-gold/30 rounded-xl text-[16px] sm:text-xs uppercase font-mono text-[#1A1918] focus:outline-none focus:border-[#5B0868] focus:bg-white"
+                      data-testid="checkout-coupon-input"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 bg-[#5B0868] hover:bg-[#480653] text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-colors cursor-pointer"
+                    data-testid="checkout-apply-coupon-btn"
+                  >
+                    Apply
+                  </button>
+                </div>
+              </form>
+
+              {isDiscountApplied ? (
+                <div
+                  aria-live="polite"
+                  className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900 flex items-center justify-between gap-2"
+                >
+                  <div className="flex items-center gap-1.5 font-medium">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
+                    <span>
+                      Applied <strong>{promoterCode}</strong> (-₹{discount.toLocaleString('en-IN')})
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleRemoveCheckoutCoupon}
+                    className="text-emerald-800 hover:text-emerald-950 underline text-[10px] font-bold cursor-pointer"
+                    data-testid="checkout-remove-coupon-btn"
+                  >
+                    Remove
+                  </button>
+                </div>
+              ) : (localCouponFeedback.message || couponFeedback.message) ? (
+                <div
+                  role={localCouponFeedback.isError || couponFeedback.isError ? 'alert' : 'status'}
+                  className={`p-2.5 rounded-xl text-[11px] flex items-center gap-1.5 ${
+                    localCouponFeedback.isError || couponFeedback.isError
+                      ? 'bg-rose-50 border border-rose-200 text-rose-800'
+                      : 'bg-emerald-50 border border-emerald-200 text-emerald-800'
+                  }`}
+                >
+                  {localCouponFeedback.isError || couponFeedback.isError ? (
+                    <AlertCircle className="w-3.5 h-3.5 text-rose-600 flex-shrink-0" />
+                  ) : (
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
+                  )}
+                  <span>{localCouponFeedback.message || couponFeedback.message}</span>
+                </div>
+              ) : null}
+
+              {Array.isArray(availableCoupons) && availableCoupons.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  <span className="text-[10px] font-semibold text-gray-500">Available:</span>
+                  {availableCoupons.slice(0, 4).map((cp) => (
+                    <button
+                      key={cp.code}
+                      type="button"
+                      onClick={() => handleQuickApplyCoupon(cp.code)}
+                      className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold border transition-colors cursor-pointer ${
+                        isDiscountApplied && promoterCode === cp.code
+                          ? 'bg-[#5B0868] text-white border-[#5B0868]'
+                          : 'bg-[#FAF7F2] hover:bg-purple-50 text-[#5B0868] border-brand-gold/30'
+                      }`}
+                      title={cp.description || `${cp.discountPct}% off`}
+                    >
+                      {cp.code} ({cp.discountPct}% off)
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className="space-y-2 text-xs border-t border-gray-100 pt-4 text-gray-700">

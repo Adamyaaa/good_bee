@@ -594,4 +594,34 @@ test('Razorpay integration QA checklist (config, pricing, verify, auth, webhooks
     assert.notEqual(retryData.razorpay.orderId, created.razorpay.orderId);
     assert.equal(retryData.order.paymentStatus, 'PENDING_PAYMENT');
   });
+
+  await t.test('8. Valid coupon code discounts total on server and charges exact discounted paise in Razorpay', async () => {
+    const qty = Math.max(1, Math.ceil(1600 / targetProduct.price));
+    const expectedSubtotal = targetProduct.price * qty;
+    const expectedDiscount = Math.round(expectedSubtotal * 0.15);
+    const expectedShipping = expectedSubtotal >= 999 ? 0 : 99;
+    const expectedTotal = expectedSubtotal - expectedDiscount + expectedShipping;
+
+    const res = await fetch(`${baseUrl}/api/v1/orders`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${customerToken}`
+      },
+      body: JSON.stringify({
+        items: [{ productId: targetProduct.id, quantity: qty }],
+        promoterCode: 'PUREBEE15',
+        customerName: 'Coupon Tester',
+        customerEmail: 'customer@goodbee.com',
+        customerPhone: '+919876543204',
+        paymentMethod: 'RAZORPAY'
+      })
+    });
+    assert.equal(res.status, 201);
+    const data = await res.json();
+    assert.equal(data.order.promoterCode, 'PUREBEE15');
+    assert.equal(data.order.discount, expectedDiscount);
+    assert.equal(data.order.total, expectedTotal);
+    assert.equal(data.razorpay.amount, expectedTotal * 100);
+  });
 });
