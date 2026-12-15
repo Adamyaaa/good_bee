@@ -3,6 +3,7 @@ import { INITIAL_PRODUCTS } from './api';
 import { validatePasswordForRegistration } from '../utils/passwordStrength';
 import { CONCERNS_DATA } from '../data/concernsData';
 import { BRANDING_ASSETS, STORE_POLICIES, evaluatePincodeLocal } from '../data/storePolicies';
+import { extractPhoneDigits, formatIndianDisplayPhone, isValidMobileNumber } from '../utils/phone';
 
 // Initial Mock Storage Seeds
 const DEFAULT_USERS = [
@@ -1318,6 +1319,50 @@ export async function handleMockApiRequest(url, init = {}) {
     return jsonResponse(res, res.valid ? 200 : 400);
   }
 
+  if (path === '/api/v1/config/visitor-phone' && method === 'POST') {
+    if (!isValidMobileNumber(body.phone)) {
+      return jsonResponse({ error: 'Please enter a valid 10-digit mobile number.' }, 400);
+    }
+    const normalizedPhone = extractPhoneDigits(body.phone);
+    const displayPhone = formatIndianDisplayPhone(normalizedPhone);
+    const now = new Date().toISOString();
+    const currentUser = JSON.parse(localStorage.getItem('goodbee_user') || 'null');
+    const leads = getStored('goodbee_visitor_leads', []);
+    const idx = leads.findIndex((l) => l.normalizedPhone === normalizedPhone);
+    let lead;
+    if (idx >= 0) {
+      lead = {
+        ...leads[idx],
+        phone: displayPhone,
+        source: body.source || leads[idx].source || 'STARTUP_PROMPT',
+        userId: currentUser?.id || leads[idx].userId || null,
+        userName: currentUser?.name || leads[idx].userName || '',
+        voucherCode: body.voucherCode || leads[idx].voucherCode || '',
+        submissionCount: Number(leads[idx].submissionCount || 1) + 1,
+        lastSeenAt: now
+      };
+      leads[idx] = lead;
+    } else {
+      lead = {
+        id: `lead_${normalizedPhone}`,
+        phone: displayPhone,
+        normalizedPhone,
+        source: String(body.source || 'STARTUP_PROMPT').toUpperCase(),
+        userId: currentUser?.id || null,
+        userName: currentUser?.name || '',
+        voucherCode: String(body.voucherCode || '').toUpperCase(),
+        notes: '',
+        status: 'NEW',
+        submissionCount: 1,
+        lastSeenAt: now,
+        createdAt: now
+      };
+      leads.unshift(lead);
+    }
+    setStored('goodbee_visitor_leads', leads);
+    return jsonResponse({ ok: true, phone: displayPhone, normalizedPhone, lead }, 201);
+  }
+
   // 3. Products: Catalog
   if (path === '/api/v1/products' && method === 'GET') {
     let list = getStored('goodbee_products', INITIAL_PRODUCTS);
@@ -1422,8 +1467,10 @@ export async function handleMockApiRequest(url, init = {}) {
     const totalRevenue = orders.reduce((sum, o) => sum + (o.total || 0), 125400);
     const pendingOrders = orders.filter((o) => o.status === 'PROCESSING').length;
     const lowStock = products.filter((p) => (p.stock ?? 25) <= (p.lowStockThreshold || 10)).length;
+    const visitorLeads = getStored('goodbee_visitor_leads', []);
 
     return jsonResponse({
+      visitorLeadsCount: visitorLeads.length,
       metrics: {
         totalRevenue,
         totalOrders: orders.length,
@@ -1588,6 +1635,46 @@ export async function handleMockApiRequest(url, init = {}) {
       setStored('goodbee_config', body);
       return jsonResponse({ message: 'Settings saved successfully.', config: body });
     }
+  }
+
+  // 14.1 Admin: Visitor Phone Leads
+  if (path === '/api/v1/admin/visitor-leads' && method === 'GET') {
+    let leads = getStored('goodbee_visitor_leads', []);
+    const status = searchParams.get('status');
+    const search = (searchParams.get('search') || '').trim().toLowerCase();
+    if (status && status !== 'ALL') {
+      leads = leads.filter((l) => (l.status || 'NEW').toUpperCase() === status.toUpperCase());
+    }
+    if (search) {
+      const digits = search.replace(/\D/g, '');
+      leads = leads.filter(
+        (l) =>
+          l.phone?.toLowerCase().includes(search) ||
+          (digits && l.normalizedPhone?.includes(digits)) ||
+          l.userName?.toLowerCase().includes(search) ||
+          l.source?.toLowerCase().includes(search)
+      );
+    }
+    return jsonResponse({ count: leads.length, leads });
+  }
+
+  if (path.startsWith('/api/v1/admin/visitor-leads/') && method === 'PUT') {
+    const id = path.split('/')[5];
+    const leads = getStored('goodbee_visitor_leads', []);
+    const idx = leads.findIndex((l) => l.id === id);
+    if (idx === -1) return jsonResponse({ error: 'Visitor lead not found.' }, 404);
+    if (body.status) leads[idx].status = String(body.status).toUpperCase();
+    if (body.notes !== undefined) leads[idx].notes = String(body.notes);
+    setStored('goodbee_visitor_leads', leads);
+    return jsonResponse({ message: 'Visitor lead updated.', lead: leads[idx] });
+  }
+
+  if (path.startsWith('/api/v1/admin/visitor-leads/') && method === 'DELETE') {
+    const id = path.split('/')[5];
+    const leads = getStored('goodbee_visitor_leads', []);
+    const next = leads.filter((l) => l.id !== id);
+    setStored('goodbee_visitor_leads', next);
+    return jsonResponse({ message: 'Visitor lead removed.', id });
   }
 
   // 14.1 Admin: Wholesalers Management

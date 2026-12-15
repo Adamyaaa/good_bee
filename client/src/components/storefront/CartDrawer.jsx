@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { X, Trash2, Plus, Minus, ArrowRight, ShieldCheck, Tag, MessageCircle, CheckCircle2, AlertCircle } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
+import { useVisitorContact } from '../../context/VisitorContactContext';
 import { resolveMediaUrl } from '../../utils/mediaUrl';
 
 export default function CartDrawer({ onCheckout }) {
+  const { effectivePhone } = useVisitorContact();
   const {
     items,
     isDrawerOpen,
@@ -40,7 +42,9 @@ export default function CartDrawer({ onCheckout }) {
   // SHOP-44 & SHOP-45: WhatsApp Concierge Order Payload Generator
   const cleanPhone = '919963075000';
   const itemsText = items.map((it) => `• ${it.quantity}x ${it.title} (₹${(it.price * it.quantity).toLocaleString('en-IN')})`).join('\n');
-  const waCartMsg = `*Hello Good Bee Concierge, I would like to place an order via WhatsApp:*
+  const waCartMsg = `*Hello Good Bee Concierge, I would like to place an order via WhatsApp:*${
+    effectivePhone ? `\n*Customer Number:* ${effectivePhone}` : ''
+  }
 ━━━━━━━━━━━━━━━━━━━━
 ${itemsText}
 ━━━━━━━━━━━━━━━━━━━━

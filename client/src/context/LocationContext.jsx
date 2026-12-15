@@ -5,7 +5,6 @@ import { useAuth } from './AuthContext';
 const LocationContext = createContext();
 
 const LOCATION_STORAGE_KEY = 'goodbee_user_location';
-const DISMISSED_KEY = 'goodbee_location_prompt_dismissed';
 
 function readStoredLocation() {
   try {
@@ -56,10 +55,9 @@ async function reverseGeocodeCoords(lat, lon) {
   return { postcode: '', city: '', state: '' };
 }
 
-export function LocationProvider({ children, splashDone = true }) {
+export function LocationProvider({ children }) {
   const { user } = useAuth();
   const [locationInfo, setLocationInfo] = useState(readStoredLocation);
-  const [isLocationPromptOpen, setIsLocationPromptOpen] = useState(false);
   const [detecting, setDetecting] = useState(false);
   const [locationError, setLocationError] = useState('');
 
@@ -88,18 +86,7 @@ export function LocationProvider({ children, splashDone = true }) {
     }
   }, [user?.pincode, user?.city, user?.state, locationInfo]);
 
-  // Show shopping-app location permission prompt right after the 0.75s splash finishes (first visit)
-  useEffect(() => {
-    if (!splashDone) return;
-    if (locationInfo?.pincode) return;
-    try {
-      if (localStorage.getItem(DISMISSED_KEY) === '1') return;
-    } catch {}
-    const timer = setTimeout(() => {
-      setIsLocationPromptOpen(true);
-    }, 180);
-    return () => clearTimeout(timer);
-  }, [splashDone, locationInfo?.pincode]);
+  // Pincode & GPS detection remain available manually from Checkout & My Account (no startup popup).
 
   const setPincodeManually = async (rawPincode, overrides = {}) => {
     setLocationError('');
@@ -123,10 +110,6 @@ export function LocationProvider({ children, splashDone = true }) {
         updatedAt: new Date().toISOString()
       };
       setLocationInfo(nextLocation);
-      try {
-        localStorage.removeItem(DISMISSED_KEY);
-      } catch {}
-      setIsLocationPromptOpen(false);
       return nextLocation;
     } finally {
       setDetecting(false);
@@ -158,10 +141,6 @@ export function LocationProvider({ children, splashDone = true }) {
               updatedAt: new Date().toISOString()
             };
             setLocationInfo(nextLocation);
-            try {
-              localStorage.removeItem(DISMISSED_KEY);
-            } catch {}
-            setIsLocationPromptOpen(false);
           } else {
             setLocationError(
               geo.city
@@ -187,25 +166,15 @@ export function LocationProvider({ children, splashDone = true }) {
     );
   };
 
-  const dismissPrompt = () => {
-    try {
-      localStorage.setItem(DISMISSED_KEY, '1');
-    } catch {}
-    setIsLocationPromptOpen(false);
-  };
-
   return (
     <LocationContext.Provider
       value={{
         locationInfo,
-        isLocationPromptOpen,
-        setIsLocationPromptOpen,
         detecting,
         locationError,
         setLocationError,
         requestGpsLocation,
-        setPincodeManually,
-        dismissPrompt
+        setPincodeManually
       }}
     >
       {children}

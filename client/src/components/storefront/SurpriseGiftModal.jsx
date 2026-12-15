@@ -1,23 +1,41 @@
 import React, { useState, useEffect } from 'react';
 import { Gift, X, Check, ArrowRight, ShieldCheck, Heart } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { useVisitorContact } from '../../context/VisitorContactContext';
+import { extractPhoneDigits, isValidMobileNumber } from '../../utils/phone';
 
 export default function SurpriseGiftModal({ isOpen, onClose }) {
-  const [mobileNumber, setMobileNumber] = useState('');
+  const visitorContact = useVisitorContact();
+  const [mobileNumber, setMobileNumber] = useState(visitorContact?.visitorPhoneDigits || '');
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
 
-  const handleReveal = (e) => {
+  useEffect(() => {
+    if (visitorContact?.visitorPhoneDigits && !mobileNumber) {
+      setMobileNumber(visitorContact.visitorPhoneDigits);
+    }
+  }, [visitorContact?.visitorPhoneDigits]);
+
+  const handleReveal = async (e) => {
     e.preventDefault();
-    const cleanNumber = mobileNumber.replace(/[^0-9]/g, '');
-    if (cleanNumber.length < 10) {
+    const cleanNumber = extractPhoneDigits(mobileNumber);
+    if (!isValidMobileNumber(cleanNumber)) {
       setError('Please enter a valid 10-digit WhatsApp number.');
       return;
     }
 
     setError('');
     setIsSubmitted(true);
+
+    if (visitorContact?.submitVisitorPhone) {
+      visitorContact
+        .submitVisitorPhone(cleanNumber, {
+          source: 'SURPRISE_GIFT',
+          voucherCode: 'PUREBEE15'
+        })
+        .catch(() => {});
+    }
 
     // Save lead in localStorage for Admin inspection
     try {

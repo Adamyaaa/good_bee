@@ -7,6 +7,7 @@ import { resolveMediaUrl } from '../utils/mediaUrl';
 import WholesalerManager from '../components/admin/WholesalerManager';
 import SupplierApprovalQueue from '../components/admin/SupplierApprovalQueue';
 import RoleAccessManager from '../components/admin/RoleAccessManager';
+import VisitorLeadsManager from '../components/admin/VisitorLeadsManager';
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -61,6 +62,7 @@ export default function AdminDashboard({ onNavigateHome }) {
   const [wholesalers, setWholesalers] = useState([]);
   const [submissions, setSubmissions] = useState([]);
   const [roleApplications, setRoleApplications] = useState([]);
+  const [visitorLeads, setVisitorLeads] = useState([]);
   const [productSearch, setProductSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [salesReportTimeframe, setSalesReportTimeframe] = useState('ALL'); // 'THIS_MONTH', 'LAST_30_DAYS', 'ALL'
@@ -292,6 +294,13 @@ export default function AdminDashboard({ onNavigateHome }) {
         const resApps = await fetch('/api/v1/admin/role-applications', { headers });
         const appsData = await resApps.json();
         if (Array.isArray(appsData.applications)) setRoleApplications(appsData.applications);
+      } catch (e) {}
+
+      // Load Captured Storefront Visitor Phone Numbers
+      try {
+        const resLeads = await fetch('/api/v1/admin/visitor-leads', { headers });
+        const leadsData = await resLeads.json();
+        if (Array.isArray(leadsData.leads)) setVisitorLeads(leadsData.leads);
       } catch (e) {}
     } catch (err) {
       console.error(err);
@@ -687,6 +696,7 @@ export default function AdminDashboard({ onNavigateHome }) {
   const pendingOrdersCount = orders.filter((o) => o.status === 'PROCESSING').length;
   const pendingSubmissionsCount = submissions.filter((s) => s.status === 'PENDING_REVIEW' || s.status === 'PENDING').length;
   const pendingRoleAppsCount = roleApplications.filter((a) => a.status === 'PENDING').length;
+  const newVisitorLeadsCount = visitorLeads.filter((l) => (l.status || 'NEW') === 'NEW').length;
 
   const filteredProducts = products.filter((p) => {
     const matchesCat = categoryFilter === 'All' || p.category === categoryFilter;
@@ -747,6 +757,7 @@ export default function AdminDashboard({ onNavigateHome }) {
               badge: pendingRoleAppsCount > 0
             },
             { id: 'ORDERS', label: `Customer Orders (${pendingOrdersCount})`, icon: ShoppingBag, badge: pendingOrdersCount > 0 },
+            { id: 'VISITOR_LEADS', label: `Visitor Numbers (${visitorLeads.length})`, icon: Phone, badge: newVisitorLeadsCount > 0 },
             { id: 'ABANDONED_CARTS', label: `Abandoned Carts (${abandonedCarts.length})`, icon: ShoppingCart, badge: abandonedCarts.length > 0 },
             { id: 'WHOLESALERS', label: `Wholesaler Matrix & Margins (${wholesalers.length || 14})`, icon: Building2 },
             { id: 'SUBMISSIONS', label: `Supplier Proposals (${pendingSubmissionsCount})`, icon: FlaskConical, badge: pendingSubmissionsCount > 0 },
@@ -1172,7 +1183,9 @@ export default function AdminDashboard({ onNavigateHome }) {
                             <span className="font-serif font-bold text-base text-gray-900 block">
                               {cart.customerName || 'Shopper'}
                             </span>
-                            <span className="text-xs text-gray-500">{cart.customerPhone || 'Phone unprovided'} • {cart.city || 'District detected'}, {cart.state || 'India'}</span>
+                            <span className="text-xs text-gray-500">
+                              {cart.customerPhone || 'Phone unprovided'} • {cart.city ? `${cart.city}, ${cart.state || 'India'}` : 'Browsing Storefront'}
+                            </span>
                           </div>
                           <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-200">
                             Left Out Cart
@@ -1199,7 +1212,7 @@ export default function AdminDashboard({ onNavigateHome }) {
                         </div>
 
                         <div className="flex items-center justify-between text-[11px] text-gray-400">
-                          <span>Postal Destination: <strong className="text-gray-700">{cart.pincode || '400050'}</strong></span>
+                          <span>Postal Destination: <strong className="text-gray-700">{cart.pincode || 'Not entered yet'}</strong></span>
                           <span>{new Date(cart.abandonedAt || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                         </div>
                       </div>
@@ -1237,6 +1250,19 @@ export default function AdminDashboard({ onNavigateHome }) {
               </div>
             )}
           </div>
+        )}
+
+        {/* VISITOR MOBILE & WHATSAPP LEADS TAB */}
+        {activeTab === 'VISITOR_LEADS' && (
+          <VisitorLeadsManager
+            leads={visitorLeads}
+            token={token}
+            onRefresh={loadAllAdminData}
+            onNotice={(msg) => {
+              setActionSuccess(msg);
+              setTimeout(() => setActionSuccess(''), 3000);
+            }}
+          />
         )}
 
         {/* USER ROLES & ACCESS PROMOTION TOWER */}

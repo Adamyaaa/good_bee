@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 import { useLocationInfo } from '../context/LocationContext';
+import { useVisitorContact } from '../context/VisitorContactContext';
 import { STORE_POLICIES } from '../data/storePolicies';
 import { resolveMediaUrl } from '../utils/mediaUrl';
 import {
@@ -33,6 +34,7 @@ export default function CustomerPortal({ onNavigateHome, onBuyNow, onOpenTrackOr
   const { addToCart } = useCart();
   const { wishlistProducts, removeFromWishlist } = useWishlist();
   const { locationInfo, setPincodeManually, requestGpsLocation, detecting } = useLocationInfo();
+  const { visitorPhone } = useVisitorContact();
 
   const [activeTab, setActiveTab] = useState('orders');
   const [orders, setOrders] = useState([]);
@@ -45,7 +47,7 @@ export default function CustomerPortal({ onNavigateHome, onBuyNow, onOpenTrackOr
 
   const [profileForm, setProfileForm] = useState({
     name: user?.name || '',
-    phone: user?.phone || '',
+    phone: user?.phone || visitorPhone || '',
     street: defaultAddr?.street || '',
     city: user?.city || defaultAddr?.city || locationInfo?.city || '',
     state: user?.state || defaultAddr?.state || locationInfo?.state || '',
@@ -59,13 +61,13 @@ export default function CustomerPortal({ onNavigateHome, onBuyNow, onOpenTrackOr
     const addr = Array.isArray(user?.addresses) && user.addresses.length > 0 ? user.addresses[0] : {};
     setProfileForm((prev) => ({
       name: user?.name || prev.name || '',
-      phone: user?.phone || prev.phone || '',
+      phone: user?.phone || visitorPhone || prev.phone || '',
       street: addr?.street || prev.street || '',
       city: user?.city || addr?.city || locationInfo?.city || prev.city || '',
       state: user?.state || addr?.state || locationInfo?.state || prev.state || '',
       pincode: user?.pincode || addr?.pincode || locationInfo?.pincode || prev.pincode || ''
     }));
-  }, [user?.id, user?.name, user?.phone, user?.city, user?.state, user?.pincode, user?.addresses, locationInfo?.pincode, locationInfo?.city, locationInfo?.state]);
+  }, [user?.id, user?.name, user?.phone, visitorPhone, user?.city, user?.state, user?.pincode, user?.addresses, locationInfo?.pincode, locationInfo?.city, locationInfo?.state]);
 
   // Fetch customer order history
   useEffect(() => {

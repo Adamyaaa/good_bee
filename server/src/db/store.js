@@ -917,6 +917,7 @@ class DataStore {
 
     this.roleApplications = [];
     this.mediaAssets = [];
+    this.visitorLeads = [];
 
     this.initialized = true;
   }

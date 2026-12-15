@@ -29,7 +29,10 @@ import {
   updateUserById,
   listRoleApplications,
   findRoleApplication,
-  updateRoleApplication
+  updateRoleApplication,
+  listVisitorLeads,
+  updateVisitorLead,
+  deleteVisitorLead
 } from '../db/repo.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { ROLES, PRODUCT_STATUS } from '../config/constants.js';
@@ -43,12 +46,13 @@ router.use(requireAuth, requireRole([ROLES.ADMIN]));
 // GET /api/v1/admin/analytics - High-level metrics
 router.get('/analytics', async (req, res, next) => {
   try {
-    const [orders, products, submissions, users, config] = await Promise.all([
+    const [orders, products, submissions, users, config, visitorLeads] = await Promise.all([
       listOrders(),
       listProducts(),
       listSubmissions(),
       listUsers(),
-      getPlatformConfig()
+      getPlatformConfig(),
+      listVisitorLeads()
     ]);
 
     const threshold = config.rules?.lowStockSafetyThreshold || 15;
@@ -70,6 +74,7 @@ router.get('/analytics', async (req, res, next) => {
       publishedProductsCount: products.filter((p) => p.status === PRODUCT_STATUS.PUBLISHED).length,
       pendingApprovalsCount,
       lowStockCount: lowStockProducts.length,
+      visitorLeadsCount: visitorLeads.length,
       metrics: {
         totalRevenue: grossOrderValue || totalRevenue,
         totalOrders: orders.length,
@@ -819,6 +824,53 @@ router.put('/restock-orders/:id/receive', async (req, res, next) => {
       message: `Batch received (+${existing.requestedQty} units added to stock) and supplier payout settled.`,
       restockOrder: updated
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/v1/admin/visitor-leads - List captured storefront visitor phone numbers
+router.get('/visitor-leads', async (req, res, next) => {
+  try {
+    const leads = await listVisitorLeads({
+      status: req.query.status || null,
+      search: req.query.search || ''
+    });
+    res.json({ count: leads.length, leads });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// PUT /api/v1/admin/visitor-leads/:id - Update visitor lead follow-up status or notes
+router.put('/visitor-leads/:id', async (req, res, next) => {
+  try {
+    const allowedStatuses = ['NEW', 'CONTACTED', 'CONVERTED'];
+    const rawStatus = req.body?.status !== undefined ? String(req.body.status).trim().toUpperCase() : undefined;
+    if (rawStatus !== undefined && !allowedStatuses.includes(rawStatus)) {
+      return res.status(400).json({ error: `Status must be one of: ${allowedStatuses.join(', ')}` });
+    }
+    const updated = await updateVisitorLead(req.params.id, {
+      status: rawStatus,
+      notes: req.body?.notes
+    });
+    if (!updated) {
+      return res.status(404).json({ error: 'Visitor lead not found.' });
+    }
+    res.json({ message: 'Visitor lead updated.', lead: updated });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// DELETE /api/v1/admin/visitor-leads/:id - Remove a visitor lead record
+router.delete('/visitor-leads/:id', async (req, res, next) => {
+  try {
+    const removed = await deleteVisitorLead(req.params.id);
+    if (!removed) {
+      return res.status(404).json({ error: 'Visitor lead not found.' });
+    }
+    res.json({ message: 'Visitor lead removed.', id: req.params.id });
   } catch (err) {
     next(err);
   }

@@ -416,3 +416,24 @@ CREATE TABLE IF NOT EXISTS media_assets (
 CREATE INDEX IF NOT EXISTS idx_media_assets_scope ON media_assets(scope);
 CREATE INDEX IF NOT EXISTS idx_media_assets_uploader ON media_assets(uploaded_by_user_id);
 CREATE INDEX IF NOT EXISTS idx_media_assets_created ON media_assets(created_at DESC);
+
+-- 14. Storefront Visitor Phone Leads Table
+CREATE TABLE IF NOT EXISTS visitor_leads (
+    id VARCHAR(64) PRIMARY KEY,
+    phone VARCHAR(32) NOT NULL,
+    normalized_phone VARCHAR(16) NOT NULL,
+    source VARCHAR(64) DEFAULT 'STARTUP_PROMPT',
+    user_id VARCHAR(64) REFERENCES users(id) ON DELETE SET NULL,
+    user_name VARCHAR(255),
+    voucher_code VARCHAR(64),
+    notes TEXT,
+    status VARCHAR(32) DEFAULT 'NEW',
+    submission_count INTEGER DEFAULT 1,
+    last_seen_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_visitor_leads_normalized_phone
+    ON visitor_leads(normalized_phone);
+CREATE INDEX IF NOT EXISTS idx_visitor_leads_last_seen
+    ON visitor_leads(last_seen_at DESC);

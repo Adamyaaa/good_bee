@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useLocationInfo } from '../context/LocationContext';
+import { useVisitorContact } from '../context/VisitorContactContext';
+import { upsertAbandonedCartSession, clearAbandonedCartSession } from '../utils/abandonedCart';
 import DynamicPaymentQrModal from '../components/storefront/DynamicPaymentQrModal';
 import { GoodBeeApi } from '../services/api';
 import { resolveMediaUrl } from '../utils/mediaUrl';
@@ -36,7 +38,8 @@ const SAVED_ADDRESS_PRESETS = [
 export default function Checkout({ onBack, onNavigateHome }) {
   const { items, subtotal, discount, shipping, total, promoterCode, clearCart } = useCart();
   const { user, token } = useAuth();
-  const { locationInfo, setIsLocationPromptOpen } = useLocationInfo();
+  const { locationInfo } = useLocationInfo();
+  const { visitorPhone, effectivePhone } = useVisitorContact();
 
   const savedAddr = Array.isArray(user?.addresses) && user.addresses.length > 0 ? user.addresses[0] : null;
 
@@ -46,13 +49,20 @@ export default function Checkout({ onBack, onNavigateHome }) {
   const [form, setForm] = useState({
     name: user ? user.name : '',
     email: user ? user.email : '',
-    phone: user ? user.phone : '',
+    phone: effectivePhone || (user ? user.phone : '') || '',
     street: savedAddr?.street || '402, High Street',
     city: initialCity,
     state: STATE_CITIES[initialState] ? initialState : 'Other State / UT',
     pincode: locationInfo?.pincode || user?.pincode || savedAddr?.pincode || '400001',
     paymentMethod: 'DYNAMIC_UPI_QR'
   });
+
+  useEffect(() => {
+    const prefilled = user?.phone || visitorPhone || '';
+    if (prefilled && !form.phone) {
+      setForm((prev) => ({ ...prev, phone: prefilled }));
+    }
+  }, [user?.phone, visitorPhone, form.phone]);
 
   const [isCustomCity, setIsCustomCity] = useState(() => {
     const list = STATE_CITIES[STATE_CITIES[initialState] ? initialState : 'Other State / UT'] || [];
@@ -72,37 +82,19 @@ export default function Checkout({ onBack, onNavigateHome }) {
   // Record active checkout session for Abandoned Cart recovery
   useEffect(() => {
     if (items.length > 0 && !confirmedOrder) {
-      try {
-        const abandonedSession = {
-          id: `cart_${Date.now()}`,
-          customerName: form.name || (user ? user.name : 'Guest Shopper'),
-          customerEmail: form.email || (user ? user.email : ''),
-          customerPhone: form.phone || (user ? user.phone : ''),
-          items: items.map((it) => ({
-            id: it.id || it.product?.id,
-            title: it.title || it.product?.title,
-            price: it.price || it.product?.price,
-            quantity: it.quantity,
-            volume: it.volume || it.product?.volume,
-            image: it.image || it.product?.image
-          })),
-          subtotal,
-          total,
-          pincode: form.pincode,
-          city: form.city,
-          state: form.state,
-          abandonedAt: new Date().toISOString(),
-          status: 'LEFT_IN_CART'
-        };
-        localStorage.setItem('goodbee_active_abandoned_session', JSON.stringify(abandonedSession));
-
-        // Add to historical abandoned carts queue if not already completed
-        const existing = JSON.parse(localStorage.getItem('goodbee_abandoned_carts') || '[]');
-        const filtered = existing.filter((c) => c.customerEmail !== abandonedSession.customerEmail || !abandonedSession.customerEmail);
-        localStorage.setItem('goodbee_abandoned_carts', JSON.stringify([abandonedSession, ...filtered.slice(0, 19)]));
-      } catch (e) {}
+      upsertAbandonedCartSession({
+        items,
+        subtotal,
+        total,
+        customerName: form.name || (user ? user.name : 'Guest Shopper'),
+        customerEmail: form.email || (user ? user.email : ''),
+        customerPhone: form.phone || effectivePhone || '',
+        pincode: form.pincode,
+        city: form.city,
+        state: form.state
+      });
     }
-  }, [items, form.name, form.email, form.phone, form.pincode, form.city, form.state, subtotal, total, confirmedOrder, user]);
+  }, [items, form.name, form.email, form.phone, effectivePhone, form.pincode, form.city, form.state, subtotal, total, confirmedOrder, user]);
 
   // Pincode Auto-Fill Handler
   const handlePincodeChange = async (val) => {
@@ -246,12 +238,7 @@ export default function Checkout({ onBack, onNavigateHome }) {
     clearCart();
 
     // Clear abandoned session since purchase was successful
-    try {
-      localStorage.removeItem('goodbee_active_abandoned_session');
-      const abCarts = JSON.parse(localStorage.getItem('goodbee_abandoned_carts') || '[]');
-      const remaining = abCarts.filter((c) => c.customerEmail !== form.email);
-      localStorage.setItem('goodbee_abandoned_carts', JSON.stringify(remaining));
-    } catch (e) {}
+    clearAbandonedCartSession({ email: form.email, phone: form.phone || effectivePhone });
 
     // Persist to localStorage for TrackOrderModal & CustomerPortal
     try {
@@ -506,6 +493,7 @@ Action: Please print lot batch certificate and initiate packaging.`;
                   <label className="block mb-1 font-medium text-brand-charcoal">Phone Number</label>
                   <input
                     type="tel"
+                    autoComplete="tel"
                     required
                     value={form.phone}
                     onChange={(e) => setForm({ ...form, phone: e.target.value })}
@@ -535,14 +523,6 @@ Action: Please print lot batch certificate and initiate packaging.`;
                   <span>Delivery Destination</span>
                 </h3>
                 <div className="flex items-center gap-2 self-start sm:self-auto">
-                  <button
-                    type="button"
-                    onClick={() => setIsLocationPromptOpen(true)}
-                    className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-purple-50 text-[#5B0868] border border-purple-200 hover:bg-purple-100 cursor-pointer flex items-center gap-1"
-                  >
-                    <MapPin className="w-3 h-3" />
-                    <span>{locationInfo?.pincode ? `GPS: ${locationInfo.pincode}` : 'Detect Location'}</span>
-                  </button>
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-200">
                     PIN Auto-Fill Ready
                   </span>

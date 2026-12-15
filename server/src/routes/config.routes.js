@@ -1,9 +1,10 @@
 import { Router } from 'express';
-import { getPlatformConfig, savePlatformConfig, getSiteContent } from '../db/repo.js';
-import { requireAuth, requireRole } from '../middleware/auth.js';
+import { getPlatformConfig, savePlatformConfig, getSiteContent, upsertVisitorLead } from '../db/repo.js';
+import { requireAuth, requireRole, optionalAuth } from '../middleware/auth.js';
 import { ROLES } from '../config/constants.js';
 import { WhatsAppService } from '../services/whatsappService.js';
 import { isS3Configured, getPublicBaseUrl, resolvePublicAssetUrl } from '../services/s3Service.js';
+import { normalizeIndianPhone } from '../utils/phone.js';
 import {
   BRANDING_ASSETS,
   CIRCULAR_CONCERN_FILTERS,
@@ -91,6 +92,38 @@ router.get('/storefront-meta', async (req, res, next) => {
         operatingHours: siteContent.operatingHours || 'Mon – Sat: 9:30 AM – 7:00 PM IST',
         storeAddress: siteContent.storeAddress || 'Good Bee Skincare Studio, Bengaluru, Karnataka, India'
       }
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/v1/config/visitor-phone - Capture storefront visitor mobile/WhatsApp number
+router.post('/visitor-phone', optionalAuth, async (req, res, next) => {
+  try {
+    const { phone, source = 'STARTUP_PROMPT', voucherCode = '' } = req.body || {};
+    const parsed = normalizeIndianPhone(phone);
+    if (!parsed) {
+      return res.status(400).json({ error: 'Please enter a valid 10-digit mobile number.' });
+    }
+
+    const cleanSource = String(source || 'STARTUP_PROMPT').trim().toUpperCase().slice(0, 64) || 'STARTUP_PROMPT';
+    const cleanVoucher = String(voucherCode || '').trim().toUpperCase().slice(0, 64);
+
+    const lead = await upsertVisitorLead({
+      phone: parsed.displayPhone,
+      normalizedPhone: parsed.normalizedPhone,
+      source: cleanSource,
+      userId: req.user?.id || null,
+      userName: req.user?.name || null,
+      voucherCode: cleanVoucher
+    });
+
+    res.status(201).json({
+      ok: true,
+      phone: parsed.displayPhone,
+      normalizedPhone: parsed.normalizedPhone,
+      lead
     });
   } catch (err) {
     next(err);

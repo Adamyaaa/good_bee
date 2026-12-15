@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { CartProvider, useCart } from './context/CartContext';
-import { LocationProvider, useLocationInfo } from './context/LocationContext';
+import { LocationProvider } from './context/LocationContext';
+import { VisitorContactProvider } from './context/VisitorContactContext';
 import { WishlistProvider } from './context/WishlistContext';
 
 // Components
@@ -10,7 +11,7 @@ import Navbar from './components/common/Navbar';
 import Footer from './components/common/Footer';
 import WhatsAppConcierge from './components/common/WhatsAppConcierge';
 import SplashScreen from './components/common/SplashScreen';
-import LocationPromptModal from './components/common/LocationPromptModal';
+import VisitorPhoneModal from './components/common/VisitorPhoneModal';
 import CartDrawer from './components/storefront/CartDrawer';
 import WishlistDrawer from './components/storefront/WishlistDrawer';
 
@@ -39,12 +40,11 @@ import PartnerApplicationPage from './pages/PartnerApplicationPage';
 import { motion, MotionConfig } from 'framer-motion';
 
 // Icons for editorial sections
-import { FlaskConical, ShieldCheck, ArrowRight, Star, Gift, GripVertical, Award, Leaf, MapPin } from 'lucide-react';
+import { FlaskConical, ShieldCheck, ArrowRight, Star, Gift, GripVertical, Award, Leaf } from 'lucide-react';
 
 function SpaLandingContent() {
   const { user } = useAuth();
   const { addToCart, setIsDrawerOpen } = useCart();
-  const { locationInfo, setIsLocationPromptOpen } = useLocationInfo();
 
   // Modal states for seamless SPA experience
   const [selectedConcern, setSelectedConcern] = useState('All');
@@ -392,28 +392,6 @@ function SpaLandingContent() {
             />
           </div>
 
-          {locationInfo?.pincode && (
-            <div className="bg-[#FAF7F2] border-b border-brand-gold/20 px-4 py-1.5 text-[11px] text-gray-700">
-              <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <MapPin className="w-3.5 h-3.5 text-[#5B0868] flex-shrink-0" />
-                  <span className="truncate">
-                    Delivering to <strong className="text-[#1A1918]">{locationInfo.city} ({locationInfo.pincode})</strong> •{' '}
-                    <span className="text-emerald-700 font-semibold">{locationInfo.etaLabel}</span>
-                    {locationInfo.climateTip ? ` — ${locationInfo.climateTip}` : ''}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIsLocationPromptOpen(true)}
-                  className="text-[11px] font-bold text-[#5B0868] hover:underline flex-shrink-0 cursor-pointer"
-                >
-                  Change PIN
-                </button>
-              </div>
-            </div>
-          )}
-
           {/* 1. Product-First Split Editorial Hero & 5-Pillar Icon Trust Strip */}
           <Hero
             onExplore={() => handleScrollTo('bestsellers')}
@@ -603,8 +581,8 @@ function SpaLandingContent() {
         onViewProduct={(prod) => setQuickViewProduct(prod)}
       />
 
-      {/* Location Permission & Pincode Modal */}
-      <LocationPromptModal />
+      {/* Startup Mobile / WhatsApp Number Collection Modal */}
+      <VisitorPhoneModal />
 
       {/* Floating WhatsApp Concierge */}
       <WhatsAppConcierge bottomOffset={Boolean(activePdpProduct && !isCheckoutOpen && !isAuthPageOpen.isOpen)} />
@@ -690,13 +668,15 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <AuthProvider>
-        <LocationProvider splashDone={!showSplash}>
-          <WishlistProvider>
-            <CartProvider>
-              <SpaLandingContent />
-              {showSplash && <SplashScreen durationMs={750} onFinish={() => setShowSplash(false)} />}
-            </CartProvider>
-          </WishlistProvider>
+        <LocationProvider>
+          <VisitorContactProvider splashDone={!showSplash}>
+            <WishlistProvider>
+              <CartProvider>
+                <SpaLandingContent />
+                {showSplash && <SplashScreen durationMs={750} onFinish={() => setShowSplash(false)} />}
+              </CartProvider>
+            </WishlistProvider>
+          </VisitorContactProvider>
         </LocationProvider>
       </AuthProvider>
     </MotionConfig>

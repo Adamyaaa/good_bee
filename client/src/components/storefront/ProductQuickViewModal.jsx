@@ -8,20 +8,17 @@ import {
   Check,
   ArrowRight,
   Heart,
-  MapPin,
   Zap,
   Minus,
   Plus
 } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
-import { useLocationInfo } from '../../context/LocationContext';
 import { resolveMediaUrl } from '../../utils/mediaUrl';
 
 export default function ProductQuickViewModal({ product, onClose, onInstantBuy, onOpenDedicatedPage }) {
   const { addToCart } = useCart();
   const { isWishlisted, toggleWishlist } = useWishlist();
-  const { locationInfo, setIsLocationPromptOpen } = useLocationInfo();
   const [quantity, setQuantity] = useState(1);
   const [selectedImage, setSelectedImage] = useState(product?.image || '');
   const [addedNotice, setAddedNotice] = useState(false);
@@ -169,28 +166,6 @@ export default function ProductQuickViewModal({ product, onClose, onInstantBuy, 
                 <span className="text-xs font-bold text-emerald-800 bg-emerald-100/80 px-2 py-0.5 rounded uppercase border border-emerald-300/50">
                   Save {discountPercent}%
                 </span>
-              </div>
-
-              {/* Delivery Pincode ETA Bar */}
-              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white border border-brand-gold/25 text-xs">
-                <div className="flex items-center gap-2 min-w-0">
-                  <MapPin className="w-3.5 h-3.5 text-[#5B0868] flex-shrink-0" />
-                  {locationInfo?.pincode ? (
-                    <span className="truncate text-gray-800">
-                      Delivering to <strong>{locationInfo.city} ({locationInfo.pincode})</strong> •{' '}
-                      <span className="text-emerald-700 font-semibold">{locationInfo.etaLabel}</span>
-                    </span>
-                  ) : (
-                    <span className="text-gray-600 truncate">Detect pincode for delivery ETA</span>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIsLocationPromptOpen(true)}
-                  className="text-[11px] font-bold text-[#5B0868] hover:underline flex-shrink-0 cursor-pointer"
-                >
-                  {locationInfo?.pincode ? 'Change' : 'Check PIN'}
-                </button>
               </div>
 
               {/* Low Stock Alert */}

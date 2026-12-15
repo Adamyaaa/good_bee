@@ -9,13 +9,11 @@ import {
   Check,
   Zap,
   MessageSquarePlus,
-  Heart,
-  MapPin
+  Heart
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useWishlist } from '../context/WishlistContext';
-import { useLocationInfo } from '../context/LocationContext';
 import { SEED_REVIEWS, DEFAULT_PRODUCT_REVIEWS } from '../data/reviewsData';
 import { INITIAL_PRODUCTS } from '../data/productsData';
 import { GoodBeeApi } from '../services/api';
@@ -39,7 +37,6 @@ export default function ProductDetailPage({ product, onBack, onInstantBuy, onSel
   const { addToCart } = useCart();
   const { user, token } = useAuth();
   const { isWishlisted, toggleWishlist } = useWishlist();
-  const { locationInfo, setIsLocationPromptOpen } = useLocationInfo();
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [addedNotice, setAddedNotice] = useState(false);
@@ -389,36 +386,6 @@ export default function ProductDetailPage({ product, onBack, onInstantBuy, onSel
                 <Zap className="w-4 h-4 text-amber-300 fill-amber-300" />
                 <span>Instant Buy Now with Dynamic UPI (₹{((product.price || 0) * quantity).toLocaleString('en-IN')})</span>
               </button>
-
-              {/* Pincode Delivery & Climate Check Strip */}
-              <div className="p-3 rounded-xl bg-white border border-brand-gold/25 flex items-center justify-between gap-3 text-xs">
-                <div className="flex items-start gap-2 min-w-0">
-                  <MapPin className="w-4 h-4 text-[#5B0868] flex-shrink-0 mt-0.5" />
-                  <div className="min-w-0">
-                    {locationInfo?.pincode ? (
-                      <>
-                        <p className="text-gray-800 font-medium">
-                          Delivery to <strong>{locationInfo.city} - {locationInfo.pincode}</strong> •{' '}
-                          <span className="text-emerald-700 font-bold">{locationInfo.etaLabel}</span>
-                          {locationInfo.codAvailable ? ' • COD Available' : ''}
-                        </p>
-                        {locationInfo.climateTip && (
-                          <p className="text-[11px] text-gray-500 mt-0.5">{locationInfo.climateTip}</p>
-                        )}
-                      </>
-                    ) : (
-                      <p className="text-gray-600">Check delivery timeline &amp; regional skincare advice for your pincode</p>
-                    )}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIsLocationPromptOpen(true)}
-                  className="px-3 py-1.5 rounded-lg bg-purple-50 hover:bg-purple-100 text-[#5B0868] text-[11px] font-bold flex-shrink-0 cursor-pointer"
-                >
-                  {locationInfo?.pincode ? 'Change PIN' : 'Detect PIN'}
-                </button>
-              </div>
 
               {addedNotice && (
                 <div className="p-2.5 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl text-xs flex items-center gap-2 animate-in fade-in">

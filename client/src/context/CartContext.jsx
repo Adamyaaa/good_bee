@@ -1,11 +1,15 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useAuth } from './AuthContext';
+import { useVisitorContact } from './VisitorContactContext';
+import { upsertAbandonedCartSession, clearAbandonedCartSession } from '../utils/abandonedCart';
 import AuthModal from '../components/common/AuthModal';
 
 const CartContext = createContext();
 
 export const CartProvider = ({ children }) => {
   const { user } = useAuth();
+  const visitorContact = useVisitorContact();
+  const effectivePhone = visitorContact?.effectivePhone || user?.phone || '';
 
   const [items, setItems] = useState(() => {
     try {
@@ -111,6 +115,7 @@ export const CartProvider = ({ children }) => {
     setIsDiscountApplied(false);
     localStorage.removeItem('goodbee_coupon');
     setCouponFeedback({ message: '', isError: false });
+    clearAbandonedCartSession({ email: user?.email || '', phone: effectivePhone });
   };
 
   /**
@@ -178,6 +183,20 @@ export const CartProvider = ({ children }) => {
   const shipping = subtotal === 0 || subtotal >= 999 ? 0 : 99;
   const total = Math.max(0, subtotal - discount + shipping);
   const itemCount = items.reduce((sum, item) => sum + Math.max(1, item.quantity), 0);
+
+  // Sync abandoned cart with captured visitor/account phone even before Checkout opens
+  useEffect(() => {
+    if (items.length > 0 && effectivePhone) {
+      upsertAbandonedCartSession({
+        items,
+        subtotal,
+        total,
+        customerName: user?.name || 'Guest Shopper',
+        customerEmail: user?.email || '',
+        customerPhone: effectivePhone
+      });
+    }
+  }, [items, subtotal, total, effectivePhone, user?.name, user?.email]);
 
   return (
     <CartContext.Provider

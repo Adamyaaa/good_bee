@@ -1582,3 +1582,168 @@ export async function deleteMediaAsset(id) {
   const [removed] = store.mediaAssets.splice(idx, 1);
   return removed;
 }
+
+// --- Storefront Visitor Phone Leads ---
+export function mapVisitorLeadRow(r) {
+  if (!r) return null;
+  return {
+    id: r.id,
+    phone: r.phone,
+    normalizedPhone: r.normalized_phone,
+    source: r.source || 'STARTUP_PROMPT',
+    userId: r.user_id || null,
+    userName: r.user_name || '',
+    voucherCode: r.voucher_code || '',
+    notes: r.notes || '',
+    status: r.status || 'NEW',
+    submissionCount: Number(r.submission_count || 1),
+    lastSeenAt: toIso(r.last_seen_at),
+    createdAt: toIso(r.created_at)
+  };
+}
+
+export async function upsertVisitorLead({
+  phone,
+  normalizedPhone,
+  source = 'STARTUP_PROMPT',
+  userId = null,
+  userName = null,
+  voucherCode = ''
+}) {
+  const now = new Date().toISOString();
+  const id = `lead_${normalizedPhone}`;
+
+  if (isConnected()) {
+    const res = await query(
+      `INSERT INTO visitor_leads (
+        id, phone, normalized_phone, source, user_id, user_name, voucher_code,
+        status, submission_count, last_seen_at, created_at
+      )
+      VALUES ($1,$2,$3,$4,$5,$6,$7,'NEW',1,$8,$8)
+      ON CONFLICT (normalized_phone) DO UPDATE SET
+        phone = EXCLUDED.phone,
+        source = COALESCE(NULLIF(EXCLUDED.source, ''), visitor_leads.source),
+        user_id = COALESCE(EXCLUDED.user_id, visitor_leads.user_id),
+        user_name = COALESCE(NULLIF(EXCLUDED.user_name, ''), visitor_leads.user_name),
+        voucher_code = COALESCE(NULLIF(EXCLUDED.voucher_code, ''), visitor_leads.voucher_code),
+        submission_count = visitor_leads.submission_count + 1,
+        last_seen_at = CURRENT_TIMESTAMP
+      RETURNING *`,
+      [id, phone, normalizedPhone, source, userId, userName || null, voucherCode || null, now]
+    );
+    return mapVisitorLeadRow(res.rows[0]);
+  }
+
+  store.visitorLeads = store.visitorLeads || [];
+  const idx = store.visitorLeads.findIndex((l) => l.normalizedPhone === normalizedPhone);
+  if (idx >= 0) {
+    const existing = store.visitorLeads[idx];
+    const updated = {
+      ...existing,
+      phone,
+      source: source || existing.source,
+      userId: userId || existing.userId,
+      userName: userName || existing.userName,
+      voucherCode: voucherCode || existing.voucherCode,
+      submissionCount: Number(existing.submissionCount || 1) + 1,
+      lastSeenAt: now
+    };
+    store.visitorLeads[idx] = updated;
+    return updated;
+  }
+
+  const created = {
+    id,
+    phone,
+    normalizedPhone,
+    source,
+    userId: userId || null,
+    userName: userName || '',
+    voucherCode: voucherCode || '',
+    notes: '',
+    status: 'NEW',
+    submissionCount: 1,
+    lastSeenAt: now,
+    createdAt: now
+  };
+  store.visitorLeads.unshift(created);
+  return created;
+}
+
+export async function listVisitorLeads({ status = null, search = '', limit = 300 } = {}) {
+  let list;
+  if (isConnected()) {
+    const clauses = [];
+    const params = [];
+    if (status && status !== 'ALL') {
+      params.push(status.toUpperCase());
+      clauses.push(`status = $${params.length}`);
+    }
+    params.push(Math.min(500, Math.max(1, Number(limit) || 300)));
+    const whereSql = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+    const res = await query(
+      `SELECT * FROM visitor_leads ${whereSql} ORDER BY last_seen_at DESC LIMIT $${params.length}`,
+      params
+    );
+    list = res.rows.map(mapVisitorLeadRow);
+  } else {
+    list = [...(store.visitorLeads || [])].sort(
+      (a, b) => new Date(b.lastSeenAt || b.createdAt || 0) - new Date(a.lastSeenAt || a.createdAt || 0)
+    );
+    if (status && status !== 'ALL') {
+      list = list.filter((l) => (l.status || 'NEW').toUpperCase() === status.toUpperCase());
+    }
+    list = list.slice(0, limit);
+  }
+
+  if (search) {
+    const q = search.trim().toLowerCase();
+    const digits = q.replace(/\D/g, '');
+    list = list.filter(
+      (l) =>
+        l.phone?.toLowerCase().includes(q) ||
+        (digits && l.normalizedPhone?.includes(digits)) ||
+        l.userName?.toLowerCase().includes(q) ||
+        l.source?.toLowerCase().includes(q) ||
+        l.notes?.toLowerCase().includes(q)
+    );
+  }
+
+  return list;
+}
+
+export async function updateVisitorLead(id, { status, notes } = {}) {
+  if (isConnected()) {
+    const existingRes = await query('SELECT * FROM visitor_leads WHERE id = $1 LIMIT 1', [id]);
+    if (existingRes.rows.length === 0) return null;
+    const current = mapVisitorLeadRow(existingRes.rows[0]);
+    const nextStatus = status ? String(status).trim().toUpperCase() : current.status;
+    const nextNotes = notes !== undefined ? String(notes).trim() : current.notes;
+    const res = await query(
+      'UPDATE visitor_leads SET status = $1, notes = $2 WHERE id = $3 RETURNING *',
+      [nextStatus, nextNotes, id]
+    );
+    return mapVisitorLeadRow(res.rows[0]);
+  }
+  store.visitorLeads = store.visitorLeads || [];
+  const idx = store.visitorLeads.findIndex((l) => l.id === id);
+  if (idx === -1) return null;
+  store.visitorLeads[idx] = {
+    ...store.visitorLeads[idx],
+    ...(status ? { status: String(status).trim().toUpperCase() } : {}),
+    ...(notes !== undefined ? { notes: String(notes).trim() } : {})
+  };
+  return store.visitorLeads[idx];
+}
+
+export async function deleteVisitorLead(id) {
+  if (isConnected()) {
+    const res = await query('DELETE FROM visitor_leads WHERE id = $1 RETURNING *', [id]);
+    return res.rows.length > 0 ? mapVisitorLeadRow(res.rows[0]) : null;
+  }
+  store.visitorLeads = store.visitorLeads || [];
+  const idx = store.visitorLeads.findIndex((l) => l.id === id);
+  if (idx === -1) return null;
+  const [removed] = store.visitorLeads.splice(idx, 1);
+  return removed;
+}
