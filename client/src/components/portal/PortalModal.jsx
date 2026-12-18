@@ -80,7 +80,7 @@ export default function PortalModal({ initialRole = null, isOpen, onClose, onIns
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#FAF7F2] flex flex-col overflow-hidden animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 bg-[#F6F8F7] flex flex-col overflow-hidden animate-in fade-in duration-200">
       
       {/* 1. Portal Header Navigation */}
       <header className="bg-white border-b border-gray-200/80 shadow-xs flex-shrink-0 z-20">
@@ -110,7 +110,7 @@ export default function PortalModal({ initialRole = null, isOpen, onClose, onIns
                     <span className="font-serif text-lg sm:text-xl font-bold tracking-[0.14em] text-[#1e1e1e] leading-none">
                       GOOD BEE
                     </span>
-                    <span className="text-[10px] uppercase font-bold tracking-widest px-2 py-0.5 rounded bg-purple-50 text-[#5B0868] border border-purple-200">
+                    <span className="text-[10px] uppercase font-bold tracking-widest px-2 py-0.5 rounded bg-[#EAF4F2] text-[#0E6B5C] border border-[#0E6B5C]/20">
                       {portalBadge}
                     </span>
                   </div>
@@ -131,7 +131,7 @@ export default function PortalModal({ initialRole = null, isOpen, onClose, onIns
                       onClick={() => setRequestedPortal(r.id)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
                         isSelected
-                          ? 'bg-[#5B0868] text-white shadow-xs'
+                          ? 'bg-[#0E6B5C] text-white shadow-xs'
                           : 'text-gray-600 hover:text-gray-900 hover:bg-white'
                       }`}
                     >
@@ -150,7 +150,7 @@ export default function PortalModal({ initialRole = null, isOpen, onClose, onIns
                   <span className="text-xs font-semibold text-gray-800 leading-tight">
                     {user.companyName || user.name || user.email}
                   </span>
-                  <span className="text-[10px] text-purple-700 font-bold font-mono">
+                  <span className="text-[10px] text-[#0E6B5C] font-bold font-mono">
                     {user.role === 'CUSTOMER' ? 'Customer Account' : user.role === 'DEALER' ? 'Wholesaler' : user.role === 'PRODUCER' ? 'Botanical Vendor' : user.role === 'MEDIA_MANAGER' ? 'Media & Stock Lead' : user.role === 'DELIVERY_PARTNER' ? 'Delivery Partner' : user.role === 'PROMOTER' ? 'Affiliate Partner' : 'Admin'}
                   </span>
                 </div>
@@ -168,7 +168,7 @@ export default function PortalModal({ initialRole = null, isOpen, onClose, onIns
 
               <button
                 onClick={onClose}
-                className="px-3.5 sm:px-4 py-2 bg-[#5B0868] hover:bg-[#480653] text-white text-xs font-semibold uppercase tracking-wider rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer hover:scale-105 active:scale-95"
+                className="px-3.5 sm:px-4 py-2 bg-[#0E6B5C] hover:bg-[#0A5448] text-white text-xs font-semibold rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer hover:scale-105 active:scale-95"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Storefront</span>
@@ -189,7 +189,7 @@ export default function PortalModal({ initialRole = null, isOpen, onClose, onIns
                     onClick={() => setRequestedPortal(r.id)}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 whitespace-nowrap ${
                       isSelected
-                        ? 'bg-[#5B0868] text-white shadow-xs'
+                        ? 'bg-[#0E6B5C] text-white shadow-xs'
                         : 'bg-gray-100 text-gray-700'
                     }`}
                   >
@@ -205,7 +205,7 @@ export default function PortalModal({ initialRole = null, isOpen, onClose, onIns
       </header>
 
       {/* 2. Main Scrollable Portal Canvas with Real Gating */}
-      <main className="flex-1 overflow-y-auto bg-[#FAF7F2]">
+      <main className="flex-1 overflow-y-auto bg-[#F6F8F7]">
         {!user ? (
           <div className="max-w-md mx-auto py-12 px-4">
             <Login
@@ -230,11 +230,11 @@ export default function PortalModal({ initialRole = null, isOpen, onClose, onIns
               </h3>
               <p className="text-xs text-gray-600 leading-relaxed">
                 You are currently signed in as <strong>{user.name}</strong> ({user.email}) with the role of{' '}
-                <span className="font-bold text-purple-800">
+                <span className="font-bold text-[#0E6B5C]">
                   {user.role === 'CUSTOMER' ? 'Customer Account' : user.role}
                 </span>.
               </p>
-              <div className="p-3 bg-purple-50 rounded-xl border border-purple-100 text-[11px] text-[#5B0868] text-left">
+              <div className="p-3 bg-[#EAF4F2] rounded-xl border border-[#0E6B5C]/20 text-[11px] text-[#0E6B5C] text-left">
                 <strong>Default Security Policy:</strong> New accounts default to Customer Accounts. If you are an authorized Botanical Vendor or Wholesale Distributor, your Good Bee Administrator must elevate your account in the Admin Tower before you can access this desk.
               </div>
               <div className="pt-2 flex flex-col sm:flex-row gap-2 justify-center flex-wrap">
@@ -245,7 +245,7 @@ export default function PortalModal({ initialRole = null, isOpen, onClose, onIns
                       onClose();
                       onOpenPartnerApplication();
                     }}
-                    className="px-4 py-2 text-xs font-bold text-white bg-[#5B0868] rounded-xl hover:bg-[#480653] transition-colors cursor-pointer"
+                    className="px-4 py-2 text-xs font-semibold text-white bg-[#0E6B5C] rounded-xl hover:bg-[#0A5448] transition-colors cursor-pointer"
                   >
                     Apply for Partner / Dealer Upgrade
                   </button>
@@ -253,7 +253,7 @@ export default function PortalModal({ initialRole = null, isOpen, onClose, onIns
                 <button
                   type="button"
                   onClick={() => setRequestedPortal(user.role)}
-                  className="px-4 py-2 text-xs font-bold text-[#5B0868] bg-purple-50 border border-purple-200 rounded-xl hover:bg-purple-100 transition-colors cursor-pointer"
+                  className="px-4 py-2 text-xs font-semibold text-[#0E6B5C] bg-[#EAF4F2] border border-[#0E6B5C]/25 rounded-xl hover:bg-[#dceee9] transition-colors cursor-pointer"
                 >
                   Go to My {user.role === 'CUSTOMER' ? 'Customer' : user.role} Portal
                 </button>

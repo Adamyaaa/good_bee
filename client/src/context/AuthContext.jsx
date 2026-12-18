@@ -15,9 +15,13 @@ const hashPassword = (pwd) => {
   return `gb_hash_${Math.abs(hash).toString(16)}`;
 };
 
-// Pre-seeded multi-role demo accounts matching Minutes of Meet
-export const DEMO_ACCOUNTS = {
-  ADMIN: {
+export const IS_DEMO_AUTH_ENABLED =
+  import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEMO_ACCOUNTS === 'true';
+
+// Pre-seeded multi-role demo accounts (compiled ONLY in dev or when VITE_ENABLE_DEMO_ACCOUNTS=true)
+export const DEMO_ACCOUNTS = IS_DEMO_AUTH_ENABLED
+  ? {
+      ADMIN: {
     id: 'usr_admin',
     name: 'Good Bee Administrator',
     email: 'admin@goodbee.com',
@@ -95,7 +99,8 @@ export const DEMO_ACCOUNTS = {
     dutyStatus: 'ON_DUTY',
     title: 'Delivery Partner & Fleet Logistics'
   }
-};
+}
+  : {};
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(() => {

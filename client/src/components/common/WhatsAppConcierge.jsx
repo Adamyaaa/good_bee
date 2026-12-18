@@ -81,7 +81,7 @@ export default function WhatsAppConcierge({ bottomOffset = false }) {
             href={config.conciergeUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="w-full py-2.5 bg-[#5B0868] text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-2 hover:bg-[#480653] transition-colors shadow-sm"
+            className="w-full py-2.5 bg-[#0E6B5C] text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-2 hover:bg-[#0A5448] transition-colors shadow-sm"
           >
             <MessageCircle className="w-4 h-4" />
             <span>Start WhatsApp Chat</span>
@@ -92,7 +92,7 @@ export default function WhatsAppConcierge({ bottomOffset = false }) {
       {/* Compact Floating Action Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="group flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-[#5B0868] text-white shadow-lg hover:bg-[#480653] transition-all duration-300 hover:scale-105 border border-purple-300/30 cursor-pointer"
+        className="group flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-[#0E6B5C] text-white shadow-lg hover:bg-[#0A5448] transition-all duration-300 hover:scale-105 border border-emerald-200/25 cursor-pointer"
         title="Good Bee WhatsApp Concierge"
         aria-label="Consult Skincare Concierge"
       >

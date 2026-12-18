@@ -173,17 +173,17 @@ export default function VisitorPhoneModal() {
       }}
       className="bg-transparent p-0 m-auto max-w-md w-[calc(100%-1.5rem)] sm:w-full border-0 overflow-visible"
     >
-      <div className="bg-[#FAF7F2] w-full rounded-3xl border border-brand-gold/40 shadow-2xl overflow-hidden">
+      <div className="bg-white w-full rounded-3xl border border-gray-200 shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="bg-white px-6 py-4 border-b border-brand-gold/20 flex items-center justify-between gap-3">
+        <div className="bg-[#F6F8F7] px-6 py-4 border-b border-gray-200/80 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-purple-50 border border-purple-200 flex items-center justify-center text-[#5B0868] flex-shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#EAF4F2] border border-[#0E6B5C]/20 flex items-center justify-center text-[#0E6B5C] flex-shrink-0">
               <Phone className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <h1
                 id="visitor-phone-dialog-title"
-                className="font-serif text-lg sm:text-xl font-semibold text-[#1A1918] leading-tight"
+                className="font-serif text-lg sm:text-xl font-semibold text-[#181C1B] leading-tight"
               >
                 Welcome to Good Bee
               </h1>
@@ -204,9 +204,9 @@ export default function VisitorPhoneModal() {
 
         {/* Form Body */}
         <div className="p-6 space-y-5">
-          <div className="bg-white p-3.5 rounded-2xl border border-brand-gold/25 space-y-2 text-xs text-gray-700">
+          <div className="bg-[#F6F8F7] p-3.5 rounded-2xl border border-gray-200/75 space-y-2 text-xs text-gray-700">
             <div className="flex items-center gap-2.5">
-              <MessageCircle className="w-4 h-4 text-[#5B0868] flex-shrink-0" />
+              <MessageCircle className="w-4 h-4 text-[#0E6B5C] flex-shrink-0" />
               <span>Pre-fills your number for fast checkout &amp; WhatsApp ordering</span>
             </div>
             <div className="flex items-center gap-2.5">
@@ -261,7 +261,7 @@ export default function VisitorPhoneModal() {
                     displayedError ? 'visitor-phone-hint visitor-phone-error' : 'visitor-phone-hint'
                   }
                   placeholder="9876543210"
-                  className="gb-validated-field w-full min-h-[48px] pl-16 pr-4 py-3 bg-white border border-gray-400 rounded-xl text-[16px] font-medium text-[#1A1918] placeholder:text-gray-400 focus:outline-none focus:border-[#5B0868] focus-visible:ring-2 focus-visible:ring-[#5B0868]/30 font-mono tracking-wider transition-colors"
+                  className="gb-validated-field w-full min-h-[48px] pl-16 pr-4 py-3 bg-white border border-gray-300 rounded-xl text-[16px] font-medium text-[#181C1B] placeholder:text-gray-400 focus:outline-none focus:border-[#0E6B5C] focus-visible:ring-2 focus-visible:ring-[#0E6B5C]/30 font-mono tracking-wider transition-colors"
                 />
               </div>
 
@@ -279,7 +279,7 @@ export default function VisitorPhoneModal() {
             <button
               type="submit"
               disabled={savingPhone}
-              className="w-full min-h-[48px] py-3 px-4 rounded-xl bg-[#5B0868] hover:bg-[#480653] text-white text-xs font-bold uppercase tracking-wider shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+              className="w-full min-h-[48px] py-3 px-4 rounded-xl bg-[#0E6B5C] hover:bg-[#0A5448] text-white text-xs font-semibold tracking-wide shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
             >
               {savingPhone ? (
                 <>

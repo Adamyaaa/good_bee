@@ -4,6 +4,7 @@ import { X, Copy, Check, QrCode, ArrowRight, ShieldCheck, MessageCircle, AlertCi
 export default function DynamicPaymentQrModal({
   order,
   dynamicQr,
+  checkoutToken = '',
   whatsappSupportUrl,
   onClose,
   onPaymentSuccess
@@ -22,24 +23,35 @@ export default function DynamicPaymentQrModal({
   };
 
   const handleConfirmPayment = async () => {
+    const cleanRef = upiRef.trim();
+    if (!/^[a-zA-Z0-9._-]{6,64}$/.test(cleanRef)) {
+      setErrorMsg('Please enter your 6–64 character UPI Transaction ID / UTR after paying.');
+      return;
+    }
+
     setIsVerifying(true);
     setErrorMsg('');
 
     try {
+      const token = localStorage.getItem('goodbee_token');
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers.Authorization = `Bearer ${token}`;
+      if (checkoutToken) headers['x-checkout-token'] = checkoutToken;
+
       const res = await fetch(`/api/v1/orders/${order.id}/verify-qr`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ upiRef: upiRef || `UPI-TXN-${Date.now().toString().slice(-6)}` })
+        headers,
+        body: JSON.stringify({ upiRef: cleanRef, checkoutToken })
       });
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || 'Payment verification failed');
+        throw new Error(data.error || 'Payment reference submission failed');
       }
 
       onPaymentSuccess(data.order);
     } catch (err) {
-      setErrorMsg(err.message || 'Unable to verify payment. Please try again or reach out on WhatsApp.');
+      setErrorMsg(err.message || 'Unable to submit UPI reference. Please try again or reach out on WhatsApp.');
     } finally {
       setIsVerifying(false);
     }
@@ -125,10 +137,13 @@ export default function DynamicPaymentQrModal({
           {/* Verification Input & Action */}
           <div className="pt-2 border-t border-brand-gold/15 space-y-3 text-left">
             <label className="block text-xs font-medium text-brand-charcoal">
-              UPI Transaction ID / UTR (Optional verification)
+              UPI Transaction ID / UTR (Required for verification)
             </label>
             <input
               type="text"
+              required
+              minLength={6}
+              maxLength={64}
               placeholder="e.g. 409821890123"
               value={upiRef}
               onChange={(e) => setUpiRef(e.target.value)}
@@ -148,10 +163,10 @@ export default function DynamicPaymentQrModal({
               className="w-full py-3.5 bg-brand-charcoal text-brand-ivory text-xs font-semibold uppercase tracking-widest rounded-xl hover:bg-brand-gold-dark transition-all duration-300 shadow-luxury flex items-center justify-center gap-2 disabled:opacity-60"
             >
               {isVerifying ? (
-                <span>Confirming Transaction...</span>
+                <span>Submitting UTR for Review...</span>
               ) : (
                 <>
-                  <span>I Have Completed Payment</span>
+                  <span>Submit UTR for Verification</span>
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}

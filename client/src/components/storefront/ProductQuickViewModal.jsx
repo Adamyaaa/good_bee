@@ -65,7 +65,7 @@ export default function ProductQuickViewModal({ product, onClose, onInstantBuy, 
             className={`p-2 rounded-full border transition-colors cursor-pointer ${
               wishlisted
                 ? 'bg-rose-50 border-rose-300 text-rose-600'
-                : 'bg-brand-cream/90 border-brand-gold/30 text-brand-charcoal hover:text-[#5B0868]'
+                : 'bg-[#F6F8F7] border-gray-200 text-brand-charcoal hover:text-[#0E6B5C]'
             }`}
           >
             <Heart className={`w-4 h-4 ${wishlisted ? 'fill-rose-500 text-rose-500' : ''}`} />
@@ -183,8 +183,8 @@ export default function ProductQuickViewModal({ product, onClose, onInstantBuy, 
 
               {/* Key Highlights */}
               {(product.productDetails?.about?.length > 0 || (product.ingredients && product.ingredients.length > 0)) && (
-                <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 space-y-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#5B0868] block">
+                <div className="p-3 rounded-xl bg-[#F6F8F7] border border-gray-200 space-y-1">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#0E6B5C] block">
                     {product.productDetails?.aboutTitle || 'About This Product'}
                   </span>
                   <p className="text-xs text-brand-charcoal font-medium">
@@ -213,7 +213,7 @@ export default function ProductQuickViewModal({ product, onClose, onInstantBuy, 
                     type="button"
                     aria-label="Decrease quantity"
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                    className="p-1 rounded-md hover:bg-purple-50 text-brand-charcoal hover:text-[#5B0868] cursor-pointer"
+                    className="p-1 rounded-md hover:bg-[#EAF4F2] text-brand-charcoal hover:text-[#0E6B5C] cursor-pointer"
                   >
                     <Minus className="w-3.5 h-3.5" />
                   </button>
@@ -224,7 +224,7 @@ export default function ProductQuickViewModal({ product, onClose, onInstantBuy, 
                     type="button"
                     aria-label="Increase quantity"
                     onClick={() => setQuantity((q) => Math.min(99, q + 1))}
-                    className="p-1 rounded-md hover:bg-purple-50 text-brand-charcoal hover:text-[#5B0868] cursor-pointer"
+                    className="p-1 rounded-md hover:bg-[#EAF4F2] text-brand-charcoal hover:text-[#0E6B5C] cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>
@@ -233,9 +233,9 @@ export default function ProductQuickViewModal({ product, onClose, onInstantBuy, 
                 <button
                   type="button"
                   onClick={handleAddToCart}
-                  className="flex-1 min-w-[130px] py-3 bg-white text-brand-charcoal border border-gray-200 hover:bg-gray-50 text-xs font-semibold uppercase tracking-wider rounded-xl transition-colors flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+                  className="flex-1 min-w-[130px] py-3 bg-[#F2F7F5] text-[#0E6B5C] border border-[#0E6B5C]/25 hover:bg-[#EAF4F2] text-xs font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 shadow-2xs cursor-pointer"
                 >
-                  <ShoppingBag className="w-4 h-4 text-[#5B0868]" />
+                  <ShoppingBag className="w-4 h-4 text-[#0E6B5C]" />
                   <span>Add to Bag</span>
                 </button>
 
@@ -245,9 +245,9 @@ export default function ProductQuickViewModal({ product, onClose, onInstantBuy, 
                     onClose();
                     onInstantBuy(product, quantity);
                   }}
-                  className="px-5 py-3 bg-[#5B0868] text-white text-xs font-bold uppercase tracking-wider rounded-xl hover:bg-[#480653] transition-colors shadow-sm flex items-center gap-1.5 cursor-pointer"
+                  className="px-5 py-3 bg-[#0E6B5C] text-white text-xs font-semibold rounded-xl hover:bg-[#0A5448] transition-colors shadow-sm flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Zap className="w-3.5 h-3.5 text-amber-300" />
+                  <Zap className="w-3.5 h-3.5 text-emerald-200" />
                   <span>Buy Now (₹{(product.price * quantity).toLocaleString('en-IN')})</span>
                 </button>
               </div>

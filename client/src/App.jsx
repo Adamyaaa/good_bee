@@ -281,6 +281,15 @@ function SpaLandingContent() {
       {/* Main Brand Navigation Bar */}
       <Navbar
         onScrollTo={handleScrollTo}
+        onSelectConcernNav={(concernId) => {
+          setIsCheckoutOpen(false);
+          setActivePdpProduct(null);
+          setIsAuthPageOpen({ isOpen: false, mode: 'login' });
+          setIsApplyPageOpen(false);
+          setActiveConcernPage(concernId);
+          window.location.hash = `#concern=${concernId}`;
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
         onOpenPortal={handleOpenPortal}
         onOpenAuth={(mode = 'login') => {
           setIsAuthPageOpen({ isOpen: true, mode });
@@ -377,10 +386,10 @@ function SpaLandingContent() {
           />
         </main>
       ) : (
-        <main className="flex-grow space-y-0 pt-[80px] sm:pt-[88px]">
+        <main className="flex-grow w-full min-w-0 space-y-0 pt-[86px] sm:pt-[92px]">
           
           {/* Top Panel: Photo-Shaped Circular Category & Concern Navigation */}
-          <div className="bg-white border-b border-gray-100 shadow-2xs py-1 sm:py-1.5">
+          <div className="bg-white border-b border-gray-100 py-2 sm:py-3">
             <ShopByConcernCircleBar
               variant="compact"
               onSelectConcern={(concern) => {
@@ -392,22 +401,21 @@ function SpaLandingContent() {
             />
           </div>
 
-          {/* 1. Product-First Split Editorial Hero & 5-Pillar Icon Trust Strip */}
+          {/* 1. NatHabit-Style Framed Editorial Hero & Trust Strip */}
           <Hero
             onExplore={() => handleScrollTo('bestsellers')}
             onRoutine={() => handleScrollTo('how-to-apply')}
-            onQuickViewProduct={(prod) => setQuickViewProduct(prod)}
             customSlides={siteContent?.heroSlides}
           />
 
-          {/* 2. Top-of-Page Bestsellers Horizontal Shelf (NatHabit-Style Quick Discovery) */}
+          {/* 2. Top-of-Page Bestsellers Horizontal Shelf */}
           <BestsellersCarousel
             onQuickView={(prod) => setQuickViewProduct(prod)}
             onExploreAll={() => handleScrollTo('formulations')}
           />
 
           {/* 3. Visual Shop by Skin & Hair Concern Grid */}
-          <div id="shop-by-concern" className="scroll-mt-28">
+          <div id="shop-by-concern" className="scroll-mt-24">
             <ShopByConcern
               onSelectConcern={(concern) => {
                 const concernId = typeof concern === 'object' ? concern.id : concern;
@@ -443,21 +451,21 @@ function SpaLandingContent() {
           <ScrollyBrandStory />
 
           {/* 8. Compact Accreditations Strip */}
-          <section id="research-story" className="py-10 sm:py-12 bg-[#FAF7F2] border-b border-brand-gold/20 scroll-mt-28">
-            <div id="producer-spotlight" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-28">
+          <section id="research-story" className="py-10 sm:py-12 bg-white border-b border-gray-100 scroll-mt-24">
+            <div id="producer-spotlight" className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {[
                   { title: 'India Organic (NPOP)', sub: 'Certified botanical sourcing' },
                   { title: 'Ayush GMP Certified', sub: 'Ministry of Ayush standards' },
                   { title: 'ISO 22716 Cosmetics', sub: 'Batch-verified extraction' }
                 ].map((cert) => (
-                  <div key={cert.title} className="p-4 sm:p-5 rounded-2xl bg-white border border-brand-gold/25 flex items-center gap-3.5 shadow-2xs">
-                    <div className="w-10 h-10 rounded-xl bg-purple-50 text-[#5B0868] flex items-center justify-center flex-shrink-0">
+                  <div key={cert.title} className="p-4 sm:p-5 rounded-2xl bg-[#F6F8F7] border border-gray-200/70 flex items-center gap-3.5">
+                    <div className="w-10 h-10 rounded-xl bg-[#EAF4F2] text-[#0E6B5C] flex items-center justify-center flex-shrink-0">
                       <Award className="w-5 h-5" />
                     </div>
                     <div>
-                      <p className="text-sm font-serif font-semibold text-[#1A1918]">{cert.title}</p>
-                      <p className="text-xs text-gray-600 mt-0.5">{cert.sub}</p>
+                      <p className="text-sm font-serif font-semibold text-[#181C1B]">{cert.title}</p>
+                      <p className="text-xs text-[#555E5B] mt-0.5">{cert.sub}</p>
                     </div>
                   </div>
                 ))}
@@ -472,15 +480,15 @@ function SpaLandingContent() {
           />
 
           {/* 10. Customer Stories */}
-          <section id="stories" className="py-10 sm:py-14 bg-white border-t border-brand-gold/20 scroll-mt-28">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-              <div className="flex items-end justify-between gap-4">
-                <h2 className="font-serif text-2xl sm:text-3xl text-[#1A1918] font-medium">
-                  Patron Reviews
+          <section id="stories" className="py-12 sm:py-16 bg-[#F6F8F7] border-t border-gray-100 scroll-mt-24">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-7">
+              <div className="text-center max-w-2xl mx-auto space-y-1.5">
+                <h2 className="font-serif text-2xl sm:text-3xl text-[#181C1B] font-bold tracking-tight">
+                  Real Patron Stories
                 </h2>
-                <span className="text-xs font-semibold text-[#5B0868] hidden sm:inline">
-                  Verified customers
-                </span>
+                <p className="text-xs sm:text-sm text-[#555E5B]">
+                  Verified experiences from patrons using 100% pure cold-cured botanicals
+                </p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
@@ -512,21 +520,21 @@ function SpaLandingContent() {
                 ]).map((story, i) => (
                   <div
                     key={story.id || i}
-                    className="p-5 rounded-2xl bg-[#FAF7F2] border border-brand-gold/25 space-y-3 flex flex-col justify-between"
+                    className="p-5 sm:p-6 rounded-2xl bg-white border border-gray-200/75 space-y-3.5 flex flex-col justify-between shadow-2xs"
                   >
-                    <div className="space-y-2.5">
+                    <div className="space-y-3">
                       <div className="flex text-amber-500 gap-0.5">
                         {[...Array(story.rating || 5)].map((_, idx) => (
                           <Star key={idx} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                         ))}
                       </div>
-                      <p className="font-serif text-sm sm:text-base text-[#1A1918] italic leading-relaxed">
+                      <p className="font-serif text-sm sm:text-base text-[#181C1B] leading-relaxed">
                         "{story.quote}"
                       </p>
                     </div>
 
-                    <div className="pt-2.5 border-t border-brand-gold/15 flex items-center justify-between gap-2 text-xs">
-                      <span className="font-semibold text-[#1A1918]">{story.name}, {story.city}</span>
+                    <div className="pt-3 border-t border-gray-100 flex items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-[#181C1B]">{story.name}, {story.city}</span>
                       {story.product && (
                         <button
                           type="button"
@@ -539,7 +547,7 @@ function SpaLandingContent() {
                               else handleScrollTo('formulations');
                             });
                           }}
-                          className="text-[11px] font-bold text-[#5B0868] hover:underline truncate max-w-[140px] cursor-pointer"
+                          className="text-[11px] font-semibold text-[#0E6B5C] hover:underline truncate max-w-[140px] cursor-pointer"
                         >
                           View →
                         </button>
@@ -607,10 +615,10 @@ function SpaLandingContent() {
             }
             setIsSurpriseOpen(true);
           }}
-          className="bg-[#5B0868] hover:bg-[#480653] text-white pl-1.5 pr-2.5 py-2.5 rounded-r-xl shadow-lg border-y border-r border-purple-300/30 flex items-center gap-1.5 group cursor-grab active:cursor-grabbing select-none transition-shadow active:shadow-2xl"
+          className="bg-[#0E6B5C] hover:bg-[#0A5448] text-white pl-1.5 pr-2.5 py-2.5 rounded-r-xl shadow-md border-y border-r border-emerald-200/30 flex items-center gap-1.5 group cursor-grab active:cursor-grabbing select-none transition-shadow active:shadow-xl"
           title="Claim Mystery Skincare Surprise Gift (Slide up/down to adjust position)"
         >
-          <GripVertical className="w-3 h-3 text-purple-200/50 group-hover:text-purple-200 transition-colors pointer-events-none" />
+          <GripVertical className="w-3 h-3 text-emerald-100/60 group-hover:text-emerald-100 transition-colors pointer-events-none" />
           <Gift className="w-3.5 h-3.5 text-white group-hover:scale-110 transition-transform pointer-events-none" />
           <span className="text-[9px] font-bold tracking-widest uppercase [writing-mode:vertical-lr] rotate-180 text-white pointer-events-none">
             15% OFF

@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { query, isConnected } from '../db/pg.js';
 import { store } from '../db/store.js';
+import { isDemoSeedEnabled } from '../config/env.js';
 
 export async function seedNeonDatabase() {
   if (!isConnected()) {
@@ -10,61 +11,79 @@ export async function seedNeonDatabase() {
 
   try {
     console.log('🌱 [Seed] Synchronizing initial cloud PostgreSQL tables (non-destructive)...');
+    const demoSeed = isDemoSeedEnabled();
 
-    // 1. Seed Users (ON CONFLICT DO NOTHING so live role/profile edits are preserved)
-    for (const u of store.users) {
-      const hashedPassword = u.password
-        ? await bcrypt.hash(String(u.password), 10)
-        : await bcrypt.hash('goodbee123', 10);
+    // 1. Seed Users (NEVER seed weak demo credentials in production unless ALLOW_DEMO_SEED=true)
+    if (demoSeed) {
+      for (const u of store.users) {
+        const hashedPassword = u.password
+          ? await bcrypt.hash(String(u.password), 10)
+          : await bcrypt.hash('goodbee123', 10);
 
-      await query(
-        `INSERT INTO users (
-          id, name, email, password_hash, role, phone, company_name, lab_cert_id,
-          dealer_code, gst_number, tier, commission_margin_pct, loyalty_points,
-          referral_code, city, state, pincode, partner_code, vehicle_type, vehicle_number,
-          delivery_zone, duty_status, total_orders, total_spend, earnings, title,
-          addresses, wishlist, status
-        )
-        VALUES (
-          $1, $2, $3, $4, $5, $6, $7, $8,
-          $9, $10, $11, $12, $13,
-          $14, $15, $16, $17, $18, $19, $20,
-          $21, $22, $23, $24, $25, $26,
-          $27, $28, $29
-        )
-        ON CONFLICT (id) DO NOTHING;`,
-        [
-          u.id,
-          u.name,
-          u.email.toLowerCase(),
-          hashedPassword,
-          u.role,
-          u.phone || null,
-          u.companyName || null,
-          u.labCertId || null,
-          u.dealerCode || null,
-          u.gstNumber || null,
-          u.tier || null,
-          u.commissionMarginPct || 0,
-          u.loyaltyPoints || 0,
-          u.referralCode || null,
-          u.city || null,
-          u.state || null,
-          u.pincode || null,
-          u.partnerCode || null,
-          u.vehicleType || null,
-          u.vehicleNumber || null,
-          u.deliveryZone || null,
-          u.dutyStatus || 'ON_DUTY',
-          u.totalOrders || 0,
-          u.totalSpend || 0,
-          u.earnings || 0,
-          u.title || null,
-          JSON.stringify(u.addresses || []),
-          JSON.stringify(u.wishlist || []),
-          u.status || 'ACTIVE'
-        ]
-      );
+        await query(
+          `INSERT INTO users (
+            id, name, email, password_hash, role, phone, company_name, lab_cert_id,
+            dealer_code, gst_number, tier, commission_margin_pct, loyalty_points,
+            referral_code, city, state, pincode, partner_code, vehicle_type, vehicle_number,
+            delivery_zone, duty_status, total_orders, total_spend, earnings, title,
+            addresses, wishlist, status
+          )
+          VALUES (
+            $1, $2, $3, $4, $5, $6, $7, $8,
+            $9, $10, $11, $12, $13,
+            $14, $15, $16, $17, $18, $19, $20,
+            $21, $22, $23, $24, $25, $26,
+            $27, $28, $29
+          )
+          ON CONFLICT (id) DO NOTHING;`,
+          [
+            u.id,
+            u.name,
+            u.email.toLowerCase(),
+            hashedPassword,
+            u.role,
+            u.phone || null,
+            u.companyName || null,
+            u.labCertId || null,
+            u.dealerCode || null,
+            u.gstNumber || null,
+            u.tier || null,
+            u.commissionMarginPct || 0,
+            u.loyaltyPoints || 0,
+            u.referralCode || null,
+            u.city || null,
+            u.state || null,
+            u.pincode || null,
+            u.partnerCode || null,
+            u.vehicleType || null,
+            u.vehicleNumber || null,
+            u.deliveryZone || null,
+            u.dutyStatus || 'ON_DUTY',
+            u.totalOrders || 0,
+            u.totalSpend || 0,
+            u.earnings || 0,
+            u.title || null,
+            JSON.stringify(u.addresses || []),
+            JSON.stringify(u.wishlist || []),
+            u.status || 'ACTIVE'
+          ]
+        );
+      }
+    } else {
+      const initAdminPwd = String(process.env.ADMIN_INITIAL_PASSWORD || '').trim();
+      const initAdminEmail = String(process.env.ADMIN_INITIAL_EMAIL || 'admin@goodbee.in').trim().toLowerCase();
+      if (initAdminPwd && initAdminPwd.length >= 12 && initAdminPwd.toLowerCase() !== 'admin') {
+        const hashedAdmin = await bcrypt.hash(initAdminPwd, 12);
+        await query(
+          `INSERT INTO users (id, name, email, password_hash, role, status)
+           VALUES ('usr_admin_prod', 'Good Bee Administrator', $1, $2, 'ADMIN', 'ACTIVE')
+           ON CONFLICT (email) DO NOTHING;`,
+          [initAdminEmail, hashedAdmin]
+        );
+        console.log(`🔐 [Seed] Production admin bootstrap checked for ${initAdminEmail}.`);
+      } else {
+        console.log('🔒 [Seed] Production mode: demo users with default passwords skipped.');
+      }
     }
 
     // 2. Seed Products (Insert new SKUs, and auto-heal any legacy /images_ref/ rows)
@@ -143,8 +162,9 @@ export async function seedNeonDatabase() {
       );
     }
 
-    // 3. Seed Orders
-    for (const o of store.orders) {
+    // 3. Seed Demo Orders, Submissions, Deliveries & Restocks only when demo seed is enabled
+    if (demoSeed) {
+      for (const o of store.orders) {
       await query(
         `INSERT INTO orders (
           id, customer_id, customer_name, customer_email, customer_phone,
@@ -179,9 +199,9 @@ export async function seedNeonDatabase() {
           o.createdAt || new Date().toISOString()
         ]
       );
-    }
+      }
 
-    // 4. Seed B2B Dealer Orders
+      // 4. Seed B2B Dealer Orders
     for (const d of store.dealerOrders || []) {
       await query(
         `INSERT INTO dealer_orders (
@@ -253,7 +273,8 @@ export async function seedNeonDatabase() {
       );
     }
 
-    // 6. Seed Site Content & Platform Config
+    // 6. Seed Site Content & Platform Config (outside demoSeed so storefront CMS/rules exist at launch)
+    }
     await query(
       `INSERT INTO site_content (id, config_data)
        VALUES ('primary_storefront', $1)
@@ -268,8 +289,9 @@ export async function seedNeonDatabase() {
       [JSON.stringify(store.config)]
     );
 
-    // 7. Seed Delivery Assignments, History & Notifications
-    for (const a of store.deliveryAssignments) {
+    // 7. Seed Demo Delivery Assignments, History, Notifications & Restock Orders only in demo mode
+    if (demoSeed) {
+      for (const a of store.deliveryAssignments) {
       await query(
         `INSERT INTO delivery_assignments (
           id, order_id, delivery_partner_id, delivery_partner_name, provider_type,
@@ -446,6 +468,7 @@ export async function seedNeonDatabase() {
           ro.createdAt
         ]
       );
+      }
     }
 
     console.log('✅ [Seed] Cloud PostgreSQL tables synchronized.');

@@ -98,8 +98,12 @@ class DataStore {
   init() {
     if (this.initialized) return;
 
-    // Seed Initial Users (Passwords: 'goodbee123' hashed conceptually, plaintext matching for dev simplicity)
-    this.users = [
+    const isProdRuntime = String(process.env.NODE_ENV || '').trim().toLowerCase() === 'production';
+
+    // Seed Initial Users only in non-production environments (never expose default demo logins in prod)
+    this.users = isProdRuntime
+      ? []
+      : [
       {
         id: 'usr_admin',
         name: 'Good Bee Administrator',
@@ -572,7 +576,7 @@ class DataStore {
     this.reviews = {};
 
     // Seed In-House Delivery Assignments (Assigned to usr_delivery_1)
-    this.deliveryAssignments = [
+    this.deliveryAssignments = isProdRuntime ? [] : [
       {
         id: 'DEL-ASG-101',
         orderId: 'GB-ORD-90214',

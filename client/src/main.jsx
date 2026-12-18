@@ -2,7 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App.jsx';
 import './index.css';
-import { installGlobalMockFetch } from './services/mockBackend';
+import { installApiFetchRouter } from './services/apiFetchRouter';
 
 // Migrate any legacy cached phone number or address in client browser localStorage
 try {
@@ -24,11 +24,21 @@ try {
   }
 } catch (e) {}
 
-// Install resilient in-browser mock router for zero-error Netlify / Vercel SPA execution
-installGlobalMockFetch();
+function mountApp() {
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    <React.StrictMode>
+      <App />
+    </React.StrictMode>
+  );
+}
 
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>
-);
+// Install API fetch router, or offline demo mock backend when VITE_OFFLINE_DEMO=true
+if (import.meta.env.VITE_OFFLINE_DEMO === 'true') {
+  import('./services/mockBackend').then(({ installGlobalMockFetch }) => {
+    installGlobalMockFetch();
+    mountApp();
+  });
+} else {
+  installApiFetchRouter();
+  mountApp();
+}

@@ -172,13 +172,13 @@ export default function ProductDetailPage({ product, onBack, onInstantBuy, onSel
   const metaList = details?.meta || [];
 
   return (
-    <div className="pt-[82px] sm:pt-[90px] pb-24 md:pb-16 bg-brand-ivory min-h-screen text-brand-charcoal">
+    <div className="pt-[86px] sm:pt-[92px] pb-24 md:pb-16 bg-white min-h-screen text-[#181C1B]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
         {/* Compact Breadcrumb & Navigation Bar */}
         <div className="flex items-center justify-between py-1.5 border-b border-gray-200/80 text-xs">
           <button
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-500 hover:text-[#5B0868] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-500 hover:text-[#0E6B5C] transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to Products</span>
@@ -194,19 +194,19 @@ export default function ProductDetailPage({ product, onBack, onInstantBuy, onSel
               className={`px-2.5 py-1 rounded-lg border transition-colors text-xs flex items-center gap-1.5 cursor-pointer shadow-2xs ${
                 isWishlisted(product.id)
                   ? 'bg-rose-50 border-rose-300 text-rose-700 font-semibold'
-                  : 'bg-white border-gray-200 hover:border-[#5B0868] text-gray-700'
+                  : 'bg-white border-gray-200 hover:border-[#0E6B5C] text-gray-700'
               }`}
               title={isWishlisted(product.id) ? 'Saved in Wishlist' : 'Add to Wishlist'}
             >
-              <Heart className={`w-3.5 h-3.5 ${isWishlisted(product.id) ? 'fill-rose-500 text-rose-500' : 'text-[#5B0868]'}`} />
+              <Heart className={`w-3.5 h-3.5 ${isWishlisted(product.id) ? 'fill-rose-500 text-rose-500' : 'text-[#0E6B5C]'}`} />
               <span>{isWishlisted(product.id) ? 'Saved' : 'Wishlist'}</span>
             </button>
             <button
               onClick={handleShare}
-              className="px-2.5 py-1 bg-white rounded-lg border border-gray-200 hover:border-[#5B0868] transition-colors text-xs text-gray-700 flex items-center gap-1.5 cursor-pointer shadow-2xs"
+              className="px-2.5 py-1 bg-white rounded-lg border border-gray-200 hover:border-[#0E6B5C] transition-colors text-xs text-gray-700 flex items-center gap-1.5 cursor-pointer shadow-2xs"
               title="Share product URL"
             >
-              <Share2 className="w-3.5 h-3.5 text-[#5B0868]" />
+              <Share2 className="w-3.5 h-3.5 text-[#0E6B5C]" />
               <span>{copiedLink ? 'Link Copied!' : 'Share'}</span>
             </button>
           </div>
@@ -234,7 +234,7 @@ export default function ProductDetailPage({ product, onBack, onInstantBuy, onSel
                   </span>
                 )}
                 {discountPercent > 0 && (
-                  <span className="px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-purple-100 text-[#5B0868] border border-purple-200 rounded shadow-2xs">
+                  <span className="px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-[#EAF4F2] text-[#0E6B5C] border border-[#0E6B5C]/20 rounded shadow-2xs">
                     {discountPercent}% OFF MSRP
                   </span>
                 )}
@@ -249,7 +249,7 @@ export default function ProductDetailPage({ product, onBack, onInstantBuy, onSel
                     onClick={() => setSelectedImageIndex(i)}
                     className={`w-16 h-16 rounded-xl overflow-hidden border-2 transition-all p-0.5 relative cursor-pointer bg-white ${
                       selectedImageIndex === i
-                        ? 'border-[#5B0868] shadow-sm ring-1 ring-[#5B0868]'
+                        ? 'border-[#0E6B5C] shadow-sm ring-1 ring-[#0E6B5C]'
                         : 'border-gray-200 opacity-70 hover:opacity-100'
                     }`}
                   >
@@ -264,7 +264,7 @@ export default function ProductDetailPage({ product, onBack, onInstantBuy, onSel
           <div className="lg:col-span-7 space-y-4">
             <div className="space-y-1.5">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="px-2.5 py-0.5 rounded-lg text-[9px] font-bold uppercase tracking-wider bg-purple-50 text-[#5B0868] border border-purple-200">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-[#EAF4F2] text-[#0E6B5C] border border-[#0E6B5C]/20">
                   {product.category}
                 </span>
                 {displayVolume && <span className="text-xs text-brand-muted font-mono">{displayVolume}</span>}
@@ -310,7 +310,7 @@ export default function ProductDetailPage({ product, onBack, onInstantBuy, onSel
                   <button
                     type="button"
                     onClick={scrollToReviews}
-                    className="text-[11px] font-semibold text-[#5B0868] hover:underline cursor-pointer"
+                    className="text-[11px] font-semibold text-[#0E6B5C] hover:underline cursor-pointer"
                   >
                     Customer Reviews →
                   </button>
@@ -349,12 +349,12 @@ export default function ProductDetailPage({ product, onBack, onInstantBuy, onSel
             {/* Quantity Selector & Action Buttons */}
             <div className="space-y-2.5 pt-1">
               <div className="flex items-center gap-2.5">
-                <div className="flex items-center border border-brand-gold/35 rounded-xl bg-white px-2.5 py-2 text-xs shadow-2xs">
+                <div className="flex items-center border border-gray-200 rounded-xl bg-white px-2.5 py-2 text-xs shadow-2xs">
                   <span className="text-[10px] text-gray-500 mr-2">Qty:</span>
                   <button
                     type="button"
                     onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                    className="font-bold px-2 py-0.5 hover:bg-purple-50 hover:text-[#5B0868] rounded text-brand-charcoal cursor-pointer active:scale-95"
+                    className="font-bold px-2 py-0.5 hover:bg-[#EAF4F2] hover:text-[#0E6B5C] rounded text-brand-charcoal cursor-pointer active:scale-95"
                   >
                     -
                   </button>
@@ -362,7 +362,7 @@ export default function ProductDetailPage({ product, onBack, onInstantBuy, onSel
                   <button
                     type="button"
                     onClick={() => setQuantity(quantity + 1)}
-                    className="font-bold px-2 py-0.5 hover:bg-purple-50 hover:text-[#5B0868] rounded text-brand-charcoal cursor-pointer active:scale-95"
+                    className="font-bold px-2 py-0.5 hover:bg-[#EAF4F2] hover:text-[#0E6B5C] rounded text-brand-charcoal cursor-pointer active:scale-95"
                   >
                     +
                   </button>
@@ -371,9 +371,9 @@ export default function ProductDetailPage({ product, onBack, onInstantBuy, onSel
                 <button
                   type="button"
                   onClick={handleAdd}
-                  className="flex-1 py-3 px-4 bg-white hover:bg-purple-50 text-brand-charcoal border border-brand-gold/40 hover:border-[#5B0868] rounded-xl text-xs font-bold uppercase tracking-wider transition-all active:scale-[0.97] shadow-2xs flex items-center justify-center gap-2 cursor-pointer"
+                  className="flex-1 py-3 px-4 bg-[#F2F7F5] hover:bg-[#EAF4F2] text-[#0E6B5C] border border-[#0E6B5C]/25 rounded-xl text-xs font-semibold transition-all active:scale-[0.97] shadow-2xs flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <ShoppingBag className="w-4 h-4 text-[#5B0868]" />
+                  <ShoppingBag className="w-4 h-4 text-[#0E6B5C]" />
                   <span>Add to Shopping Bag</span>
                 </button>
               </div>
@@ -381,9 +381,9 @@ export default function ProductDetailPage({ product, onBack, onInstantBuy, onSel
               <button
                 type="button"
                 onClick={() => onInstantBuy && onInstantBuy(product, quantity)}
-                className="w-full py-3.5 px-5 bg-[#5B0868] hover:bg-[#480653] text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-all active:scale-[0.98] shadow-sm flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-3.5 px-5 bg-[#0E6B5C] hover:bg-[#0A5448] text-white rounded-xl text-xs font-semibold tracking-wide transition-all active:scale-[0.98] shadow-sm flex items-center justify-center gap-2 cursor-pointer"
               >
-                <Zap className="w-4 h-4 text-amber-300 fill-amber-300" />
+                <Zap className="w-4 h-4 text-emerald-200" />
                 <span>Instant Buy Now with Dynamic UPI (₹{((product.price || 0) * quantity).toLocaleString('en-IN')})</span>
               </button>
 
@@ -404,7 +404,7 @@ export default function ProductDetailPage({ product, onBack, onInstantBuy, onSel
                 <ul className="space-y-1.5 text-xs sm:text-sm text-brand-charcoal/85 font-sans">
                   {details.about.map((point, idx) => (
                     <li key={idx} className="flex items-start gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#5B0868] shrink-0 mt-1" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#0E6B5C] shrink-0 mt-1" />
                       <span>{point}</span>
                     </li>
                   ))}
@@ -437,7 +437,7 @@ export default function ProductDetailPage({ product, onBack, onInstantBuy, onSel
               <ul className="space-y-2 text-xs sm:text-sm text-brand-charcoal/85 leading-relaxed font-sans">
                 {docIngredients.map((ing, idx) => (
                   <li key={idx} className="flex items-start gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#5B0868] shrink-0 mt-2" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#0E6B5C] shrink-0 mt-2" />
                     <span>
                       <strong className="font-semibold text-brand-charcoal">{ing.name}</strong>
                       {ing.detail ? `: ${ing.detail}` : ''}
@@ -455,7 +455,7 @@ export default function ProductDetailPage({ product, onBack, onInstantBuy, onSel
                 <ul className="space-y-1.5 text-xs sm:text-sm text-brand-charcoal/85 font-sans">
                   {product.ingredients.map((ing, idx) => (
                     <li key={idx} className="flex items-start gap-2">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#5B0868] shrink-0 mt-2" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#0E6B5C] shrink-0 mt-2" />
                       <span>{ing}</span>
                     </li>
                   ))}
@@ -491,7 +491,7 @@ export default function ProductDetailPage({ product, onBack, onInstantBuy, onSel
                 <ul className="space-y-2 text-xs sm:text-sm text-brand-charcoal/85 leading-relaxed font-sans">
                   {howToUse.map((step, idx) => (
                     <li key={idx} className="flex items-start gap-2">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#5B0868] shrink-0 mt-2" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#0E6B5C] shrink-0 mt-2" />
                       <span>{renderFormattedLine(step)}</span>
                     </li>
                   ))}
@@ -513,7 +513,7 @@ export default function ProductDetailPage({ product, onBack, onInstantBuy, onSel
                   <ul className="space-y-1.5 text-xs sm:text-sm text-brand-charcoal/85 leading-relaxed font-sans">
                     {suitability.map((s, idx) => (
                       <li key={idx} className="flex items-start gap-2">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#5B0868] shrink-0 mt-2" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#0E6B5C] shrink-0 mt-2" />
                         <span>{s}</span>
                       </li>
                     ))}
@@ -593,7 +593,7 @@ export default function ProductDetailPage({ product, onBack, onInstantBuy, onSel
                 <button
                   type="button"
                   onClick={() => setShowReviewForm(!showReviewForm)}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider text-[#5B0868] bg-purple-50 hover:bg-purple-100 border border-purple-200 transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-[#0E6B5C] bg-[#EAF4F2] hover:bg-[#dceee9] border border-[#0E6B5C]/20 transition-colors cursor-pointer"
                 >
                   <MessageSquarePlus className="w-4 h-4" />
                   <span>{showReviewForm ? 'Cancel Review' : 'Write a Customer Review'}</span>
@@ -705,7 +705,7 @@ export default function ProductDetailPage({ product, onBack, onInstantBuy, onSel
                   </span>
                   <button
                     type="submit"
-                    className="px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider text-white bg-[#5B0868] hover:bg-[#480653] shadow-xs cursor-pointer"
+                    className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#0E6B5C] hover:bg-[#0A5448] shadow-xs cursor-pointer"
                   >
                     Publish Review
                   </button>
@@ -776,7 +776,7 @@ export default function ProductDetailPage({ product, onBack, onInstantBuy, onSel
               <button
                 type="button"
                 onClick={onBack}
-                className="text-xs font-bold text-[#5B0868] hover:underline cursor-pointer"
+                className="text-xs font-semibold text-[#0E6B5C] hover:underline cursor-pointer"
               >
                 Explore All →
               </button>
@@ -802,10 +802,10 @@ export default function ProductDetailPage({ product, onBack, onInstantBuy, onSel
       </div>
 
       {/* Mobile Sticky Bottom Buy Bar */}
-      <div className="fixed bottom-0 inset-x-0 md:hidden z-30 apple-glass-chrome border-t border-brand-gold/25 px-4 py-2.5 shadow-2xl">
+      <div className="fixed bottom-0 inset-x-0 md:hidden z-30 apple-glass-chrome border-t border-gray-200 px-4 py-2.5 shadow-2xl">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <span className="font-serif text-lg font-bold text-[#1A1918] block leading-none">
+            <span className="font-serif text-lg font-bold text-[#181C1B] block leading-none">
               ₹{((product.price || 0) * quantity).toLocaleString('en-IN')}
             </span>
             <span className="text-[10px] text-gray-500">Qty {quantity} • Incl. taxes</span>
@@ -814,14 +814,14 @@ export default function ProductDetailPage({ product, onBack, onInstantBuy, onSel
             <button
               type="button"
               onClick={handleAdd}
-              className="px-3.5 py-2.5 rounded-xl bg-white border border-brand-gold/40 text-[#1A1918] text-xs font-bold uppercase tracking-wider active:scale-95"
+              className="px-3.5 py-2.5 rounded-xl bg-[#F2F7F5] border border-[#0E6B5C]/25 text-[#0E6B5C] text-xs font-semibold active:scale-95"
             >
               Add
             </button>
             <button
               type="button"
               onClick={() => onInstantBuy && onInstantBuy(product, quantity)}
-              className="px-4 py-2.5 rounded-xl bg-[#5B0868] text-white text-xs font-bold uppercase tracking-wider shadow-sm active:scale-95"
+              className="px-4 py-2.5 rounded-xl bg-[#0E6B5C] text-white text-xs font-semibold shadow-sm active:scale-95"
             >
               Buy Now
             </button>

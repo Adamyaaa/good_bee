@@ -114,45 +114,42 @@ export default function InteractiveSpaCatalog({
   };
 
   return (
-    <section id="formulations" className="py-10 sm:py-14 bg-[#FAF7F2] border-b border-brand-gold/20 scroll-mt-28">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        
-        {/* Compact Section Header + Combo Routine CTA */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h2 className="font-serif text-2xl sm:text-3xl text-[#1A1918] font-medium">
-            All Formulations
+    <section id="formulations" className="py-12 sm:py-16 bg-[#F6F8F7] scroll-mt-24">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-7">
+        {/* Centered Header + Routine Combo Pill */}
+        <div className="text-center max-w-2xl mx-auto space-y-2.5">
+          <h2 className="font-serif text-2xl sm:text-3xl text-[#181C1B] font-bold tracking-tight">
+            All Botanical Formulations
           </h2>
-
-          <button
-            type="button"
-            onClick={() => onExploreRoutines?.()}
-            className="self-start sm:self-auto inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#5B0868] hover:bg-[#480653] text-white text-xs font-bold uppercase tracking-wider shadow-sm transition-colors cursor-pointer"
-          >
-            <Layers className="w-3.5 h-3.5 text-amber-300" />
-            <span>Routine Combos • Save 20%</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
+          <p className="text-xs sm:text-sm text-[#555E5B]">
+            Explore 100% pure cold-cured soaps, essential oils, hydrosols &amp; herbal wellness
+          </p>
+          <div className="pt-1">
+            <button
+              type="button"
+              onClick={() => onExploreRoutines?.()}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#EAF4F2] hover:bg-[#0E6B5C] text-[#0E6B5C] hover:text-white border border-[#0E6B5C]/20 text-xs font-semibold transition-colors cursor-pointer"
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>Routine Combos • Save 20%</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
 
-        {/* Compact Filter & Sort Toolbar */}
-        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-brand-gold/25 shadow-xs space-y-3.5">
-          
-          {/* Top Row: Category Pills + Search + Sort */}
+        {/* Clean Unified Filter Toolbar */}
+        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-gray-200/75 shadow-2xs space-y-3.5">
           <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
-            
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mr-1">
-                Category:
-              </span>
+            <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-1 lg:pb-0 lg:flex-wrap">
               {CATEGORIES.map((cat) => (
                 <button
                   key={cat}
                   type="button"
                   onClick={() => setSelectedCategory(cat)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all cursor-pointer flex-shrink-0 ${
                     selectedCategory === cat
-                      ? 'bg-[#5B0868] text-white shadow-2xs'
-                      : 'bg-[#FAF7F2] text-gray-800 hover:bg-purple-50 border border-gray-200'
+                      ? 'bg-[#0E6B5C] text-white shadow-2xs'
+                      : 'bg-[#F6F8F7] text-[#272D2B] hover:bg-[#EAF4F2] hover:text-[#0E6B5C]'
                   }`}
                 >
                   {cat}
@@ -160,15 +157,16 @@ export default function InteractiveSpaCatalog({
               ))}
             </div>
 
-            <div className="flex items-center gap-2">
-              <div className="relative flex-1 lg:w-64">
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <div className="relative flex-1 lg:w-60">
                 <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
+                  aria-label="Filter formulations by keyword"
                   placeholder="Search actives or SKUs..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-8 pr-3 py-2 bg-[#FAF7F2] border border-gray-200 rounded-xl text-[16px] sm:text-xs text-[#1A1918] focus:outline-none focus:border-[#5B0868] focus:bg-white"
+                  className="w-full pl-8 pr-3 py-2 bg-[#F6F8F7] border border-gray-200 rounded-xl text-[16px] sm:text-xs text-[#181C1B] focus:outline-none focus:border-[#0E6B5C] focus:bg-white"
                 />
               </div>
 
@@ -176,19 +174,17 @@ export default function InteractiveSpaCatalog({
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
                 aria-label="Sort formulations"
-                className="px-3 py-2 bg-[#FAF7F2] border border-gray-200 rounded-xl text-xs font-medium text-gray-800 focus:outline-none focus:border-[#5B0868] cursor-pointer"
+                className="px-3 py-2 bg-[#F6F8F7] border border-gray-200 rounded-xl text-xs font-medium text-[#181C1B] focus:outline-none focus:border-[#0E6B5C] cursor-pointer"
               >
                 <option value="featured">Featured</option>
                 <option value="price-low">Price: Low to High</option>
                 <option value="price-high">Price: High to Low</option>
               </select>
             </div>
-
           </div>
 
-          {/* Bottom Row: Concern Pills */}
-          <div className="pt-3 border-t border-gray-100 flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mr-1">
+          <div className="pt-3 border-t border-gray-100 flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar lg:flex-wrap">
+            <span className="text-[11px] font-semibold text-[#555E5B] mr-1 flex-shrink-0">
               Concern:
             </span>
             {CONCERNS.map((c) => (
@@ -196,10 +192,10 @@ export default function InteractiveSpaCatalog({
                 key={c}
                 type="button"
                 onClick={() => setSelectedConcern(c)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] transition-all cursor-pointer ${
+                className={`px-3 py-1 rounded-full text-[11px] whitespace-nowrap transition-all cursor-pointer flex-shrink-0 ${
                   selectedConcern === c
-                    ? 'bg-[#5B0868] text-white font-semibold shadow-2xs'
-                    : 'bg-[#FAF7F2] border border-gray-200 text-gray-800 hover:bg-purple-50'
+                    ? 'bg-[#181C1B] text-white font-semibold'
+                    : 'bg-[#F6F8F7] text-[#272D2B] hover:bg-[#EAF4F2] hover:text-[#0E6B5C]'
                 }`}
               >
                 {c}
@@ -210,38 +206,39 @@ export default function InteractiveSpaCatalog({
               <button
                 type="button"
                 onClick={resetAll}
-                className="ml-auto inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700 hover:text-rose-800 cursor-pointer"
+                className="ml-auto inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700 hover:text-rose-800 cursor-pointer flex-shrink-0 pl-2"
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>Reset</span>
               </button>
             )}
           </div>
-
         </div>
 
         {/* Catalog Grid */}
         <div>
-          <div className="flex justify-between items-center text-xs text-gray-600 mb-4">
+          <div className="flex justify-between items-center text-xs text-[#555E5B] mb-4">
             <span>
-              <strong className="text-[#1A1918]">{sortedProducts.length}</strong> formulations
+              Showing <strong className="text-[#181C1B]">{sortedProducts.length}</strong> formulations
               {searchQuery.trim() ? ` matching "${searchQuery.trim()}"` : ''}
             </span>
           </div>
 
           {loading ? (
-            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
               {[1, 2, 3, 4].map((n) => (
                 <div key={n} className="h-80 rounded-2xl bg-white/80 animate-pulse" />
               ))}
             </div>
           ) : sortedProducts.length === 0 ? (
-            <div className="text-center py-14 bg-white rounded-2xl border border-brand-gold/25 p-8 space-y-3">
-              <p className="font-serif text-lg text-[#1A1918]">No formulations found for this filter combination</p>
+            <div className="text-center py-14 bg-white rounded-2xl border border-gray-200/75 p-8 space-y-3">
+              <p className="font-serif text-lg text-[#181C1B]">
+                No formulations found for this filter combination
+              </p>
               <button
                 type="button"
                 onClick={resetAll}
-                className="px-5 py-2.5 bg-[#5B0868] hover:bg-[#480653] text-white text-xs font-bold rounded-xl uppercase tracking-wider transition-colors cursor-pointer"
+                className="px-5 py-2.5 bg-[#0E6B5C] hover:bg-[#0A5448] text-white text-xs font-semibold rounded-full transition-colors cursor-pointer"
               >
                 Reset All Filters
               </button>
@@ -259,7 +256,6 @@ export default function InteractiveSpaCatalog({
             </div>
           )}
         </div>
-
       </div>
     </section>
   );

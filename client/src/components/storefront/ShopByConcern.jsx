@@ -24,52 +24,51 @@ export default function ShopByConcern({ onSelectConcern }) {
   };
 
   return (
-    <section className="py-10 sm:py-12 bg-[#FAF7F2] border-b border-brand-gold/20">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        
-        {/* Clean Minimal Header */}
-        <div className="flex items-end justify-between gap-4">
-          <h2 className="font-serif text-2xl sm:text-3xl text-[#1A1918] font-medium tracking-tight">
+    <section className="py-12 sm:py-16 bg-[#F6F8F7]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        {/* Centered NatHabit-Style Heading */}
+        <div className="text-center max-w-2xl mx-auto space-y-1.5">
+          <h2 className="font-serif text-2xl sm:text-3xl text-[#181C1B] font-bold tracking-tight">
             Shop by Concern
           </h2>
-          <span className="text-xs font-semibold text-[#5B0868] hidden sm:inline">
-            {CONCERNS_DATA.length} Targeted Collections
-          </span>
+          <p className="text-xs sm:text-sm text-[#555E5B]">
+            Targeted pure-botanical collections crafted for your skin, scalp &amp; wellness goals
+          </p>
         </div>
 
-        {/* 10-Card Compact Concern Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+        {/* Clean 5-Column Editorial Concern Tiles */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-5">
           {CONCERNS_DATA.map((concern) => {
             const startingAt = STARTING_PRICES[concern.id] || 275;
             return (
-              <div
+              <button
                 key={concern.id}
+                type="button"
                 onClick={() => handleSelect(concern)}
-                className="group bg-white rounded-2xl border border-brand-gold/25 p-3.5 sm:p-4 shadow-xs hover:shadow-lg hover:border-[#5B0868]/40 transition-all duration-200 cursor-pointer flex items-center gap-3.5"
+                className="group text-left bg-white rounded-2xl border border-gray-200/70 p-2.5 sm:p-3 hover:border-[#0E6B5C]/35 hover:shadow-[0_12px_28px_-14px_rgba(14,107,92,0.18)] transition-all duration-200 cursor-pointer flex flex-col justify-between"
               >
-                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl overflow-hidden border border-brand-gold/30 group-hover:border-[#5B0868] flex-shrink-0 bg-[#FAF7F2]">
+                <div className="aspect-[4/3] w-full rounded-xl overflow-hidden bg-[#F6F8F7] mb-3">
                   <img
                     src={resolveMediaUrl(concern.image)}
                     alt={concern.label}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
                     loading="lazy"
                   />
                 </div>
 
-                <div className="min-w-0 flex-1 space-y-1">
-                  <h3 className="font-serif text-sm sm:text-base font-semibold text-[#1A1918] group-hover:text-[#5B0868] transition-colors leading-snug truncate">
+                <div className="px-1 pb-1 space-y-1">
+                  <h3 className="font-serif text-sm sm:text-[15px] font-semibold text-[#181C1B] group-hover:text-[#0E6B5C] transition-colors leading-snug truncate">
                     {concern.label}
                   </h3>
-                  <div className="flex items-center justify-between text-[11px] sm:text-xs">
-                    <span className="font-medium text-gray-600">From ₹{startingAt}</span>
-                    <ArrowRight className="w-3.5 h-3.5 text-[#5B0868] group-hover:translate-x-1 transition-transform" />
+                  <div className="flex items-center justify-between text-[11px] sm:text-xs text-[#555E5B]">
+                    <span>Starting ₹{startingAt}</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-[#0E6B5C] group-hover:translate-x-1 transition-transform" />
                   </div>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
-
       </div>
     </section>
   );

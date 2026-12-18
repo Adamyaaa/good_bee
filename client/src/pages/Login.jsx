@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useAuth, DEMO_ACCOUNTS } from '../context/AuthContext';
+import { useAuth, DEMO_ACCOUNTS, IS_DEMO_AUTH_ENABLED } from '../context/AuthContext';
 import PasswordStrengthMeter from '../components/common/PasswordStrengthMeter';
 import { validatePasswordForRegistration } from '../utils/passwordStrength';
 import { resolveMediaUrl } from '../utils/mediaUrl';
@@ -31,11 +31,11 @@ export default function Login({ defaultRole = 'CUSTOMER', onLoggedIn, onBack }) 
   const [errorMsg, setErrorMsg] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // Auto-fill inputs when changing role in login mode for convenience
+  // Auto-fill demo inputs only when demo auth is explicitly enabled (dev mode)
   const handleSelectRole = (roleId) => {
     setSelectedRole(roleId);
     setErrorMsg('');
-    const demo = DEMO_ACCOUNTS[roleId];
+    const demo = IS_DEMO_AUTH_ENABLED ? DEMO_ACCOUNTS[roleId] : null;
     if (demo && mode === 'login') {
       setEmail(demo.email);
       setPassword(demo.password);
@@ -43,7 +43,7 @@ export default function Login({ defaultRole = 'CUSTOMER', onLoggedIn, onBack }) 
   };
 
   useEffect(() => {
-    if (defaultRole && DEMO_ACCOUNTS[defaultRole]) {
+    if (IS_DEMO_AUTH_ENABLED && defaultRole && DEMO_ACCOUNTS[defaultRole]) {
       handleSelectRole(defaultRole);
     }
   }, [defaultRole]);
@@ -160,16 +160,18 @@ export default function Login({ defaultRole = 'CUSTOMER', onLoggedIn, onBack }) 
               </div>
             </div>
 
-            {/* Quick Demo Fill Button */}
-            <button
-              type="button"
-              onClick={() => handleSelectRole(selectedRole)}
-              className="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-[11px] font-bold tracking-wide transition-colors flex items-center gap-1.5 shadow-sm"
-              title="Auto-fill demo credentials for this role"
-            >
-              <Key className="w-3 h-3 text-amber-700" />
-              <span>Use {currentTab.label.split('/')[0].trim()} Demo</span>
-            </button>
+            {/* Quick Demo Fill Button (Dev / Review Mode Only) */}
+            {IS_DEMO_AUTH_ENABLED && (
+              <button
+                type="button"
+                onClick={() => handleSelectRole(selectedRole)}
+                className="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-[11px] font-bold tracking-wide transition-colors flex items-center gap-1.5 shadow-sm"
+                title="Auto-fill demo credentials for this role"
+              >
+                <Key className="w-3 h-3 text-amber-700" />
+                <span>Use {currentTab.label.split('/')[0].trim()} Demo</span>
+              </button>
+            )}
           </div>
 
           {/* Mode Tabs (Sign In / Register) */}
@@ -320,26 +322,28 @@ export default function Login({ defaultRole = 'CUSTOMER', onLoggedIn, onBack }) 
             </button>
           </form>
 
-          {/* Quick Demo Credentials Footer Strip */}
-          <div className="pt-3 border-t border-brand-gold/20 flex flex-wrap items-center justify-between text-[11px] text-brand-muted gap-2">
-            <span>Demo logins enabled for client review:</span>
-            <div className="flex flex-wrap gap-1.5">
-              {ROLE_TABS.map((r) => (
-                <button
-                  key={r.id}
-                  type="button"
-                  onClick={() => handleSelectRole(r.id)}
-                  className={`px-2 py-0.5 rounded border text-[10px] font-semibold transition-colors ${
-                    selectedRole === r.id
-                      ? 'bg-brand-gold text-brand-charcoal border-brand-charcoal'
-                      : 'bg-brand-ivory hover:bg-brand-cream border-brand-gold/30 text-brand-charcoal'
-                  }`}
-                >
-                  {r.label.split('/')[0].trim()}
-                </button>
-              ))}
+          {/* Quick Demo Credentials Footer Strip (Dev / Review Mode Only) */}
+          {IS_DEMO_AUTH_ENABLED && (
+            <div className="pt-3 border-t border-brand-gold/20 flex flex-wrap items-center justify-between text-[11px] text-brand-muted gap-2">
+              <span>Demo logins enabled for client review:</span>
+              <div className="flex flex-wrap gap-1.5">
+                {ROLE_TABS.map((r) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => handleSelectRole(r.id)}
+                    className={`px-2 py-0.5 rounded border text-[10px] font-semibold transition-colors ${
+                      selectedRole === r.id
+                        ? 'bg-brand-gold text-brand-charcoal border-brand-charcoal'
+                        : 'bg-brand-ivory hover:bg-brand-cream border-brand-gold/30 text-brand-charcoal'
+                    }`}
+                  >
+                    {r.label.split('/')[0].trim()}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
         </div>
 

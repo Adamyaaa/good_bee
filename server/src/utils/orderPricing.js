@@ -64,6 +64,7 @@ export function calculateTrustedOrderTotals({
   const freeThreshold = Number(siteContent.freeDeliveryThreshold || 999);
 
   let subtotal = 0;
+  const requestedQtyByProduct = new Map();
   const verifiedItems = items.map((item) => {
     const targetId = item?.productId || item?.id || item?.product?.id || item?.slug;
     const itemTitle = String(item?.title || item?.product?.title || '').trim().toLowerCase();
@@ -78,6 +79,13 @@ export function calculateTrustedOrderTotals({
       throw err;
     }
 
+    if (product.status && product.status !== 'PUBLISHED') {
+      const err = new Error(`Product "${product.title}" is not currently available for sale.`);
+      err.statusCode = 400;
+      err.code = 'PRODUCT_UNAVAILABLE';
+      throw err;
+    }
+
     const unitPrice = Number(product.price);
     if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
       const err = new Error(`Invalid catalog pricing for product: ${product.title}`);
@@ -87,6 +95,20 @@ export function calculateTrustedOrderTotals({
 
     const rawQty = parseInt(item?.quantity ?? 1, 10);
     const quantity = Math.min(99, Math.max(1, Number.isFinite(rawQty) ? rawQty : 1));
+    const cumulativeQty = (requestedQtyByProduct.get(product.id) || 0) + quantity;
+    requestedQtyByProduct.set(product.id, cumulativeQty);
+
+    if (typeof product.stock === 'number' && product.stock < cumulativeQty) {
+      const err = new Error(
+        product.stock <= 0
+          ? `"${product.title}" is currently out of stock.`
+          : `Insufficient stock for "${product.title}". Available: ${product.stock}, Requested: ${cumulativeQty}.`
+      );
+      err.statusCode = 400;
+      err.code = 'INSUFFICIENT_STOCK';
+      throw err;
+    }
+
     const lineTotal = Math.round(unitPrice * quantity);
     subtotal += lineTotal;
 

@@ -112,28 +112,28 @@ export default function ConcernFilterPage({
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] text-[#1A1918] pt-[82px] sm:pt-[90px] pb-20">
+    <div className="min-h-screen bg-white text-[#181C1B] pt-[86px] sm:pt-[92px] pb-20">
       
       {/* 1. Top Breadcrumb & Return Action */}
-      <div className="bg-white border-b border-brand-gold/20">
+      <div className="bg-white border-b border-gray-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between text-xs font-medium text-gray-500">
           <div className="flex items-center gap-2 overflow-x-auto whitespace-nowrap">
             <button
               onClick={onBack}
-              className="inline-flex items-center gap-1.5 text-gray-700 hover:text-[#5B0868] transition-colors cursor-pointer font-semibold"
+              className="inline-flex items-center gap-1.5 text-gray-700 hover:text-[#0E6B5C] transition-colors cursor-pointer font-semibold"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Home</span>
             </button>
             <span className="text-gray-300">/</span>
-            <span className="text-[#5B0868] font-bold truncate max-w-[200px] sm:max-w-none">
+            <span className="text-[#0E6B5C] font-bold truncate max-w-[200px] sm:max-w-none">
               {activeConcern.label}
             </span>
           </div>
 
           <button
             onClick={onBack}
-            className="hidden sm:inline-flex items-center gap-1 text-xs text-[#5B0868] hover:text-[#480653] font-semibold cursor-pointer"
+            className="hidden sm:inline-flex items-center gap-1 text-xs text-[#0E6B5C] hover:text-[#0A5448] font-semibold cursor-pointer"
           >
             <span>Return to Storefront</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -142,7 +142,7 @@ export default function ConcernFilterPage({
       </div>
 
       {/* 2. Photo-Shaped Circular Navigation Bar */}
-      <div className="bg-white border-b border-gray-100 py-1.5 shadow-2xs">
+      <div className="bg-white border-b border-gray-100 py-2">
         <ShopByConcernCircleBar
           variant="compact"
           selectedConcernId={activeConcern.id}
@@ -152,35 +152,33 @@ export default function ConcernFilterPage({
 
       {/* 3. Theme-Aligned Editorial Concern Spotlight Banner */}
       {activeConcern.editorialBanner && (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-2">
-          <div className="rounded-3xl overflow-hidden bg-white border border-brand-gold/30 shadow-xs grid grid-cols-1 md:grid-cols-12 items-center">
-            {/* Left Column: Problem Whisper vs Botanical Reply */}
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-2">
+          <div className="rounded-3xl overflow-hidden bg-[#F6F8F7] border border-gray-200/75 grid grid-cols-1 md:grid-cols-12 items-center">
             <div className="md:col-span-7 p-6 sm:p-8 lg:p-10 space-y-4">
               <div>
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-purple-50 text-[#5B0868] border border-purple-200 text-[10px] font-bold uppercase tracking-widest mb-2">
+                <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#EAF4F2] text-[#0E6B5C] border border-[#0E6B5C]/20 text-[10px] font-bold uppercase tracking-widest mb-2">
                   Concern Focus • {activeConcern.label}
                 </span>
-                <h2 className="font-serif text-xl sm:text-2xl lg:text-3xl text-[#1A1918] font-medium tracking-tight">
+                <h2 className="font-serif text-xl sm:text-2xl lg:text-3xl text-[#181C1B] font-semibold tracking-tight">
                   {activeConcern.editorialBanner.whisperTopic}{' '}
                   <span className="text-gray-600 font-normal italic">{activeConcern.editorialBanner.whisperSubtitle}</span>
                 </h2>
               </div>
 
-              <div className="w-14 h-0.5 bg-brand-gold/60" />
+              <div className="w-14 h-0.5 bg-[#0E6B5C]/30" />
 
               <div>
-                <h3 className="font-serif text-xl sm:text-2xl lg:text-3xl text-[#5B0868] font-medium tracking-tight">
+                <h3 className="font-serif text-xl sm:text-2xl lg:text-3xl text-[#0E6B5C] font-semibold tracking-tight">
                   {activeConcern.editorialBanner.replyTopic}
                 </h3>
-                <p className="text-sm sm:text-base text-[#1A1918]/80 font-sans mt-1">
+                <p className="text-sm sm:text-base text-[#181C1B]/80 font-sans mt-1">
                   {activeConcern.editorialBanner.replySubtitle}
                 </p>
               </div>
             </div>
 
-            {/* Right Column: Clean Framed Local Visual Stage */}
-            <div className="md:col-span-5 p-4 sm:p-6 bg-[#FAF7F2] h-full flex items-center justify-center border-t md:border-t-0 md:border-l border-brand-gold/20">
-              <div className="w-full max-w-[260px] aspect-square rounded-2xl overflow-hidden bg-white p-2 border border-brand-gold/25 shadow-sm">
+            <div className="md:col-span-5 p-4 sm:p-6 bg-white/60 h-full flex items-center justify-center border-t md:border-t-0 md:border-l border-gray-200/70">
+              <div className="w-full max-w-[250px] aspect-square rounded-2xl overflow-hidden bg-white p-2 border border-gray-200/70 shadow-2xs">
                 <img
                   src={resolveMediaUrl(activeConcern.image || activeConcern.editorialBanner.image)}
                   alt={activeConcern.label}
@@ -198,12 +196,12 @@ export default function ConcernFilterPage({
 
       {/* 4. Diagnostic Headline & Controls */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-3">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 border-b border-brand-gold/20 pb-4">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 border-b border-gray-100 pb-4">
           <div>
-            <h1 className="font-serif text-2xl sm:text-3xl text-[#1A1918] font-medium tracking-tight">
+            <h1 className="font-serif text-2xl sm:text-3xl text-[#181C1B] font-bold tracking-tight">
               {activeConcern.ritualHeadline || `Your Curated Ritual for ${activeConcern.label}`}
             </h1>
-            <p className="text-xs sm:text-sm text-gray-600 font-sans mt-1">
+            <p className="text-xs sm:text-sm text-[#555E5B] font-sans mt-1">
               {activeConcern.tagline}
             </p>
           </div>
@@ -216,14 +214,14 @@ export default function ConcernFilterPage({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={`Search in ${activeConcern.label}...`}
-                className="w-full pl-8 pr-3 py-2 rounded-xl bg-white border border-gray-200 text-[16px] sm:text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#5B0868]"
+                className="w-full pl-8 pr-3 py-2 rounded-xl bg-[#F6F8F7] border border-gray-200 text-[16px] sm:text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#0E6B5C]"
               />
             </div>
 
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="px-3 py-2 rounded-xl bg-white border border-gray-200 text-xs text-gray-700 font-medium focus:outline-none focus:border-[#5B0868] cursor-pointer"
+              className="px-3 py-2 rounded-xl bg-[#F6F8F7] border border-gray-200 text-xs text-gray-700 font-medium focus:outline-none focus:border-[#0E6B5C] cursor-pointer"
             >
               <option value="featured">Featured</option>
               <option value="rating">Highest Rated</option>
@@ -235,12 +233,12 @@ export default function ConcernFilterPage({
       </div>
 
       {/* 5. Sticky Sub-Category Filter Pills Row */}
-      <div className="apple-glass-chrome border-y border-brand-gold/20 sticky top-[78px] sm:top-[86px] z-30 shadow-2xs mb-8">
+      <div className="apple-glass-chrome border-y border-gray-100 sticky top-[84px] sm:top-[90px] z-30 mb-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5">
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
             <div className="flex-shrink-0 pr-2 border-r border-gray-200 flex items-center">
-              <span className="p-1.5 text-gray-700 bg-white rounded-lg border border-gray-200 flex items-center gap-1.5 text-xs font-semibold">
-                <SlidersHorizontal className="w-3.5 h-3.5 text-[#5B0868]" />
+              <span className="p-1.5 text-gray-700 bg-[#F6F8F7] rounded-lg border border-gray-200 flex items-center gap-1.5 text-xs font-semibold">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-[#0E6B5C]" />
                 <span className="text-[11px] uppercase tracking-wider hidden sm:inline">Filter</span>
               </span>
             </div>
@@ -251,10 +249,10 @@ export default function ConcernFilterPage({
                 <button
                   key={pill.id}
                   onClick={() => setActiveSubPill(pill.id)}
-                  className={`px-4 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all duration-200 cursor-pointer flex-shrink-0 ${
+                  className={`px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-200 cursor-pointer flex-shrink-0 ${
                     isActive
-                      ? 'bg-[#5B0868] text-white shadow-xs'
-                      : 'bg-white text-gray-700 hover:bg-purple-50 hover:text-[#5B0868] border border-gray-200'
+                      ? 'bg-[#0E6B5C] text-white shadow-2xs'
+                      : 'bg-[#F6F8F7] text-gray-700 hover:bg-[#EAF4F2] hover:text-[#0E6B5C]'
                   }`}
                 >
                   {pill.label}
@@ -274,8 +272,8 @@ export default function ConcernFilterPage({
             ))}
           </div>
         ) : products.length === 0 ? (
-          <div className="text-center py-16 bg-white rounded-3xl border border-brand-gold/25 p-8 space-y-4 max-w-lg mx-auto shadow-sm">
-            <div className="w-12 h-12 rounded-full bg-purple-50 text-[#5B0868] flex items-center justify-center mx-auto">
+          <div className="text-center py-16 bg-[#F6F8F7] rounded-3xl border border-gray-200 p-8 space-y-4 max-w-lg mx-auto">
+            <div className="w-12 h-12 rounded-full bg-[#EAF4F2] text-[#0E6B5C] flex items-center justify-center mx-auto">
               <Search className="w-6 h-6" />
             </div>
             <h3 className="font-serif text-lg font-medium text-gray-900">
@@ -289,7 +287,7 @@ export default function ConcernFilterPage({
                 setActiveSubPill('all');
                 setSearchQuery('');
               }}
-              className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-[#5B0868] hover:bg-[#480653] text-white text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-[#0E6B5C] hover:bg-[#0A5448] text-white text-xs font-semibold transition-colors cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset Filters</span>
@@ -315,26 +313,26 @@ export default function ConcernFilterPage({
       {/* 7. Concern-Specific 3-Step Botanical Routine Guide */}
       {activeConcern.ritual && (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16">
-          <div className="bg-white rounded-3xl border border-purple-100 p-6 sm:p-8 lg:p-10 shadow-sm space-y-6">
+          <div className="bg-[#F6F8F7] rounded-3xl border border-gray-200/75 p-6 sm:p-8 lg:p-10 space-y-6">
             
             <div className="text-center max-w-2xl mx-auto space-y-1">
-              <span className="text-[11px] font-bold uppercase tracking-widest text-[#5B0868]">
-                Application Ritual & Botanical Method
+              <span className="text-[11px] font-bold uppercase tracking-widest text-[#0E6B5C]">
+                Application Ritual &amp; Botanical Method
               </span>
-              <h2 className="font-serif text-2xl sm:text-3xl font-medium text-gray-900">
+              <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#181C1B]">
                 {activeConcern.ritual.headline || `The 3-Step Routine for ${activeConcern.label}`}
               </h2>
-              <p className="text-xs sm:text-sm text-gray-600 font-sans">
+              <p className="text-xs sm:text-sm text-[#555E5B] font-sans">
                 Follow this sequenced botanical method to achieve clinically verified results and maximum active retention.
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4">
               
-              <div className="p-5 rounded-2xl bg-[#FAF7F2] border border-gray-200/80 space-y-2">
+              <div className="p-5 rounded-2xl bg-white border border-gray-200/80 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-2xl font-bold text-[#5B0868]/40">01</span>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-purple-50 text-[#5B0868]">
+                  <span className="font-mono text-2xl font-bold text-[#0E6B5C]/40">01</span>
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#EAF4F2] text-[#0E6B5C]">
                     Purify
                   </span>
                 </div>
@@ -344,10 +342,10 @@ export default function ConcernFilterPage({
                 </p>
               </div>
 
-              <div className="p-5 rounded-2xl bg-[#FAF7F2] border border-gray-200/80 space-y-2">
+              <div className="p-5 rounded-2xl bg-white border border-gray-200/80 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-2xl font-bold text-[#5B0868]/40">02</span>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-purple-50 text-[#5B0868]">
+                  <span className="font-mono text-2xl font-bold text-[#0E6B5C]/40">02</span>
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#EAF4F2] text-[#0E6B5C]">
                     Hydrate
                   </span>
                 </div>
@@ -357,10 +355,10 @@ export default function ConcernFilterPage({
                 </p>
               </div>
 
-              <div className="p-5 rounded-2xl bg-[#FAF7F2] border border-gray-200/80 space-y-2">
+              <div className="p-5 rounded-2xl bg-white border border-gray-200/80 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-2xl font-bold text-[#5B0868]/40">03</span>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-purple-50 text-[#5B0868]">
+                  <span className="font-mono text-2xl font-bold text-[#0E6B5C]/40">03</span>
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#EAF4F2] text-[#0E6B5C]">
                     Seal
                   </span>
                 </div>

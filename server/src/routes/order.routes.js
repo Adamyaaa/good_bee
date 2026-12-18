@@ -23,13 +23,10 @@ import {
 } from '../services/razorpayService.js';
 import { WhatsAppService } from '../services/whatsappService.js';
 import { ORDER_STATUS, ROLES } from '../config/constants.js';
+import { getCheckoutTokenSecret } from '../config/env.js';
 import { calculateTrustedOrderTotals, normalizePaymentMethod } from '../utils/orderPricing.js';
 
 const router = Router();
-
-function getCheckoutTokenSecret() {
-  return process.env.JWT_SECRET || 'goodbee_secret_luxury_token_key_2026';
-}
 
 export function createCheckoutAccessToken(orderId, createdAt) {
   return crypto
@@ -64,9 +61,17 @@ function sanitizeOrderResponse(order) {
 
 async function deductStockForOrderOnce(order) {
   if (!order || !Array.isArray(order.items)) return;
+  if (order.paymentMeta?.stockDeducted) return;
   for (const item of order.items) {
     await deductProductStock(item.productId || item.id, item.quantity);
   }
+  await updateOrder(order.id, {
+    paymentMeta: {
+      ...(order.paymentMeta || {}),
+      stockDeducted: true,
+      stockDeductedAt: new Date().toISOString()
+    }
+  }).catch(() => {});
 }
 
 // POST /api/v1/orders/razorpay/webhook - Verified Razorpay webhook handler (raw body signature check)
@@ -312,7 +317,11 @@ router.post('/', optionalAuth, async (req, res, next) => {
       createdAt
     };
 
-    const created = await createOrder(newOrder);
+    let created = await createOrder(newOrder);
+    if (paymentMethod === 'COD') {
+      await deductStockForOrderOnce(created);
+      created = (await findOrder(created.id)) || created;
+    }
     const checkoutToken = createCheckoutAccessToken(created.id, created.createdAt);
 
     let qrData = null;
@@ -680,12 +689,19 @@ router.post('/:id/razorpay/reconcile', optionalAuth, async (req, res, next) => {
   }
 });
 
-// POST /api/v1/orders/:id/dynamic-qr - Regenerate or fetch fresh Dynamic UPI QR
-router.post('/:id/dynamic-qr', async (req, res, next) => {
+// POST /api/v1/orders/:id/dynamic-qr - Regenerate or fetch fresh Dynamic UPI QR (access-controlled)
+router.post('/:id/dynamic-qr', optionalAuth, async (req, res, next) => {
   try {
     const order = await findOrder(req.params.id);
     if (!order) {
       return res.status(404).json({ error: 'Order not found.' });
+    }
+    const checkoutToken = req.body?.checkoutToken || req.get('x-checkout-token');
+    if (!canAccessOrderForPayment(order, req, checkoutToken)) {
+      return res.status(403).json({ error: 'Unauthorized access to order payment session.' });
+    }
+    if (['PAID', 'PAYMENT_VERIFIED', 'REFUNDED'].includes(order.paymentStatus)) {
+      return res.status(400).json({ error: 'This order has already been paid.' });
     }
 
     const qrData = await DynamicQrService.generateUpiPaymentQr({
@@ -700,30 +716,57 @@ router.post('/:id/dynamic-qr', async (req, res, next) => {
   }
 });
 
-// POST /api/v1/orders/:id/verify-qr - Confirm UPI payment & deduct inventory
-router.post('/:id/verify-qr', async (req, res, next) => {
+// POST /api/v1/orders/:id/verify-qr - Submit UPI UTR for Admin verification (never self-marks PAID)
+router.post('/:id/verify-qr', optionalAuth, async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { upiRef = `UPI-TXN-${Date.now().toString().slice(-6)}` } = req.body || {};
+    const rawUpiRef = req.body?.upiRef;
+    const checkoutToken = req.body?.checkoutToken || req.get('x-checkout-token');
     const existing = await findOrder(id);
 
     if (!existing) {
       return res.status(404).json({ error: 'Order not found.' });
     }
-
-    const { order, transitionedToPaid } = await markOrderPaidAtomically(existing.id, {
-      gateway: 'UPI_QR',
-      upiRef,
-      paidAt: new Date().toISOString()
-    });
-
-    if (transitionedToPaid) {
-      await deductStockForOrderOnce(order);
+    if (!canAccessOrderForPayment(existing, req, checkoutToken)) {
+      return res.status(403).json({ error: 'Unauthorized access to order payment session.' });
+    }
+    if (['PAID', 'PAYMENT_VERIFIED'].includes(existing.paymentStatus)) {
+      return res.json({
+        success: true,
+        verified: true,
+        alreadyPaid: true,
+        message: 'Payment already verified for this order.',
+        order: sanitizeOrderResponse(existing)
+      });
     }
 
-    res.json({
-      message: 'Payment confirmed successfully via Dynamic UPI QR.',
-      order: sanitizeOrderResponse(order)
+    const cleanUpiRef = String(rawUpiRef || '').trim();
+    if (!/^[a-zA-Z0-9._-]{6,64}$/.test(cleanUpiRef)) {
+      return res.status(400).json({
+        error: 'Please enter a valid UPI Transaction ID / UTR (6–64 alphanumeric characters).'
+      });
+    }
+
+    const updated = await updateOrder(existing.id, {
+      gateway: 'UPI_QR',
+      paymentStatus: 'PENDING_VERIFICATION',
+      paymentGatewayStatus: 'pending_verification',
+      upiRef: cleanUpiRef,
+      orderStatus: ORDER_STATUS.PENDING_PAYMENT,
+      paymentFailureReason: null,
+      paymentMeta: {
+        ...(existing.paymentMeta || {}),
+        utrSubmittedAt: new Date().toISOString(),
+        verificationState: 'AWAITING_ADMIN_CONFIRMATION'
+      }
+    });
+
+    res.status(202).json({
+      success: true,
+      verified: false,
+      pendingVerification: true,
+      message: 'UPI transaction reference submitted. Our team will confirm receipt and verify your order shortly.',
+      order: sanitizeOrderResponse(updated)
     });
   } catch (err) {
     next(err);

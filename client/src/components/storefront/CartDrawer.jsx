@@ -64,27 +64,27 @@ Please confirm order formulation availability and delivery dispatch.`;
       />
 
       <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-        <div className="w-screen max-w-md bg-brand-ivory border-l border-brand-gold/30 shadow-2xl flex flex-col justify-between">
+        <div className="w-screen max-w-md bg-white border-l border-gray-200 shadow-2xl flex flex-col justify-between">
           
           {/* Header */}
-          <div className="p-5 sm:p-6 border-b border-brand-gold/20 flex items-center justify-between bg-white">
+          <div className="p-5 sm:p-6 border-b border-gray-100 flex items-center justify-between bg-white">
             <div className="flex items-center gap-2">
-              <h2 className="font-serif text-xl sm:text-2xl text-[#1A1918] font-semibold">Your Shopping Bag</h2>
-              <span className="text-xs px-2 py-0.5 rounded-full bg-[#5B0868] text-white font-bold">
+              <h2 className="font-serif text-xl sm:text-2xl text-[#181C1B] font-semibold">Your Shopping Bag</h2>
+              <span className="text-xs px-2 py-0.5 rounded-full bg-[#0E6B5C] text-white font-bold">
                 {items.length}
               </span>
             </div>
             <button
               onClick={() => setIsDrawerOpen(false)}
-              className="p-1.5 text-brand-charcoal hover:text-[#5B0868] transition-colors rounded-full cursor-pointer"
+              className="p-1.5 text-brand-charcoal hover:text-[#0E6B5C] transition-colors rounded-full cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
           {/* Free Delivery Meter */}
-          <div className="bg-purple-50/60 px-6 py-3 border-b border-brand-gold/20">
-            <div className="flex items-center justify-between text-xs text-[#1A1918] font-medium mb-1.5">
+          <div className="bg-[#F2F7F5] px-6 py-3 border-b border-gray-100">
+            <div className="flex items-center justify-between text-xs text-[#181C1B] font-medium mb-1.5">
               <span>
                 {remainingForFree === 0 ? (
                   <span className="text-emerald-800 font-semibold flex items-center gap-1">
@@ -95,11 +95,11 @@ Please confirm order formulation availability and delivery dispatch.`;
                   <span>Add ₹{remainingForFree} more for Complimentary Shipping</span>
                 )}
               </span>
-              <span className="font-bold text-[#5B0868]">₹999</span>
+              <span className="font-bold text-[#0E6B5C]">₹999</span>
             </div>
-            <div className="w-full h-1.5 bg-white rounded-full overflow-hidden border border-purple-200/70">
+            <div className="w-full h-1.5 bg-white rounded-full overflow-hidden border border-[#0E6B5C]/20">
               <div
-                className="h-full bg-[#5B0868] transition-all duration-500 rounded-full"
+                className="h-full bg-[#0E6B5C] transition-all duration-500 rounded-full"
                 style={{ width: `${progressToFreeShipping}%` }}
               />
             </div>
@@ -122,7 +122,7 @@ Please confirm order formulation availability and delivery dispatch.`;
                 </p>
                 <button
                   onClick={() => setIsDrawerOpen(false)}
-                  className="px-6 py-2.5 bg-[#5B0868] hover:bg-[#480653] text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-colors cursor-pointer"
+                  className="px-6 py-2.5 bg-[#0E6B5C] hover:bg-[#0A5448] text-white text-xs font-semibold rounded-full transition-colors cursor-pointer"
                 >
                   Start Exploring
                 </button>
@@ -195,7 +195,7 @@ Please confirm order formulation availability and delivery dispatch.`;
                 </div>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-[#5B0868] hover:bg-[#480653] text-white text-xs font-semibold uppercase tracking-wider rounded-xl transition-colors cursor-pointer"
+                  className="px-4 py-2 bg-[#0E6B5C] hover:bg-[#0A5448] text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer"
                   data-testid="apply-coupon-btn"
                 >
                   Apply
@@ -267,7 +267,7 @@ Please confirm order formulation availability and delivery dispatch.`;
                     setIsDrawerOpen(false);
                     onCheckout();
                   }}
-                  className="w-full py-3.5 bg-[#5B0868] hover:bg-[#480653] text-white text-xs font-bold tracking-wider uppercase rounded-xl transition-all duration-300 shadow-md flex items-center justify-center gap-2 group cursor-pointer"
+                  className="w-full py-3.5 bg-[#0E6B5C] hover:bg-[#0A5448] text-white text-xs font-semibold tracking-wide rounded-xl transition-all duration-300 shadow-sm flex items-center justify-center gap-2 group cursor-pointer"
                   data-testid="proceed-to-checkout-btn"
                 >
                   <span>Proceed to Secure Checkout</span>

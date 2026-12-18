@@ -23,19 +23,19 @@ export default function WishlistDrawer({ onBuyNow, onViewProduct }) {
         onClick={() => setIsWishlistOpen(false)}
       />
 
-      <div className="fixed inset-y-0 right-0 max-w-md w-full bg-brand-ivory shadow-2xl border-l border-brand-gold/30 flex flex-col justify-between animate-in slide-in-from-right duration-300">
+      <div className="fixed inset-y-0 right-0 max-w-md w-full bg-white shadow-2xl border-l border-gray-200 flex flex-col justify-between animate-in slide-in-from-right duration-300">
         {/* Header */}
-        <div className="p-5 sm:p-6 border-b border-brand-gold/20 flex items-center justify-between bg-brand-cream/40">
+        <div className="p-5 sm:p-6 border-b border-gray-100 flex items-center justify-between bg-[#F6F8F7]">
           <div className="flex items-center gap-2.5">
-            <Heart className="w-5 h-5 text-[#5B0868] fill-[#5B0868]" />
-            <h2 className="font-serif text-xl font-medium text-brand-charcoal">
+            <Heart className="w-5 h-5 text-[#0E6B5C] fill-[#0E6B5C]" />
+            <h2 className="font-serif text-xl font-semibold text-brand-charcoal">
               My Wishlist ({wishlistCount})
             </h2>
           </div>
           <button
             type="button"
             onClick={() => setIsWishlistOpen(false)}
-            className="p-1.5 text-brand-charcoal hover:text-[#5B0868] rounded-full hover:bg-brand-sand/30 transition-colors cursor-pointer"
+            className="p-1.5 text-brand-charcoal hover:text-[#0E6B5C] rounded-full hover:bg-white transition-colors cursor-pointer"
             aria-label="Close wishlist"
           >
             <X className="w-5 h-5" />
@@ -46,7 +46,7 @@ export default function WishlistDrawer({ onBuyNow, onViewProduct }) {
         <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-3.5">
           {wishlistProducts.length === 0 ? (
             <div className="text-center py-16 space-y-4">
-              <div className="w-16 h-16 mx-auto rounded-full bg-purple-50 border border-purple-200 flex items-center justify-center text-[#5B0868]">
+              <div className="w-16 h-16 mx-auto rounded-full bg-[#EAF4F2] border border-[#0E6B5C]/20 flex items-center justify-center text-[#0E6B5C]">
                 <Heart className="w-7 h-7" />
               </div>
               <div className="space-y-1">
@@ -58,7 +58,7 @@ export default function WishlistDrawer({ onBuyNow, onViewProduct }) {
               <button
                 type="button"
                 onClick={() => setIsWishlistOpen(false)}
-                className="px-6 py-2.5 bg-[#5B0868] text-white rounded-full text-xs font-bold uppercase tracking-wider hover:bg-[#480653] transition-colors cursor-pointer"
+                className="px-6 py-2.5 bg-[#0E6B5C] text-white rounded-full text-xs font-semibold hover:bg-[#0A5448] transition-colors cursor-pointer"
               >
                 Explore Formulations
               </button>
@@ -97,7 +97,7 @@ export default function WishlistDrawer({ onBuyNow, onViewProduct }) {
                           setIsWishlistOpen(false);
                           onViewProduct?.(product);
                         }}
-                        className="font-serif text-sm font-semibold text-brand-charcoal hover:text-[#5B0868] text-left line-clamp-2 cursor-pointer"
+                        className="font-serif text-sm font-semibold text-brand-charcoal hover:text-[#0E6B5C] text-left line-clamp-2 cursor-pointer"
                       >
                         {product.title}
                       </button>
@@ -127,9 +127,9 @@ export default function WishlistDrawer({ onBuyNow, onViewProduct }) {
                           addToCart(product, 1);
                           setIsWishlistOpen(false);
                         }}
-                        className="px-2.5 py-1.5 rounded-lg border border-gray-200 bg-[#FAF7F2] hover:bg-purple-50 text-[10px] font-bold uppercase tracking-wider text-gray-800 flex items-center gap-1 cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-lg border border-gray-200 bg-[#F6F8F7] hover:bg-[#EAF4F2] text-[10px] font-semibold text-gray-800 flex items-center gap-1 cursor-pointer"
                       >
-                        <ShoppingBag className="w-3 h-3 text-[#5B0868]" />
+                        <ShoppingBag className="w-3 h-3 text-[#0E6B5C]" />
                         <span>Add</span>
                       </button>
                       <button
@@ -138,9 +138,9 @@ export default function WishlistDrawer({ onBuyNow, onViewProduct }) {
                           setIsWishlistOpen(false);
                           onBuyNow?.(product, 1);
                         }}
-                        className="px-2.5 py-1.5 rounded-lg bg-[#5B0868] hover:bg-[#480653] text-white text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-lg bg-[#0E6B5C] hover:bg-[#0A5448] text-white text-[10px] font-semibold flex items-center gap-1 cursor-pointer"
                       >
-                        <Zap className="w-3 h-3 text-amber-300" />
+                        <Zap className="w-3 h-3 text-emerald-200" />
                         <span>Buy</span>
                       </button>
                     </div>
@@ -153,14 +153,14 @@ export default function WishlistDrawer({ onBuyNow, onViewProduct }) {
 
         {/* Footer */}
         {wishlistProducts.length > 0 && (
-          <div className="p-5 bg-white border-t border-brand-gold/25">
+          <div className="p-5 bg-white border-t border-gray-200">
             <button
               type="button"
               onClick={() => {
                 wishlistProducts.forEach((p) => addToCart(p, 1));
                 setIsWishlistOpen(false);
               }}
-              className="w-full py-3 rounded-xl bg-[#5B0868] hover:bg-[#480653] text-white text-xs font-bold uppercase tracking-wider shadow-sm flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3 rounded-xl bg-[#0E6B5C] hover:bg-[#0A5448] text-white text-xs font-semibold shadow-sm flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>Move All ({wishlistProducts.length}) to Bag</span>
               <ArrowRight className="w-4 h-4" />

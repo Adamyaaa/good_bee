@@ -1,41 +1,88 @@
-import React, { useState } from 'react';
-import { ShoppingBag, User, Search, Menu, X, Shield, ChevronDown, Package, FlaskConical, Heart } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import {
+  ShoppingBag,
+  User,
+  Search,
+  Menu,
+  X,
+  Shield,
+  Heart,
+  Package,
+  LogIn,
+  UserPlus
+} from 'lucide-react';
 import { InstagramIcon, FacebookIcon, YoutubeIcon } from './SocialIcons';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { resolveMediaUrl } from '../../utils/mediaUrl';
 
-export default function Navbar({ onScrollTo, onOpenPortal, onOpenAuth, onOpenTrackOrder, onOpenSurprise, onSearch }) {
+export default function Navbar({
+  onScrollTo,
+  onSelectConcernNav,
+  onOpenPortal,
+  onOpenAuth,
+  onOpenTrackOrder,
+  onOpenSurprise,
+  onSearch
+}) {
   const { itemCount, setIsDrawerOpen } = useCart();
   const { user, logout } = useAuth();
   const { wishlistCount, setIsWishlistOpen } = useWishlist();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [portalDropdownOpen, setPortalDropdownOpen] = useState(false);
+  const [accountDropdownOpen, setAccountDropdownOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchVal, setSearchVal] = useState('');
+  const accountMenuRef = useRef(null);
+  const searchInputRef = useRef(null);
 
-  // Read dynamic site content from CMS if modified by Admin
   const [siteContent, setSiteContent] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem('goodbee_site_content') || '{}');
-    } catch (e) {
+    } catch {
       return {};
     }
   });
 
-  React.useEffect(() => {
+  useEffect(() => {
     const handleUpdate = () => {
       try {
         setSiteContent(JSON.parse(localStorage.getItem('goodbee_site_content') || '{}'));
-      } catch (e) {}
+      } catch {}
     };
     window.addEventListener('goodbee_site_content_updated', handleUpdate);
     return () => window.removeEventListener('goodbee_site_content_updated', handleUpdate);
   }, []);
 
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (accountMenuRef.current && !accountMenuRef.current.contains(e.target)) {
+        setAccountDropdownOpen(false);
+      }
+    };
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') {
+        setAccountDropdownOpen(false);
+        setSearchOpen(false);
+        setMobileMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (searchOpen) {
+      requestAnimationFrame(() => searchInputRef.current?.focus());
+    }
+  }, [searchOpen]);
+
   const rawNumber = siteContent.whatsappNumber;
-  const phoneNumber = (!rawNumber || rawNumber.includes('987654')) ? '+91-9963075000' : rawNumber;
+  const phoneNumber = !rawNumber || rawNumber.includes('987654') ? '+91-9963075000' : rawNumber;
   const cleanWhatsappPhone = phoneNumber.replace(/[^0-9]/g, '');
 
   const handleSearchSubmit = (e) => {
@@ -43,79 +90,116 @@ export default function Navbar({ onScrollTo, onOpenPortal, onOpenAuth, onOpenTra
     if (onSearch) {
       onSearch(searchVal);
     }
+    setSearchOpen(false);
     onScrollTo('formulations');
   };
 
+  const navItems = [
+    { label: 'Bestsellers', action: () => onScrollTo('bestsellers'), highlight: true },
+    { label: 'By Concern', action: () => onScrollTo('shop-by-concern') },
+    { label: 'Soaps & Body', action: () => onSelectConcernNav?.('body-soaps') },
+    { label: 'Pure Oils', action: () => onSelectConcernNav?.('pure-oils') },
+    { label: 'Hair & Scalp', action: () => onSelectConcernNav?.('hair-care') },
+    { label: 'Face & Lips', action: () => onSelectConcernNav?.('face-care') },
+    { label: 'Botanicals', action: () => onScrollTo('ingredients') },
+    { label: 'Rituals', action: () => onScrollTo('how-to-apply') },
+    { label: 'All Products', action: () => onScrollTo('formulations') }
+  ];
+
+  const getRoleDashboardLabel = (role) => {
+    switch (role) {
+      case 'ADMIN':
+        return 'Store Control Tower';
+      case 'DEALER':
+        return 'Wholesale Desk';
+      case 'PRODUCER':
+        return 'Vendor & Lab Desk';
+      case 'MEDIA_MANAGER':
+        return 'Media & Stock Studio';
+      case 'DELIVERY_PARTNER':
+        return 'Fleet Logistics Console';
+      case 'PROMOTER':
+        return 'Promoter & Affiliate Desk';
+      default:
+        return 'My Orders & Account';
+    }
+  };
+
+  const getRoleTitle = (role) => {
+    switch (role) {
+      case 'ADMIN':
+        return 'Store Administrator';
+      case 'DEALER':
+        return 'Wholesaler Partner';
+      case 'PRODUCER':
+        return 'Botanical Vendor';
+      case 'MEDIA_MANAGER':
+        return 'Media & Stock Lead';
+      case 'DELIVERY_PARTNER':
+        return 'Delivery Fleet Partner';
+      case 'PROMOTER':
+        return 'Affiliate Partner';
+      default:
+        return 'Customer Account';
+    }
+  };
+
   return (
-    <header className="fixed top-0 inset-x-0 z-40 w-full max-w-[100vw] overflow-x-clip transition-all duration-300 apple-glass-chrome shadow-xs border-b border-brand-gold/20">
-      
-      {/* 1. Berry-Purple Top Announcement Bar */}
-      <div className="bg-[#5B0868] text-white py-1.5 text-[10px] sm:text-[11px] font-medium tracking-normal overflow-hidden select-none">
-        <div className="animate-marquee-right flex items-center">
-          {[
-            { text: 'Build Any 4-Step Routine @ 20% OFF + Complimentary Sample Gift', isOffer: true },
-            { text: siteContent.announcement || 'Complimentary Pan-India Shipping on Orders Above ₹999' },
-            { text: '6-Week Cold-Cured Beeswax Soaps & Steam-Distilled Botanicals' },
-            { text: `WhatsApp Skincare Concierge: ${phoneNumber}`, isWhatsapp: true },
-            { text: 'Unlock 15% OFF Your First Order • Use Code HONEY15', isGift: true },
-            { text: 'Build Any 4-Step Routine @ 20% OFF + Complimentary Sample Gift', isOffer: true },
-            { text: siteContent.announcement || 'Complimentary Pan-India Shipping on Orders Above ₹999' },
-            { text: '6-Week Cold-Cured Beeswax Soaps & Steam-Distilled Botanicals' },
-            { text: `WhatsApp Skincare Concierge: ${phoneNumber}`, isWhatsapp: true },
-            { text: 'Unlock 15% OFF Your First Order • Use Code HONEY15', isGift: true }
-          ].map((item, idx) => (
-            <div key={idx} className="flex items-center whitespace-nowrap px-6 gap-2.5">
-              <span className="font-sans font-medium text-white">{item.text}</span>
-              {item.isGift && (
-                <button
-                  type="button"
-                  onClick={onOpenSurprise}
-                  className="px-2 py-0.5 rounded-full bg-white hover:bg-amber-100 text-[#5B0868] text-[9px] font-bold tracking-wider uppercase transition-colors shadow-xs cursor-pointer"
-                >
-                  Claim 15%
-                </button>
-              )}
-              {item.isWhatsapp && (
-                <a
-                  href={`https://wa.me/${cleanWhatsappPhone}?text=Hello%20Good%20Bee%20Concierge%2C%20I%20need%20assistance%20with%20natural%20skincare%20formulations.`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-amber-200 hover:text-white underline text-[9px] font-bold uppercase"
-                >
-                  Chat →
-                </a>
-              )}
-              <span className="text-white/40 pl-3">•</span>
-            </div>
-          ))}
+    <header className="fixed top-0 inset-x-0 z-40 w-full apple-glass-chrome border-b border-gray-100 transition-colors duration-200">
+      {/* 1. Calm Botanical Top Announcement Strip */}
+      <div className="bg-[#0E6B5C] text-white py-1.5 px-3 text-[11px] font-medium">
+        <div className="max-w-7xl mx-auto flex items-center justify-center gap-2 sm:gap-3 text-center">
+          <span className="truncate">
+            {siteContent.announcement || 'Complimentary Pan-India Shipping Above ₹999'}
+          </span>
+          <span className="hidden md:inline text-white/40" aria-hidden="true">•</span>
+          <span className="hidden md:inline whitespace-nowrap text-white/90">
+            20% OFF 4-Step Routines
+          </span>
+          <span className="text-white/40" aria-hidden="true">•</span>
+          <button
+            type="button"
+            onClick={onOpenSurprise}
+            className="px-2.5 py-0.5 rounded-full bg-white/15 hover:bg-white hover:text-[#0E6B5C] text-white text-[10px] font-semibold tracking-wide transition-colors cursor-pointer whitespace-nowrap flex-shrink-0"
+          >
+            Claim 15% OFF
+          </button>
+          <a
+            href={`https://wa.me/${cleanWhatsappPhone}?text=Hello%20Good%20Bee%20Concierge%2C%20I%20need%20assistance%20with%20natural%20skincare%20formulations.`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden sm:inline-block text-emerald-100 hover:text-white underline underline-offset-2 text-[10px] font-semibold whitespace-nowrap flex-shrink-0"
+          >
+            Concierge →
+          </a>
         </div>
       </div>
 
-      {/* 2. Main Pure White Navbar (Single-Line Sleek Proportions) */}
+      {/* 2. Pure White Main Navbar (NatHabit Clean Single-Row Proportions) */}
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between gap-2 h-12 sm:h-14">
-          
-          {/* Mobile menu toggle */}
-          <div className="flex items-center lg:hidden">
+        <div className="flex items-center justify-between gap-2 h-14 sm:h-[62px]">
+          {/* Left: Mobile Menu Toggle + Brand Wordmark */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
             <button
+              type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-1.5 text-gray-700 hover:text-[#5B0868] focus:outline-none transition-colors cursor-pointer"
-              aria-label="Toggle menu"
+              className="lg:hidden min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-gray-700 hover:text-[#0E6B5C] hover:bg-[#F2F7F5] transition-colors cursor-pointer"
+              aria-label="Toggle navigation menu"
+              aria-expanded={mobileMenuOpen}
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
-          </div>
 
-          {/* Left Brand Logo & Signature "Shop" Pill */}
-          <div className="flex items-center gap-2.5 sm:gap-4 flex-shrink-0">
             <button
+              type="button"
               onClick={() => onScrollTo('hero')}
-              className="flex items-center gap-2 group text-left focus:outline-none cursor-pointer flex-shrink-0"
+              className="flex items-center gap-2 group text-left cursor-pointer flex-shrink-0"
+              aria-label="Good Bee Home"
             >
               <div className="h-7 sm:h-8 w-auto flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform duration-300">
                 <img
                   src={resolveMediaUrl('/assets/goodbee-bee-mark-gold.png')}
-                  alt="Good Bee Emblem"
+                  alt=""
                   className="h-full w-auto object-contain"
                   onError={(e) => {
                     e.target.onerror = null;
@@ -123,327 +207,295 @@ export default function Navbar({ onScrollTo, onOpenPortal, onOpenAuth, onOpenTra
                   }}
                 />
               </div>
-              <span className="font-serif text-base sm:text-xl tracking-[0.15em] font-medium text-[#1e1e1e] whitespace-nowrap leading-none">
-                GOOD BEE
-              </span>
-            </button>
-
-            <button
-              onClick={() => onScrollTo('bestsellers')}
-              className="hidden sm:inline-flex items-center justify-center px-3 py-1 rounded-md bg-[#5B0868] hover:bg-[#480653] text-white text-[11px] font-bold tracking-wider uppercase transition-all duration-200 shadow-xs hover:scale-105 active:scale-95 cursor-pointer whitespace-nowrap"
-            >
-              Shop
+              <div className="flex flex-col leading-none">
+                <span className="font-serif text-[17px] sm:text-[21px] tracking-[0.06em] font-bold text-[#181C1B]">
+                  good bee
+                </span>
+                <span className="text-[8px] sm:text-[9px] tracking-[0.22em] uppercase text-[#0E6B5C] font-semibold mt-0.5">
+                  100% Natural
+                </span>
+              </div>
             </button>
           </div>
 
-          {/* Center Single-Line Nav Links */}
-          <nav className="hidden lg:flex items-center space-x-4 xl:space-x-5 text-[11px] xl:text-xs font-medium tracking-wide text-gray-700">
-            <button
-              onClick={() => onScrollTo('bestsellers')}
-              className="hover:text-[#5B0868] transition-colors py-1 font-semibold text-[#5B0868] cursor-pointer whitespace-nowrap"
-            >
-              Bestsellers
-            </button>
-
-            <button
-              onClick={() => onScrollTo('shop-by-concern')}
-              className="hover:text-[#5B0868] transition-colors py-1 cursor-pointer whitespace-nowrap"
-            >
-              By Concern
-            </button>
-
-            <button
-              onClick={() => onScrollTo('ingredients')}
-              className="hover:text-[#5B0868] transition-colors py-1 cursor-pointer whitespace-nowrap"
-            >
-              Botanicals
-            </button>
-
-            <button
-              onClick={() => onScrollTo('formulations')}
-              className="hover:text-[#5B0868] transition-colors py-1 cursor-pointer whitespace-nowrap"
-            >
-              All Products
-            </button>
-
-            <button
-              onClick={() => onScrollTo('how-to-apply')}
-              className="hover:text-[#5B0868] transition-colors py-1 cursor-pointer whitespace-nowrap"
-            >
-              Rituals
-            </button>
-
-            <button
-              onClick={() => onScrollTo('scrolly-story')}
-              className="hover:text-[#5B0868] transition-colors py-1 cursor-pointer whitespace-nowrap"
-            >
-              Our Craft
-            </button>
+          {/* Center: Clean Airy Category Links (NatHabit Style) */}
+          <nav
+            aria-label="Primary"
+            className="hidden lg:flex items-center justify-center gap-4 xl:gap-6 text-[13px] font-medium text-[#2A302E] min-w-0"
+          >
+            {navItems.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                onClick={item.action}
+                className={`py-1.5 transition-colors cursor-pointer whitespace-nowrap relative after:absolute after:inset-x-0 after:bottom-0 after:h-[1.5px] after:bg-[#0E6B5C] after:scale-x-0 hover:after:scale-x-100 after:transition-transform after:origin-center ${
+                  item.highlight
+                    ? 'text-[#0E6B5C] font-semibold'
+                    : 'hover:text-[#0E6B5C]'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
           </nav>
 
-          {/* Right Action Utilities (Search, Auth, Always-Visible Bag) */}
-          <div className="flex items-center space-x-2 sm:space-x-3 flex-shrink-0">
-            
-            {/* Inline Search Pill (Desktop) */}
-            <form onSubmit={handleSearchSubmit} className="hidden xl:flex items-center relative">
-              <input
-                type="text"
-                placeholder="Search soaps, oils, mists..."
-                value={searchVal}
-                onChange={(e) => {
-                  setSearchVal(e.target.value);
-                  onSearch?.(e.target.value);
-                }}
-                className="w-44 2xl:w-52 pl-8 pr-3 py-1.5 rounded-lg bg-gray-50 border border-gray-200 text-xs text-gray-700 placeholder-gray-400 focus:outline-none focus:border-[#5B0868] focus:bg-white transition-all"
-              />
-              <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 pointer-events-none" />
-            </form>
-
-            {/* Mobile / Tablet Search Toggle */}
+          {/* Right: Clean Outline Utility Icons (Search, Wishlist, Bag, Account) */}
+          <div className="flex items-center gap-0.5 sm:gap-1.5 flex-shrink-0">
             <button
+              type="button"
               onClick={() => setSearchOpen((prev) => !prev)}
-              className="xl:hidden p-1.5 text-gray-700 hover:text-[#5B0868] transition-colors cursor-pointer"
-              aria-label="Toggle search"
-              title="Search"
+              className={`min-w-[38px] min-h-[38px] flex items-center justify-center rounded-full transition-colors cursor-pointer ${
+                searchOpen
+                  ? 'bg-[#EAF4F2] text-[#0E6B5C]'
+                  : 'text-[#181C1B] hover:text-[#0E6B5C] hover:bg-[#F2F7F5]'
+              }`}
+              aria-label="Search products"
+              aria-expanded={searchOpen}
             >
-              <Search className="w-4 h-4" />
+              <Search className="w-[18px] h-[18px] stroke-[1.75]" />
             </button>
 
-            {/* Wishlist Trigger */}
             <button
               type="button"
               onClick={() => setIsWishlistOpen(true)}
-              className="relative p-1.5 rounded-xl text-gray-700 hover:text-[#5B0868] hover:bg-purple-50 transition-colors group cursor-pointer"
+              className="relative min-w-[38px] min-h-[38px] flex items-center justify-center rounded-full text-[#181C1B] hover:text-[#0E6B5C] hover:bg-[#F2F7F5] transition-colors cursor-pointer"
               aria-label="View Wishlist"
-              title="My Wishlist"
             >
-              <Heart className={`w-4 h-4 sm:w-[18px] sm:h-[18px] group-hover:scale-105 transition-transform ${wishlistCount > 0 ? 'text-[#5B0868]' : ''}`} />
+              <Heart
+                className={`w-[18px] h-[18px] stroke-[1.75] ${
+                  wishlistCount > 0 ? 'text-[#0E6B5C] fill-[#0E6B5C]/15' : ''
+                }`}
+              />
               {wishlistCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 bg-rose-600 text-white text-[9px] font-bold min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center border border-white shadow-xs">
+                <span className="absolute top-0.5 right-0.5 bg-[#0E6B5C] text-white text-[9px] font-bold min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center border border-white">
                   {wishlistCount}
                 </span>
               )}
             </button>
 
-            {/* Auth Controls */}
-            {!user ? (
-              <div className="flex items-center gap-1 sm:gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => onOpenAuth ? onOpenAuth('login') : onOpenPortal('CUSTOMER')}
-                  className="px-2 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-bold text-gray-700 hover:text-[#5B0868] hover:bg-purple-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  Log In
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onOpenAuth ? onOpenAuth('register') : onOpenPortal('CUSTOMER')}
-                  className="hidden sm:inline-flex px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-white bg-[#5B0868] hover:bg-[#480653] rounded-lg shadow-xs transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  Sign Up
-                </button>
-              </div>
-            ) : (
-              <div className="relative">
-                <button
-                  onClick={() => setPortalDropdownOpen(!portalDropdownOpen)}
-                  className="p-1 text-gray-700 hover:text-[#5B0868] transition-colors cursor-pointer flex items-center gap-1 rounded-xl hover:bg-gray-50"
-                  title="Account"
-                >
-                  <div className="w-7 h-7 rounded-full bg-purple-100 text-[#5B0868] font-bold text-xs flex items-center justify-center border border-purple-200 shadow-2xs">
-                    {user.name ? user.name.charAt(0).toUpperCase() : 'U'}
-                  </div>
-                </button>
-
-                {portalDropdownOpen && (
-                  <div
-                    className="absolute right-0 mt-2 w-64 bg-white border border-gray-200 rounded-2xl shadow-xl py-2 z-50 animate-in fade-in slide-in-from-top-2"
-                    onMouseLeave={() => setPortalDropdownOpen(false)}
-                  >
-                    <div className="px-4 py-2 border-b border-gray-100">
-                      <p className="text-xs text-gray-500">Signed in as</p>
-                      <p className="text-sm font-semibold text-gray-800 truncate">{user.name}</p>
-                      <span className="inline-block mt-1 text-[10px] tracking-wider uppercase px-2 py-0.5 bg-gray-100 text-gray-700 font-bold rounded">
-                        {user.role === 'ADMIN' ? 'Store Administrator' : user.role === 'DEALER' ? 'Wholesaler Partner' : user.role === 'PRODUCER' ? 'Botanical Vendor' : user.role === 'MEDIA_MANAGER' ? 'Media & Stock Lead' : user.role === 'DELIVERY_PARTNER' ? 'Delivery Fleet Partner' : user.role === 'PROMOTER' ? 'Affiliate Partner' : 'Customer Account'}
-                      </span>
-                    </div>
-                    <button
-                      onClick={() => {
-                        setPortalDropdownOpen(false);
-                        onOpenPortal(user.role);
-                      }}
-                      className="w-full text-left px-4 py-2 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2 font-medium cursor-pointer"
-                    >
-                      <Shield className="w-4 h-4 text-[#5B0868]" />
-                      <span>
-                        {user.role === 'ADMIN' ? 'Store Control Tower' : user.role === 'DEALER' ? 'Wholesale Desk' : user.role === 'PRODUCER' ? 'Vendor & Lab Desk' : user.role === 'MEDIA_MANAGER' ? 'Media & Stock Studio' : user.role === 'DELIVERY_PARTNER' ? 'Fleet Logistics Console' : user.role === 'PROMOTER' ? 'Promoter & Affiliate Desk' : 'My Orders & Account'}
-                      </span>
-                    </button>
-                    <button
-                      onClick={() => {
-                        setPortalDropdownOpen(false);
-                        logout();
-                      }}
-                      className="w-full text-left px-4 py-2 text-xs text-red-600 hover:bg-red-50 cursor-pointer"
-                    >
-                      Sign Out
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Always-Visible Shopping Bag Trigger */}
             <button
+              type="button"
               onClick={() => setIsDrawerOpen(true)}
-              className="relative p-1.5 rounded-xl text-gray-700 hover:text-[#5B0868] hover:bg-purple-50 transition-colors group cursor-pointer"
+              className="relative min-w-[38px] min-h-[38px] flex items-center justify-center rounded-full text-[#181C1B] hover:text-[#0E6B5C] hover:bg-[#F2F7F5] transition-colors cursor-pointer"
               aria-label="View Shopping Bag"
-              title="Shopping Bag"
             >
-              <ShoppingBag className="w-4 h-4 sm:w-[18px] sm:h-[18px] group-hover:scale-105 transition-transform" />
+              <ShoppingBag className="w-[18px] h-[18px] stroke-[1.75]" />
               {itemCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 bg-[#5B0868] text-white text-[9px] font-bold min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center border border-white shadow-xs">
+                <span className="absolute top-0.5 right-0.5 bg-[#0E6B5C] text-white text-[9px] font-bold min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center border border-white">
                   {itemCount}
                 </span>
               )}
             </button>
-          </div>
 
+            {/* Account Circle Trigger */}
+            <div className="relative" ref={accountMenuRef}>
+              <button
+                type="button"
+                onClick={() => setAccountDropdownOpen((prev) => !prev)}
+                className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-full text-[#181C1B] hover:text-[#0E6B5C] hover:bg-[#F2F7F5] transition-colors cursor-pointer"
+                aria-label={user ? 'Open account menu' : 'Log in or sign up'}
+                aria-expanded={accountDropdownOpen}
+              >
+                {user ? (
+                  <span className="w-7 h-7 rounded-full bg-[#EAF4F2] text-[#0E6B5C] font-bold text-xs flex items-center justify-center border border-[#0E6B5C]/25">
+                    {user.name ? user.name.charAt(0).toUpperCase() : 'U'}
+                  </span>
+                ) : (
+                  <User className="w-[18px] h-[18px] stroke-[1.75]" />
+                )}
+              </button>
+
+              {accountDropdownOpen && (
+                <div className="absolute right-0 mt-2 w-64 bg-white border border-gray-200/80 rounded-2xl shadow-xl py-2 z-50 animate-in fade-in slide-in-from-top-2">
+                  {user ? (
+                    <>
+                      <div className="px-4 py-2.5 border-b border-gray-100">
+                        <p className="text-[11px] text-gray-500">Signed in as</p>
+                        <p className="text-sm font-semibold text-gray-900 truncate">{user.name}</p>
+                        <span className="inline-block mt-1 text-[10px] tracking-wider uppercase px-2 py-0.5 bg-[#EAF4F2] text-[#0E6B5C] font-bold rounded">
+                          {getRoleTitle(user.role)}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAccountDropdownOpen(false);
+                          onOpenPortal(user.role);
+                        }}
+                        className="w-full text-left px-4 py-2.5 text-xs text-gray-800 hover:bg-[#F6F8F7] flex items-center gap-2 font-medium cursor-pointer"
+                      >
+                        <Shield className="w-4 h-4 text-[#0E6B5C]" />
+                        <span>{getRoleDashboardLabel(user.role)}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAccountDropdownOpen(false);
+                          onOpenTrackOrder?.();
+                        }}
+                        className="w-full text-left px-4 py-2.5 text-xs text-gray-800 hover:bg-[#F6F8F7] flex items-center gap-2 font-medium cursor-pointer"
+                      >
+                        <Package className="w-4 h-4 text-[#0E6B5C]" />
+                        <span>Track Order</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAccountDropdownOpen(false);
+                          logout();
+                        }}
+                        className="w-full text-left px-4 py-2.5 text-xs text-rose-600 hover:bg-rose-50 font-medium cursor-pointer"
+                      >
+                        Sign Out
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <div className="px-4 py-2.5 border-b border-gray-100">
+                        <p className="text-xs font-semibold text-gray-900">Welcome to Good Bee</p>
+                        <p className="text-[11px] text-gray-500">Orders, routines &amp; partner access</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAccountDropdownOpen(false);
+                          onOpenAuth ? onOpenAuth('login') : onOpenPortal('CUSTOMER');
+                        }}
+                        className="w-full text-left px-4 py-2.5 text-xs text-gray-800 hover:bg-[#F6F8F7] flex items-center gap-2.5 font-semibold cursor-pointer"
+                      >
+                        <LogIn className="w-4 h-4 text-[#0E6B5C]" />
+                        <span>Log In</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAccountDropdownOpen(false);
+                          onOpenAuth ? onOpenAuth('register') : onOpenPortal('CUSTOMER');
+                        }}
+                        className="w-full text-left px-4 py-2.5 text-xs text-[#0E6B5C] hover:bg-[#F6F8F7] flex items-center gap-2.5 font-semibold cursor-pointer"
+                      >
+                        <UserPlus className="w-4 h-4 text-[#0E6B5C]" />
+                        <span>Create Account</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAccountDropdownOpen(false);
+                          onOpenTrackOrder?.();
+                        }}
+                        className="w-full text-left px-4 py-2.5 text-xs text-gray-700 hover:bg-[#F6F8F7] flex items-center gap-2.5 font-medium border-t border-gray-100 cursor-pointer"
+                      >
+                        <Package className="w-4 h-4 text-gray-500" />
+                        <span>Track Order</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Expandable Search Bar for Tablet / Mobile */}
+      {/* Expandable Clean Search Bar Drawer */}
       {searchOpen && (
-        <div className="xl:hidden border-t border-gray-100 bg-white px-4 py-2.5">
-          <form onSubmit={(e) => { handleSearchSubmit(e); setSearchOpen(false); }} className="max-w-7xl mx-auto relative flex items-center gap-2">
+        <div className="border-t border-gray-100 bg-white px-4 py-3 shadow-sm animate-in fade-in slide-in-from-top-2">
+          <form onSubmit={handleSearchSubmit} className="max-w-3xl mx-auto relative flex items-center gap-2">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
+                ref={searchInputRef}
                 type="text"
-                placeholder="Search soaps, essential oils, hydrosols..."
+                aria-label="Search soaps, essential oils, hydrosols, or powders"
+                placeholder="Search cold-cured soaps, frankincense oil, lip balms, rose mist..."
                 value={searchVal}
                 onChange={(e) => {
                   setSearchVal(e.target.value);
                   onSearch?.(e.target.value);
                 }}
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-gray-50 border border-gray-200 text-[16px] sm:text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#5B0868] focus:bg-white"
+                className="w-full pl-10 pr-4 py-2.5 rounded-full bg-[#F6F8F7] border border-gray-200 text-[16px] sm:text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-[#0E6B5C] focus:bg-white transition-colors"
               />
             </div>
             <button
               type="submit"
-              className="px-3.5 py-2 rounded-xl bg-[#5B0868] text-white text-xs font-bold uppercase tracking-wider cursor-pointer"
+              className="px-5 py-2.5 rounded-full bg-[#0E6B5C] hover:bg-[#0A5448] text-white text-xs font-semibold tracking-wide transition-colors cursor-pointer"
             >
-              Find
+              Search
+            </button>
+            <button
+              type="button"
+              onClick={() => setSearchOpen(false)}
+              className="p-2 rounded-full text-gray-500 hover:bg-gray-100 cursor-pointer"
+              aria-label="Close search"
+            >
+              <X className="w-4 h-4" />
             </button>
           </form>
         </div>
       )}
 
-      {/* Mobile Drawer */}
+      {/* Mobile Navigation Drawer */}
       {mobileMenuOpen && (
-        <div className="lg:hidden bg-white border-b border-gray-200 px-6 py-5 space-y-2 text-gray-800 shadow-2xl animate-in slide-in-from-top-4">
-          <button
-            onClick={() => {
-              setMobileMenuOpen(false);
-              onScrollTo('bestsellers');
-            }}
-            className="w-full text-left text-sm font-semibold text-[#5B0868] py-2 border-b border-gray-100"
-          >
-            Shop Bestsellers
-          </button>
-          <button
-            onClick={() => {
-              setMobileMenuOpen(false);
-              onScrollTo('shop-by-concern');
-            }}
-            className="block w-full text-left text-sm font-medium text-gray-700 py-2 border-b border-gray-100"
-          >
-            Shop by Concern
-          </button>
-          <button
-            onClick={() => {
-              setMobileMenuOpen(false);
-              onScrollTo('ingredients');
-            }}
-            className="block w-full text-left text-sm font-medium text-gray-700 py-2 border-b border-gray-100"
-          >
-            Hero Botanicals
-          </button>
-          <button
-            onClick={() => {
-              setMobileMenuOpen(false);
-              onScrollTo('formulations');
-            }}
-            className="block w-full text-left text-sm font-medium text-gray-700 py-2 border-b border-gray-100"
-          >
-            All Formulations
-          </button>
-          <button
-            onClick={() => {
-              setMobileMenuOpen(false);
-              onScrollTo('how-to-apply');
-            }}
-            className="w-full text-left text-sm font-medium text-gray-700 py-2 border-b border-gray-100"
-          >
-            Rituals & Skin Finder
-          </button>
-          <button
-            onClick={() => {
-              setMobileMenuOpen(false);
-              onScrollTo('scrolly-story');
-            }}
-            className="block w-full text-left text-sm font-medium text-gray-700 py-2 border-b border-gray-100"
-          >
-            The Pure Cycle (Our Craft)
-          </button>
-          <button
-            onClick={() => {
-              setMobileMenuOpen(false);
-              onOpenPortal(user?.role || 'CUSTOMER');
-            }}
-            className="block w-full text-left text-sm font-bold text-[#5B0868] py-2 border-b border-gray-100"
-          >
-            My Customer Account
-          </button>
+        <div className="lg:hidden bg-white border-b border-gray-200 px-5 py-5 space-y-1.5 text-gray-800 shadow-2xl max-h-[80dvh] overflow-y-auto animate-in slide-in-from-top-4">
+          {navItems.map((item) => (
+            <button
+              key={item.label}
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                item.action();
+              }}
+              className={`w-full text-left text-sm py-2.5 px-2 rounded-lg border-b border-gray-100/80 transition-colors cursor-pointer ${
+                item.highlight ? 'font-semibold text-[#0E6B5C]' : 'font-medium text-gray-700 hover:text-[#0E6B5C]'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+
           <button
             type="button"
             onClick={() => {
               setMobileMenuOpen(false);
-              setIsWishlistOpen(true);
+              onOpenPortal(user?.role || 'CUSTOMER');
             }}
-            className="w-full text-left text-sm font-semibold text-gray-700 py-2 border-b border-gray-100 flex items-center justify-between"
+            className="w-full text-left text-sm font-semibold text-[#0E6B5C] py-2.5 px-2 border-b border-gray-100 cursor-pointer"
           >
-            <span>My Wishlist</span>
-            <span className="text-xs font-bold text-[#5B0868]">{wishlistCount} saved</span>
+            {user ? getRoleDashboardLabel(user.role) : 'My Customer Account'}
           </button>
+
           <button
+            type="button"
             onClick={() => {
               setMobileMenuOpen(false);
               onOpenTrackOrder?.();
             }}
-            className="w-full text-left text-sm font-semibold text-gray-700 py-2 border-b border-gray-100 flex items-center justify-between"
+            className="w-full text-left text-sm font-medium text-gray-700 py-2.5 px-2 border-b border-gray-100 flex items-center justify-between cursor-pointer"
           >
-            <span>Track Order & Delivery</span>
-            <span className="text-xs text-[#5B0868] font-bold">Live Hub →</span>
+            <span>Track Order &amp; Delivery</span>
+            <span className="text-xs text-[#0E6B5C] font-semibold">Live Hub →</span>
           </button>
+
           <button
+            type="button"
             onClick={() => {
               setMobileMenuOpen(false);
               onOpenSurprise?.();
             }}
-            className="block w-full text-left text-sm font-bold text-amber-700 py-2 border-b border-gray-100"
+            className="w-full text-left text-sm font-semibold text-amber-700 py-2.5 px-2 border-b border-gray-100 cursor-pointer"
           >
             Claim Surprise Gift (15% OFF)
           </button>
+
           {!user && (
-            <div className="pt-2 flex gap-2">
+            <div className="pt-3 flex gap-2.5">
               <button
                 type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
                   onOpenAuth ? onOpenAuth('login') : onOpenPortal('CUSTOMER');
                 }}
-                className="flex-1 py-2.5 rounded-xl border border-gray-300 text-xs font-bold text-gray-800"
+                className="flex-1 py-2.5 rounded-full border border-gray-300 text-xs font-semibold text-gray-800 cursor-pointer"
               >
                 Log In
               </button>
@@ -453,31 +505,49 @@ export default function Navbar({ onScrollTo, onOpenPortal, onOpenAuth, onOpenTra
                   setMobileMenuOpen(false);
                   onOpenAuth ? onOpenAuth('register') : onOpenPortal('CUSTOMER');
                 }}
-                className="flex-1 py-2.5 rounded-xl bg-[#5B0868] text-white text-xs font-bold uppercase tracking-wider"
+                className="flex-1 py-2.5 rounded-full bg-[#0E6B5C] text-white text-xs font-semibold cursor-pointer"
               >
                 Sign Up
               </button>
             </div>
           )}
 
-          {/* Mobile Socials */}
-          <div className="pt-3 flex items-center justify-between text-xs text-gray-600">
-            <span className="font-semibold text-[#5B0868] uppercase tracking-wider text-[11px]">Follow Good Bee:</span>
-            <div className="flex items-center gap-3">
-              <a href="https://instagram.com/goodbee.skincare" target="_blank" rel="noopener noreferrer" className="p-1.5 rounded-full bg-purple-50 text-[#5B0868] hover:bg-purple-100 transition-colors">
+          <div className="pt-4 flex items-center justify-between text-xs text-gray-600">
+            <span className="font-semibold text-[#0E6B5C] uppercase tracking-wider text-[11px]">
+              Follow Good Bee
+            </span>
+            <div className="flex items-center gap-2.5">
+              <a
+                href="https://instagram.com/goodbee.skincare"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-2 rounded-full bg-[#F2F7F5] text-[#0E6B5C] hover:bg-[#EAF4F2] transition-colors"
+                aria-label="Good Bee Instagram"
+              >
                 <InstagramIcon className="w-4 h-4" />
               </a>
-              <a href="https://facebook.com/goodbee.skincare" target="_blank" rel="noopener noreferrer" className="p-1.5 rounded-full bg-purple-50 text-[#5B0868] hover:bg-purple-100 transition-colors">
+              <a
+                href="https://facebook.com/goodbee.skincare"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-2 rounded-full bg-[#F2F7F5] text-[#0E6B5C] hover:bg-[#EAF4F2] transition-colors"
+                aria-label="Good Bee Facebook"
+              >
                 <FacebookIcon className="w-4 h-4" />
               </a>
-              <a href="https://youtube.com/@goodbee-skincare" target="_blank" rel="noopener noreferrer" className="p-1.5 rounded-full bg-purple-50 text-[#5B0868] hover:bg-purple-100 transition-colors">
+              <a
+                href="https://youtube.com/@goodbee-skincare"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-2 rounded-full bg-[#F2F7F5] text-[#0E6B5C] hover:bg-[#EAF4F2] transition-colors"
+                aria-label="Good Bee YouTube"
+              >
                 <YoutubeIcon className="w-4 h-4" />
               </a>
             </div>
           </div>
         </div>
       )}
-
     </header>
   );
 }

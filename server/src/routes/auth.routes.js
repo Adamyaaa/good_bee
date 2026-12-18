@@ -12,6 +12,7 @@ import {
 } from '../db/repo.js';
 import { signToken, requireAuth, optionalAuth } from '../middleware/auth.js';
 import { ROLES } from '../config/constants.js';
+import { isDemoSeedEnabled } from '../config/env.js';
 import { validatePasswordForRegistration } from '../utils/passwordValidator.js';
 import { PARTNER_APPLICATION_ROLES } from '../utils/roleElevation.js';
 
@@ -22,11 +23,17 @@ async function verifyPassword(user, rawPass, cleanPass) {
   if (storedHash.startsWith('$2a$') || storedHash.startsWith('$2b$') || storedHash.startsWith('$2y$')) {
     if (await bcrypt.compare(rawPass, storedHash)) return true;
     if (cleanPass !== rawPass && (await bcrypt.compare(cleanPass, storedHash))) return true;
+  } else if (!isDemoSeedEnabled()) {
+    return false;
   } else if (storedHash && (storedHash === rawPass || storedHash === cleanPass)) {
     return true;
   }
 
-  if (user.passwordSecondary && (user.passwordSecondary === rawPass || user.passwordSecondary === cleanPass)) {
+  if (
+    isDemoSeedEnabled() &&
+    user.passwordSecondary &&
+    (user.passwordSecondary === rawPass || user.passwordSecondary === cleanPass)
+  ) {
     return true;
   }
   return false;

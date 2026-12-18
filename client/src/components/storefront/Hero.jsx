@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowRight,
   ShieldCheck,
@@ -7,79 +7,69 @@ import {
   Award,
   Droplets,
   Truck,
-  ShoppingBag,
-  Eye,
-  Check
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
-import { useCart } from '../../context/CartContext';
 import { resolveMediaUrl } from '../../utils/mediaUrl';
 
 const HERO_SLIDES = [
   {
     id: 'slide-1',
-    headline: 'Nature, Stabilized.',
-    description:
-      'Small-batch cold-cured beeswax soaps, pure essential oils & botanical mists.',
+    kicker: 'Dryness? Dullness? Harsh Synthetics?',
+    headlineTop: 'Nature, Stabilized.',
+    headlineAccent: 'Restore Pure Radiance.',
+    benefits: [
+      '6-Week Cold-Cured Glycerin',
+      '100% Steam-Distilled Actives',
+      'Zero Parabens, SLS or Mineral Oil'
+    ],
     ctaPrimary: 'Shop Bestsellers',
     ctaPrimaryTarget: 'bestsellers',
     ctaSecondary: 'Build Routine',
     ctaSecondaryTarget: 'how-to-apply',
     image: '/assets/goodbee-poster-hero-1.jpg',
-    objectPosition: 'object-[75%_center] lg:object-right',
-    splitRight: false,
-    spotlightProduct: {
-      id: 'gb_prod_frankincense',
-      title: 'Goodbee Frankincense Essential Oil',
-      price: 1450,
-      mrp: 1750,
-      volume: '15 ml',
-      category: 'Pure Essential Oils',
-      image: '/product_media/frankincense-essential-oil.jpg'
-    }
+    desktopPosition: 'object-right',
+    mobilePosition: 'object-[78%_15%]',
+    splitRight: false
   },
   {
     id: 'slide-2',
-    headline: 'Pure Botanical Craft.',
-    description:
-      'Six-week cold-cured glycerin bars with forest beeswax & floral botanicals.',
+    kicker: 'Raw Honey, Milk & Forest Botanicals',
+    headlineTop: 'Pure Cold-Cured',
+    headlineAccent: 'Artisanal Soap Bars.',
+    benefits: [
+      'Raw Donkey & Desi A2 Milk',
+      'Forest Beeswax Moisture Seal',
+      'Handcrafted in Small Batches'
+    ],
     ctaPrimary: 'Explore Soaps',
     ctaPrimaryTarget: 'bestsellers',
     ctaSecondary: 'By Concern',
     ctaSecondaryTarget: 'shop-by-concern',
     image: '/assets/goodbee-poster-hero-2.jpg',
-    objectPosition: 'object-[78%_center] lg:object-right',
-    splitRight: false,
-    spotlightProduct: {
-      id: 'gb_prod_donkey_milk_soap',
-      title: 'Donkey Milk Cold Processed Soap',
-      price: 380,
-      mrp: 450,
-      volume: '100 g',
-      category: 'Cold Processed Soaps',
-      image: '/product_media/donkey-milk-soap.jpg'
-    }
+    desktopPosition: 'object-right',
+    mobilePosition: 'object-[84%_18%]',
+    splitRight: false
   },
   {
     id: 'slide-3',
-    headline: 'Fresh Daily Rituals.',
-    description:
-      'Steam-distilled floral mists & raw honeycomb care—zero synthetics.',
+    kicker: 'Steam-Distilled Florals & Cold-Pressed Oils',
+    headlineTop: 'Fresh Daily Rituals.',
+    headlineAccent: 'Zero Chemical Shortcuts.',
+    benefits: [
+      'Damask Rose & Nilgiri Rosemary',
+      'Cold-Pressed Unrefined Oils',
+      'Batch-Traceable Lab Purity'
+    ],
     ctaPrimary: 'Browse All',
     ctaPrimaryTarget: 'formulations',
     ctaSecondary: 'Key Botanicals',
     ctaSecondaryTarget: 'ingredients',
     image: '/assets/goodbee-craft-lifestyle.jpg',
-    objectPosition: 'object-[30%_center] lg:object-center',
-    splitRight: true,
-    spotlightProduct: {
-      id: 'gb_prod_rose_mist',
-      title: 'Damask Rose Hydrosol Mist',
-      price: 549,
-      mrp: 650,
-      volume: '100 ml',
-      category: 'Botanical Mists',
-      image: '/product_media/rose-mist.jpg'
-    }
+    desktopPosition: 'object-center',
+    mobilePosition: 'object-[32%_25%]',
+    splitRight: true
   }
 ];
 
@@ -91,51 +81,34 @@ const TRUST_PILLARS = [
   { icon: Truck, label: 'Free Shipping ₹999+' }
 ];
 
-export default function Hero({ onExplore, onRoutine, onQuickViewProduct, customSlides }) {
-  const { addToCart } = useCart();
+export default function Hero({ onExplore, onRoutine, customSlides }) {
   const slides =
     Array.isArray(customSlides) && customSlides.length > 0 ? customSlides : HERO_SLIDES;
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-  const [spotlightAdded, setSpotlightAdded] = useState(false);
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
-  const heroRef = useRef(null);
+  const [userAnnouncement, setUserAnnouncement] = useState('');
   const touchStartX = useRef(0);
   const touchEndX = useRef(0);
 
-  const { scrollYProgress } = useScroll({
-    target: heroRef,
-    offset: ['start start', 'end start']
-  });
-  const backdropY = useTransform(scrollYProgress, [0, 1], ['0%', '10%']);
-  const backdropScale = useTransform(scrollYProgress, [0, 1], [1, 1.05]);
-
-  const handleCardMouseMove = (e) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const px = (e.clientX - rect.left) / rect.width - 0.5;
-    const py = (e.clientY - rect.top) / rect.height - 0.5;
-    setTilt({ rx: -(py * 4.5), ry: px * 4.5 });
-  };
-  const resetTilt = () => setTilt({ rx: 0, ry: 0 });
-
   useEffect(() => {
-    if (isPaused) return;
+    if (isPaused || slides.length <= 1) return;
     const interval = setInterval(() => {
       setCurrentSlide((prev) => (prev + 1) % slides.length);
     }, 6500);
     return () => clearInterval(interval);
   }, [isPaused, slides.length]);
 
-  const handleNext = () => {
-    setCurrentSlide((prev) => (prev + 1) % slides.length);
-  };
-
-  const handlePrev = () => {
-    setCurrentSlide((prev) => (prev - 1 + slides.length) % slides.length);
+  const goToSlide = (nextIdx, announce = false) => {
+    const normalized = ((nextIdx % slides.length) + slides.length) % slides.length;
+    setCurrentSlide(normalized);
+    if (announce) {
+      setUserAnnouncement(`Slide ${normalized + 1} of ${slides.length}`);
+    }
   };
 
   const handleTouchStart = (e) => {
     touchStartX.current = e.touches[0].clientX;
+    touchEndX.current = e.touches[0].clientX;
   };
 
   const handleTouchMove = (e) => {
@@ -143,28 +116,39 @@ export default function Hero({ onExplore, onRoutine, onQuickViewProduct, customS
   };
 
   const handleTouchEnd = () => {
-    if (touchStartX.current - touchEndX.current > 50) handleNext();
-    if (touchEndX.current - touchStartX.current > 50) handlePrev();
+    const delta = touchStartX.current - touchEndX.current;
+    if (delta > 45) goToSlide(currentSlide + 1, true);
+    else if (delta < -45) goToSlide(currentSlide - 1, true);
   };
 
-  const slide = slides[currentSlide % slides.length] || HERO_SLIDES[0];
-  const slideImage = resolveMediaUrl(slide.image);
-  const rawSpotlight = slide.spotlightProduct || HERO_SLIDES[0].spotlightProduct;
-  const spotlight = {
-    ...rawSpotlight,
-    image: resolveMediaUrl(rawSpotlight.image)
+  const rawSlide = slides[currentSlide % slides.length] || HERO_SLIDES[0];
+  const slide = {
+    ...HERO_SLIDES[currentSlide % HERO_SLIDES.length],
+    ...rawSlide,
+    headlineTop: rawSlide.headlineTop || rawSlide.headline || HERO_SLIDES[0].headlineTop,
+    headlineAccent: rawSlide.headlineAccent || '',
+    kicker: rawSlide.kicker || rawSlide.description || HERO_SLIDES[0].kicker,
+    benefits: Array.isArray(rawSlide.benefits) && rawSlide.benefits.length > 0
+      ? rawSlide.benefits
+      : HERO_SLIDES[0].benefits
   };
+  const slideImage = resolveMediaUrl(slide.image);
 
   const scrollToTarget = (targetId) => {
     if (targetId === 'how-to-apply' && onRoutine) {
       const el = document.getElementById('how-to-apply');
-      if (el) el.scrollIntoView({ behavior: 'smooth' });
-      else onRoutine();
+      if (el) {
+        const navOffset = 104;
+        const top = el.getBoundingClientRect().top + window.scrollY - navOffset;
+        window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      } else {
+        onRoutine();
+      }
       return;
     }
     const el = document.getElementById(targetId);
     if (el) {
-      const navOffset = 110;
+      const navOffset = 104;
       const top = el.getBoundingClientRect().top + window.scrollY - navOffset;
       window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
     } else if (onExplore) {
@@ -172,189 +156,201 @@ export default function Hero({ onExplore, onRoutine, onQuickViewProduct, customS
     }
   };
 
-  const handleAddSpotlight = (e) => {
-    e.stopPropagation();
-    const ok = addToCart(spotlight, 1);
-    if (ok !== false) {
-      setSpotlightAdded(true);
-      setTimeout(() => setSpotlightAdded(false), 1600);
-    }
-  };
-
   return (
-    <section ref={heroRef} id="hero" className="relative w-full max-w-full bg-[#FAF7F2] overflow-hidden select-none">
-      {/* Main Model-First Poster Stage */}
-      <div
-        className="relative w-full lg:min-h-[520px] flex flex-col lg:flex-row lg:items-center overflow-hidden"
-        onMouseEnter={() => setIsPaused(true)}
-        onMouseLeave={() => setIsPaused(false)}
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
-      >
-        {/* Mobile Unwashed Poster Banner (Face & Product Fully Clear Above Text) */}
-        <div className="relative w-full aspect-[16/10] sm:aspect-[16/8] lg:hidden overflow-hidden bg-[#EFE7D8]">
+    <section
+      id="hero"
+      aria-roledescription="carousel"
+      aria-label="Featured botanical collections"
+      className="w-full bg-white pt-4 sm:pt-6 pb-2"
+    >
+      {/* Centered Rounded NatHabit-Style Editorial Banner */}
+      <div className="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8">
+        <div
+          className="group/hero relative w-full rounded-2xl sm:rounded-3xl overflow-hidden bg-[#F7F3EA] border border-black/[0.06] shadow-[0_14px_40px_-18px_rgba(14,107,92,0.16)] lg:min-h-[430px] xl:min-h-[460px] flex flex-col lg:flex-row lg:items-center"
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
+        >
+          {/* Mobile Uncropped Portrait Banner */}
+          <div className="relative w-full aspect-[16/10] sm:aspect-[16/8] lg:hidden overflow-hidden bg-[#F1EAE0]">
+            <AnimatePresence mode="wait">
+              <motion.img
+                key={`mob-${slide.id}`}
+                src={slideImage}
+                alt={slide.headlineTop}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.35 }}
+                className={`w-full h-full object-cover ${slide.mobilePosition || 'object-center'}`}
+              />
+            </AnimatePresence>
+          </div>
+
+          {/* Desktop Background Photography (Media Preserved Unchanged) */}
           <AnimatePresence mode="wait">
-            <motion.img
-              key={`mob-${slide.id}`}
-              src={slideImage}
-              alt={slide.headline}
+            <motion.div
+              key={`desk-${slide.id}`}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.35 }}
-              className={`w-full h-full object-cover ${slide.objectPosition}`}
-            />
+              transition={{ duration: 0.45 }}
+              className={`hidden lg:block absolute inset-y-0 right-0 z-0 pointer-events-none ${
+                slide.splitRight ? 'w-[56%]' : 'inset-x-0'
+              }`}
+            >
+              <img
+                src={slideImage}
+                alt={slide.headlineTop}
+                className={`w-full h-full object-cover ${slide.desktopPosition || 'object-right'}`}
+              />
+              {/* Soft Atmospheric Left-Edge Blend for Crisp Copy Legibility */}
+              <div
+                className={`absolute inset-y-0 left-0 ${
+                  slide.splitRight
+                    ? 'w-32 bg-gradient-to-r from-[#F7F3EA] via-[#F7F3EA]/70 to-transparent'
+                    : 'w-[58%] bg-gradient-to-r from-[#F7F3EA]/95 via-[#F7F3EA]/70 to-transparent'
+                }`}
+              />
+            </motion.div>
           </AnimatePresence>
-        </div>
 
-        {/* Desktop Editorial Poster Backdrop */}
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={`desk-${slide.id}`}
-            style={{ y: backdropY, scale: backdropScale }}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ type: 'spring', bounce: 0, duration: 0.5 }}
-            className={`hidden lg:block absolute inset-y-0 right-0 z-0 pointer-events-none will-change-transform ${
-              slide.splitRight ? 'w-[53%] border-l border-brand-gold/20' : 'inset-x-0'
-            }`}
+          {/* Left-Anchored Clean Editorial Copy & Benefit Checkmarks */}
+          <div
+            role="group"
+            aria-roledescription="slide"
+            aria-label={`${currentSlide + 1} of ${slides.length}`}
+            className="relative z-10 w-full px-5 pt-6 pb-12 sm:px-8 sm:pt-8 sm:pb-12 lg:px-12 lg:py-10"
           >
-            <img
-              src={slideImage}
-              alt={slide.headline}
-              className={`w-full h-full object-cover ${slide.objectPosition}`}
-            />
-          </motion.div>
-        </AnimatePresence>
+            <div className="lg:w-[55%] xl:w-[52%] min-w-0 space-y-4">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={`copy-${slide.id}`}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.3 }}
+                  className="space-y-3.5"
+                >
+                  <p className="text-sm sm:text-base font-medium text-[#4A5350]">
+                    {slide.kicker}
+                  </p>
 
-        {/* Left-Anchored Copy + Compact Product Chip (Right Half Stays 100% Open For Model Portrait) */}
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full py-5 sm:py-7 lg:py-10">
-          <div className="lg:w-[50%] xl:w-[46%] min-w-0 space-y-4 text-left">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={`copy-${slide.id}`}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ type: 'spring', bounce: 0, duration: 0.35 }}
-                className="space-y-3"
-              >
-                <h1 className="text-3xl sm:text-5xl lg:text-[54px] font-serif text-[#1A1918] font-medium tracking-[-0.02em] leading-[1.06]">
-                  {slide.headline}
-                </h1>
+                  <h1 className="font-serif text-[28px] sm:text-4xl lg:text-[40px] xl:text-[44px] font-bold text-[#142D29] tracking-[-0.025em] leading-[1.12]">
+                    <span className="block">{slide.headlineTop}</span>
+                    {slide.headlineAccent && (
+                      <span className="block text-[#0E6B5C] underline decoration-[#0E6B5C]/30 decoration-2 underline-offset-[6px] mt-0.5">
+                        {slide.headlineAccent}
+                      </span>
+                    )}
+                  </h1>
 
-                <p className="text-sm sm:text-base text-[#2D2B29] font-sans leading-relaxed max-w-md">
-                  {slide.description}
-                </p>
+                  {/* 3 Clean Checkmark Benefits (NatHabit Signature) */}
+                  <ul className="space-y-1.5 pt-1">
+                    {slide.benefits.map((benefit) => (
+                      <li
+                        key={benefit}
+                        className="flex items-center gap-2 text-xs sm:text-sm font-medium text-[#273532]"
+                      >
+                        <CheckCircle2
+                          className="w-4 h-4 text-[#0E6B5C] flex-shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>{benefit}</span>
+                      </li>
+                    ))}
+                  </ul>
 
-                {/* Primary + Secondary CTAs */}
-                <div className="pt-1 flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => scrollToTarget(slide.ctaPrimaryTarget)}
-                    className="px-5 sm:px-7 py-3 bg-[#5B0868] hover:bg-[#480653] text-white font-sans font-bold text-xs sm:text-sm uppercase tracking-wider rounded-xl shadow-md transition-all duration-150 hover:shadow-lg hover:-translate-y-0.5 active:scale-[0.97] inline-flex items-center gap-2 cursor-pointer"
-                  >
-                    <span>{slide.ctaPrimary}</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
+                  {/* Clean Primary & Secondary CTAs */}
+                  <div className="pt-2 flex flex-wrap items-center gap-2.5 sm:gap-3">
+                    <button
+                      type="button"
+                      onClick={() => scrollToTarget(slide.ctaPrimaryTarget || 'bestsellers')}
+                      className="px-5 sm:px-6 py-2.5 sm:py-3 bg-[#0E6B5C] hover:bg-[#0A5448] text-white font-semibold text-xs sm:text-[13px] rounded-xl shadow-xs transition-all duration-150 hover:shadow-md active:scale-[0.97] inline-flex items-center gap-2 cursor-pointer"
+                    >
+                      <span>{slide.ctaPrimary}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
 
-                  <button
-                    type="button"
-                    onClick={() => scrollToTarget(slide.ctaSecondaryTarget)}
-                    className="px-5 py-3 bg-white/95 hover:bg-white text-[#1A1918] font-sans font-semibold text-xs sm:text-sm uppercase tracking-wider rounded-xl border border-brand-gold/40 shadow-sm transition-all duration-150 hover:border-[#5B0868]/40 active:scale-[0.97] inline-flex items-center gap-2 cursor-pointer"
-                  >
-                    <span>{slide.ctaSecondary}</span>
-                  </button>
-                </div>
-              </motion.div>
-            </AnimatePresence>
-
-            {/* Compact Featured Formulation Chip Tucked Cleanly Under CTAs */}
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={`spot-${slide.id}`}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0, rotateX: tilt.rx, rotateY: tilt.ry }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ type: 'spring', bounce: 0, duration: 0.3 }}
-                onMouseMove={handleCardMouseMove}
-                onMouseLeave={resetTilt}
-                style={{ transformPerspective: 900 }}
-                onClick={() => onQuickViewProduct && onQuickViewProduct(spotlight)}
-                className="w-full max-w-md bg-white/95 rounded-2xl border border-brand-gold/30 shadow-sm hover:shadow-md hover:border-[#5B0868]/40 p-2.5 sm:p-3 flex items-center gap-3 cursor-pointer group transition-all will-change-transform"
-              >
-                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden bg-[#FAF7F2] border border-brand-gold/25 flex-shrink-0">
-                  <img
-                    src={spotlight.image}
-                    alt={spotlight.title}
-                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
-                  />
-                </div>
-
-                <div className="min-w-0 flex-1">
-                  <h2 className="font-serif text-xs sm:text-sm font-semibold text-[#1A1918] truncate group-hover:text-[#5B0868]">
-                    {spotlight.title}
-                  </h2>
-                  <div className="flex items-baseline gap-1.5 mt-0.5">
-                    <span className="font-serif text-sm sm:text-base font-bold text-[#1A1918]">
-                      ₹{spotlight.price.toLocaleString('en-IN')}
-                    </span>
-                    <span className="text-[11px] text-gray-400 line-through">
-                      ₹{spotlight.mrp.toLocaleString('en-IN')}
-                    </span>
+                    <button
+                      type="button"
+                      onClick={() => scrollToTarget(slide.ctaSecondaryTarget || 'how-to-apply')}
+                      className="px-5 py-2.5 sm:py-3 bg-white/90 hover:bg-white text-[#181C1B] font-semibold text-xs sm:text-[13px] rounded-xl border border-gray-200/90 hover:border-[#0E6B5C]/40 transition-all duration-150 active:scale-[0.97] inline-flex items-center gap-2 cursor-pointer"
+                    >
+                      <span>{slide.ctaSecondary}</span>
+                    </button>
                   </div>
-                </div>
-
-                <div className="flex items-center gap-1.5 flex-shrink-0">
-                  <button
-                    type="button"
-                    onClick={handleAddSpotlight}
-                    className={`px-3 py-2 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all active:scale-95 flex items-center gap-1 cursor-pointer ${
-                      spotlightAdded
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-[#5B0868] hover:bg-[#480653] text-white'
-                    }`}
-                  >
-                    {spotlightAdded ? <Check className="w-3.5 h-3.5" /> : <ShoppingBag className="w-3.5 h-3.5" />}
-                    <span>{spotlightAdded ? 'Added' : 'Add'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onQuickViewProduct && onQuickViewProduct(spotlight);
-                    }}
-                    className="p-2 rounded-xl bg-[#FAF7F2] hover:bg-purple-50 text-[#1A1918] hover:text-[#5B0868] border border-brand-gold/30 transition-colors cursor-pointer"
-                    aria-label="Inspect featured product"
-                  >
-                    <Eye className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </motion.div>
-            </AnimatePresence>
+                </motion.div>
+              </AnimatePresence>
+            </div>
           </div>
+
+          {/* Subtle Carousel Prev / Next Controls on Desktop Hover/Focus */}
+          {slides.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={() => goToSlide(currentSlide - 1, true)}
+                aria-label="Previous slide"
+                className="hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-[#181C1B] hover:text-[#0E6B5C] border border-gray-200/80 shadow-sm items-center justify-center opacity-0 group-hover/hero:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => goToSlide(currentSlide + 1, true)}
+                aria-label="Next slide"
+                className="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-[#181C1B] hover:text-[#0E6B5C] border border-gray-200/80 shadow-sm items-center justify-center opacity-0 group-hover/hero:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+
+              {/* Accessible Slide Marker Dots */}
+              <nav
+                aria-label="Hero slide selector"
+                className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 bg-white/80 backdrop-blur-xs px-2.5 py-1.5 rounded-full border border-black/5"
+              >
+                {slides.map((s, idx) => {
+                  const isActive = idx === currentSlide % slides.length;
+                  return (
+                    <button
+                      key={s.id || idx}
+                      type="button"
+                      onClick={() => goToSlide(idx, true)}
+                      aria-label={`Go to slide ${idx + 1}`}
+                      aria-current={isActive ? 'true' : undefined}
+                      className={`h-1.5 rounded-full transition-all cursor-pointer relative before:absolute before:-inset-2 ${
+                        isActive
+                          ? 'w-6 bg-[#0E6B5C]'
+                          : 'w-1.5 bg-[#181C1B]/25 hover:bg-[#0E6B5C]/50'
+                      }`}
+                    />
+                  );
+                })}
+              </nav>
+            </>
+          )}
+
+          <p className="visually-hidden" role="status" aria-live="polite">
+            {userAnnouncement}
+          </p>
         </div>
       </div>
 
-      {/* Compact Single-Row Trust Strip Directly Below Hero */}
-      <div className="bg-white border-y border-brand-gold/20 py-3 px-4 shadow-2xs">
-        <div className="max-w-7xl mx-auto grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
-          {TRUST_PILLARS.map((pillar, idx) => {
+      {/* Quiet Single-Row Botanical Trust Strip */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-2">
+        <div className="flex flex-wrap items-center justify-center sm:justify-between gap-x-5 gap-y-2.5 py-2.5 border-b border-gray-100">
+          {TRUST_PILLARS.map((pillar) => {
             const IconComp = pillar.icon;
             return (
               <div
                 key={pillar.label}
-                className={`flex items-center gap-2 justify-start sm:justify-center ${
-                  idx === 4 ? 'col-span-2 sm:col-span-1 justify-center' : ''
-                }`}
+                className="flex items-center gap-2 text-[#2A302E]"
               >
-                <IconComp className="w-4 h-4 text-[#5B0868] flex-shrink-0" />
-                <span className="text-xs font-serif font-semibold text-[#1A1918]">
-                  {pillar.label}
-                </span>
+                <IconComp className="w-4 h-4 text-[#0E6B5C] flex-shrink-0" aria-hidden="true" />
+                <span className="text-xs font-medium">{pillar.label}</span>
               </div>
             );
           })}

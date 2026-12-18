@@ -914,16 +914,28 @@ export async function recordWebhookEventOnce({
 }
 
 export async function deductProductStock(productId, quantity) {
-  if (!productId) return;
+  if (!productId) return false;
+  const qty = Math.max(1, Number(quantity) || 1);
   if (isConnected()) {
+    const res = await query(
+      `UPDATE products
+       SET stock = stock - $1, updated_at = CURRENT_TIMESTAMP
+       WHERE id = $2 AND stock >= $1
+       RETURNING stock`,
+      [qty, productId]
+    );
+    if (res.rows.length > 0) return true;
     await query(
       'UPDATE products SET stock = GREATEST(0, stock - $1), updated_at = CURRENT_TIMESTAMP WHERE id = $2',
-      [Math.max(1, Number(quantity) || 1), productId]
+      [qty, productId]
     );
-    return;
+    return false;
   }
   const prod = store.products.find((p) => p.id === productId);
-  if (prod) prod.stock = Math.max(0, prod.stock - (Number(quantity) || 1));
+  if (!prod) return false;
+  const hadEnough = Number(prod.stock || 0) >= qty;
+  prod.stock = Math.max(0, Number(prod.stock || 0) - qty);
+  return hadEnough;
 }
 
 export async function restockProductStock(productId, quantity) {

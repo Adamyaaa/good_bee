@@ -3,6 +3,7 @@ import dotenv from 'dotenv';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { isProduction } from '../config/env.js';
 
 dotenv.config();
 
@@ -32,11 +33,16 @@ if (connectionString) {
 }
 
 /**
- * Test PostgreSQL connectivity and run migrations if connected
+ * Test PostgreSQL connectivity and run migrations if connected.
+ * In production, PostgreSQL is mandatory and fails fast rather than falling back to in-memory storage.
  */
 export async function initPostgres() {
-  if (!pool) {
-    console.log('[Database] PostgreSQL URL not supplied; running resilient JSON DataStore engine.');
+  const currentConnectionString = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  if (!currentConnectionString || !pool) {
+    if (isProduction()) {
+      throw new Error('FATAL: DATABASE_URL is missing in production; refusing to start with in-memory fallback.');
+    }
+    console.log('[Database] PostgreSQL URL not supplied; running local development JSON DataStore engine.');
     return false;
   }
 
@@ -59,9 +65,12 @@ export async function initPostgres() {
       client.release();
     }
   } catch (err) {
-    console.warn('⚠️ [Database] Could not connect to PostgreSQL:', err.message);
-    console.warn('[Database] Falling back seamlessly to local persistent store.');
     isPgConnected = false;
+    if (isProduction()) {
+      throw new Error(`FATAL: Could not connect to PostgreSQL in production: ${err.message}`);
+    }
+    console.warn('⚠️ [Database] Could not connect to PostgreSQL:', err.message);
+    console.warn('[Database] Falling back to local development in-memory store.');
     return false;
   }
 }

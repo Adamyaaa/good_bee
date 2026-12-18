@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { DEFAULT_SITE_CONTENT } from '../services/mockBackend';
+import { DEFAULT_SITE_CONTENT } from '../constants/defaultSiteContent';
 import { PRESET_MEDIA_LIBRARY, PRODUCT_CATEGORIES } from '../data/productsData';
 import S3MediaUploader from '../components/common/S3MediaUploader';
 import { resolveMediaUrl } from '../utils/mediaUrl';
@@ -248,6 +248,7 @@ export default function AdminDashboard({ onNavigateHome }) {
   const [razorpayStatus, setRazorpayStatus] = useState({ configured: false, mode: 'unconfigured', keyId: null, webhookConfigured: false });
   const [reconcilingOrderId, setReconcilingOrderId] = useState(null);
   const [refundingOrderId, setRefundingOrderId] = useState(null);
+  const [confirmingQrOrderId, setConfirmingQrOrderId] = useState(null);
 
   useEffect(() => {
     loadAllAdminData();
@@ -434,6 +435,54 @@ export default function AdminDashboard({ onNavigateHome }) {
       setTimeout(() => setActionSuccess(''), 5000);
     } finally {
       setRefundingOrderId(null);
+    }
+  };
+
+  const handleConfirmQrOrder = async (ord) => {
+    setConfirmingQrOrderId(ord.id);
+    try {
+      const res = await fetch(`/api/v1/admin/orders/${ord.id}/confirm-qr`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ upiRef: ord.upiRef })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Failed to confirm UPI QR payment.');
+      setActionSuccess(data.message || `UPI QR payment confirmed for order #${ord.id}.`);
+      setTimeout(() => setActionSuccess(''), 5000);
+      loadAllAdminData();
+    } catch (err) {
+      setActionSuccess(`UPI verification error: ${err.message}`);
+      setTimeout(() => setActionSuccess(''), 5000);
+    } finally {
+      setConfirmingQrOrderId(null);
+    }
+  };
+
+  const handleRejectQrOrder = async (ord) => {
+    setConfirmingQrOrderId(ord.id);
+    try {
+      const res = await fetch(`/api/v1/admin/orders/${ord.id}/reject-qr`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ reason: 'UPI UTR could not be matched in bank settlement.' })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Failed to reject UPI UTR.');
+      setActionSuccess(data.message || `UPI reference rejected for order #${ord.id}.`);
+      setTimeout(() => setActionSuccess(''), 5000);
+      loadAllAdminData();
+    } catch (err) {
+      setActionSuccess(`UPI rejection error: ${err.message}`);
+      setTimeout(() => setActionSuccess(''), 5000);
+    } finally {
+      setConfirmingQrOrderId(null);
     }
   };
 
@@ -1097,10 +1146,11 @@ export default function AdminDashboard({ onNavigateHome }) {
                                 : String(ord.shippingAddress || 'Address on file')}
                             </span>
                           </p>
-                          {(ord.razorpayOrderId || ord.razorpayPaymentId || ord.refundId) && (
+                          {(ord.razorpayOrderId || ord.razorpayPaymentId || ord.upiRef || ord.refundId) && (
                             <div className="pt-1.5 border-t border-gray-200 text-[10px] font-mono text-gray-600 space-y-0.5">
                               {ord.razorpayOrderId && <p>RZP Order: {ord.razorpayOrderId}</p>}
                               {ord.razorpayPaymentId && <p>RZP Payment: {ord.razorpayPaymentId}</p>}
+                              {ord.upiRef && <p className="text-amber-800">UPI UTR: {ord.upiRef}</p>}
                               {ord.refundId && <p className="text-rose-700">Refund: {ord.refundId} ({ord.refundStatus})</p>}
                             </div>
                           )}
@@ -1213,6 +1263,26 @@ export default function AdminDashboard({ onNavigateHome }) {
                               >
                                 {refundingOrderId === ord.id ? 'Refunding...' : 'Refund via Razorpay'}
                               </button>
+                            )}
+                            {ord.paymentMethod === 'DYNAMIC_UPI_QR' && !['PAID', 'PAYMENT_VERIFIED', 'REFUNDED'].includes(ord.paymentStatus) && (
+                              <div className="grid grid-cols-2 gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => handleConfirmQrOrder(ord)}
+                                  disabled={confirmingQrOrderId === ord.id || !ord.upiRef}
+                                  className="py-1.5 px-2 rounded-lg text-[11px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition-colors cursor-pointer disabled:opacity-50"
+                                >
+                                  {confirmingQrOrderId === ord.id ? 'Saving...' : 'Confirm UPI'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleRejectQrOrder(ord)}
+                                  disabled={confirmingQrOrderId === ord.id}
+                                  className="py-1.5 px-2 rounded-lg text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 transition-colors cursor-pointer disabled:opacity-50"
+                                >
+                                  Reject UTR
+                                </button>
+                              </div>
                             )}
                           </div>
                         </div>

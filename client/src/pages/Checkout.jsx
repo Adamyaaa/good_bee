@@ -292,7 +292,7 @@ export default function Checkout({ onBack, onNavigateHome }) {
         internalOrderId: order.id
       },
       theme: {
-        color: '#5B0868'
+        color: '#0E6B5C'
       },
       handler: async (paymentResponse) => {
         setVerifyingPayment(true);
@@ -551,18 +551,26 @@ export default function Checkout({ onBack, onNavigateHome }) {
       .map((it, idx) => `${idx + 1}. ${it.title || it.product?.title} (Qty: ${it.quantity}) - ₹${((it.price || it.product?.price || 0) * it.quantity).toLocaleString('en-IN')}`)
       .join('\n');
 
+    const isQrPendingVerification =
+      confirmedOrder.paymentMethod === 'DYNAMIC_UPI_QR' &&
+      !['PAID', 'PAYMENT_VERIFIED'].includes(confirmedOrder.paymentStatus);
+
     const paymentModeLabel =
       confirmedOrder.paymentMethod === 'RAZORPAY'
         ? `Razorpay Online Gateway [VERIFIED]${confirmedOrder.razorpayPaymentId ? ` (Ref: ${confirmedOrder.razorpayPaymentId})` : ''}`
         : confirmedOrder.paymentMethod === 'COD'
         ? 'Cash on Delivery (Pending Settlement)'
-        : 'Dynamic UPI QR [VERIFIED]';
+        : isQrPendingVerification
+        ? `Dynamic UPI QR [UTR SUBMITTED — PENDING VERIFICATION]${confirmedOrder.upiRef ? ` (UTR: ${confirmedOrder.upiRef})` : ''}`
+        : `Dynamic UPI QR [VERIFIED]${confirmedOrder.upiRef ? ` (UTR: ${confirmedOrder.upiRef})` : ''}`;
 
     const paymentBadgeLabel =
       confirmedOrder.paymentMethod === 'RAZORPAY'
         ? 'Payment Verified (Razorpay)'
         : confirmedOrder.paymentMethod === 'COD'
         ? 'Order Confirmed (Cash on Delivery)'
+        : isQrPendingVerification
+        ? 'UTR Submitted (Pending Admin Verification)'
         : 'Payment Verified (Dynamic UPI QR)';
 
     const customerReceiptMsg = `*GOOD BEE — OFFICIAL PAYMENT RECEIPT*
@@ -608,13 +616,15 @@ Action: Please print lot batch certificate and initiate packaging.`;
 
           <div className="space-y-2">
             <span className="text-xs font-bold uppercase tracking-widest text-brand-gold-dark">
-              Payment & Order Verified
+              {isQrPendingVerification ? 'UTR Submitted · Pending Verification' : 'Payment & Order Verified'}
             </span>
             <h1 className="font-serif text-3xl sm:text-4xl text-brand-charcoal font-medium">
-              Thank You for Your Order
+              {isQrPendingVerification ? 'Order Received — Verifying UPI Transfer' : 'Thank You for Your Order'}
             </h1>
             <p className="text-sm text-brand-charcoal/70">
-              Your order <span className="font-mono font-bold text-brand-charcoal">#{confirmedOrder.id}</span> has been confirmed and queued for laboratory batch packing.
+              {isQrPendingVerification
+                ? <>Your UPI reference (<span className="font-mono font-bold text-brand-charcoal">{confirmedOrder.upiRef}</span>) for order <span className="font-mono font-bold text-brand-charcoal">#{confirmedOrder.id}</span> has been received. Dispatch begins once our finance desk confirms receipt.</>
+                : <>Your order <span className="font-mono font-bold text-brand-charcoal">#{confirmedOrder.id}</span> has been confirmed and queued for laboratory batch packing.</>}
             </p>
           </div>
 
@@ -626,11 +636,19 @@ Action: Please print lot batch certificate and initiate packaging.`;
                 <p className="font-mono text-base font-bold text-brand-charcoal">#{confirmedOrder.id}</p>
               </div>
               <div className="text-right">
-                <span className="text-[10px] font-semibold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full border border-emerald-300">
+                <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
+                  isQrPendingVerification
+                    ? 'text-amber-800 bg-amber-100 border-amber-300'
+                    : 'text-emerald-800 bg-emerald-100 border-emerald-300'
+                }`}>
                   {paymentBadgeLabel}
                 </span>
                 <p className="text-xs text-brand-muted mt-1">
-                  {confirmedOrder.paymentMethod === 'COD' ? 'Pay on Delivery' : 'Paid'}: ₹{confirmedOrder.total.toLocaleString('en-IN')}
+                  {confirmedOrder.paymentMethod === 'COD'
+                    ? 'Pay on Delivery'
+                    : isQrPendingVerification
+                    ? 'UTR Submitted'
+                    : 'Paid'}: ₹{confirmedOrder.total.toLocaleString('en-IN')}
                 </p>
                 {confirmedOrder.razorpayPaymentId && (
                   <p className="text-[10px] font-mono text-gray-500 mt-0.5">
@@ -673,8 +691,8 @@ Action: Please print lot batch certificate and initiate packaging.`;
           {/* WhatsApp Dual Receipt Action Block */}
           <div className="p-6 rounded-3xl bg-white text-[#1A1918] border border-brand-gold/30 text-left space-y-4 shadow-luxury">
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-widest text-[#5B0868]">
-                Instant WhatsApp Order & Tax Invoice
+              <span className="text-[10px] font-bold uppercase tracking-widest text-[#0E6B5C]">
+                Instant WhatsApp Order &amp; Tax Invoice
               </span>
               <h3 className="font-serif text-lg font-medium text-[#1A1918] mt-0.5">
                 Dispatch & Order Confirmations on WhatsApp
@@ -704,13 +722,13 @@ Action: Please print lot batch certificate and initiate packaging.`;
                 href={`https://wa.me/919963075000?text=${encodeURIComponent(operationsDispatchMsg)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-3.5 rounded-2xl bg-[#5B0868] hover:bg-[#480653] text-white transition-all flex items-center justify-between gap-3 shadow-sm group"
+                className="p-3.5 rounded-2xl bg-[#0E6B5C] hover:bg-[#0A5448] text-white transition-all flex items-center justify-between gap-3 shadow-sm group"
               >
                 <div className="flex items-center gap-2.5">
-                  <MessageCircle className="w-5 h-5 text-amber-200 flex-shrink-0 group-hover:scale-110 transition-transform" />
+                  <MessageCircle className="w-5 h-5 text-emerald-200 flex-shrink-0 group-hover:scale-110 transition-transform" />
                   <div>
                     <span className="text-xs font-bold block">Notify GB Operations Team</span>
-                    <span className="text-[10px] text-purple-200">+91-9963075000 Packing Slip</span>
+                    <span className="text-[10px] text-emerald-100">+91-9963075000 Packing Slip</span>
                   </div>
                 </div>
                 <span className="text-xs font-mono">→</span>
@@ -721,7 +739,7 @@ Action: Please print lot batch certificate and initiate packaging.`;
           <div className="flex justify-center pt-2">
             <button
               onClick={onNavigateHome}
-              className="px-8 py-3 bg-[#5B0868] hover:bg-[#480653] text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-colors shadow-md cursor-pointer"
+              className="px-8 py-3 bg-[#0E6B5C] hover:bg-[#0A5448] text-white rounded-xl text-xs font-semibold transition-colors shadow-sm cursor-pointer"
             >
               Return to Storefront
             </button>
@@ -733,9 +751,9 @@ Action: Please print lot batch certificate and initiate packaging.`;
 
   if (items.length === 0) {
     return (
-      <div className="pt-[100px] sm:pt-[116px] pb-20 bg-brand-ivory min-h-screen">
-        <div className="max-w-lg mx-auto px-4 text-center space-y-5 bg-white rounded-3xl border border-brand-gold/25 p-8 shadow-sm">
-          <h1 className="font-serif text-2xl sm:text-3xl text-[#1A1918] font-medium">
+      <div className="pt-[100px] sm:pt-[116px] pb-20 bg-[#F6F8F7] min-h-screen">
+        <div className="max-w-lg mx-auto px-4 text-center space-y-5 bg-white rounded-3xl border border-gray-200 p-8 shadow-sm">
+          <h1 className="font-serif text-2xl sm:text-3xl text-[#181C1B] font-medium">
             Your Shopping Bag is Empty
           </h1>
           <p className="text-xs sm:text-sm text-gray-600">
@@ -744,7 +762,7 @@ Action: Please print lot batch certificate and initiate packaging.`;
           <button
             type="button"
             onClick={onBack}
-            className="px-7 py-3 bg-[#5B0868] hover:bg-[#480653] text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-colors shadow-sm cursor-pointer"
+            className="px-7 py-3 bg-[#0E6B5C] hover:bg-[#0A5448] text-white rounded-full text-xs font-semibold transition-colors shadow-sm cursor-pointer"
           >
             Explore Formulations
           </button>
@@ -754,26 +772,26 @@ Action: Please print lot batch certificate and initiate packaging.`;
   }
 
   return (
-    <div className="pt-[96px] sm:pt-[110px] pb-20 bg-brand-ivory min-h-screen">
+    <div className="pt-[96px] sm:pt-[110px] pb-20 bg-[#F6F8F7] min-h-screen">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button
             onClick={onBack}
-            className="flex items-center gap-2 text-xs text-gray-600 hover:text-[#5B0868] transition-colors font-semibold cursor-pointer"
+            className="flex items-center gap-2 text-xs text-gray-600 hover:text-[#0E6B5C] transition-colors font-semibold cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back to Catalog</span>
           </button>
 
           {!user && (
-            <span className="text-[11px] font-medium text-[#5B0868] bg-purple-50 border border-purple-200 px-3 py-1 rounded-full">
+            <span className="text-[11px] font-medium text-[#0E6B5C] bg-[#EAF4F2] border border-[#0E6B5C]/20 px-3 py-1 rounded-full">
               Express Guest Checkout Enabled
             </span>
           )}
         </div>
 
-        <h1 className="font-serif text-3xl sm:text-4xl text-[#1A1918] font-medium">
+        <h1 className="font-serif text-3xl sm:text-4xl text-[#181C1B] font-bold">
           Secure Checkout
         </h1>
 
@@ -783,9 +801,9 @@ Action: Please print lot batch certificate and initiate packaging.`;
           <form onSubmit={handleSubmitOrder} className="lg:col-span-7 space-y-6">
             
             {/* Customer Details */}
-            <div className="bg-white p-5 sm:p-6 rounded-2xl border border-brand-gold/25 shadow-xs space-y-4">
-              <h3 className="font-serif text-lg sm:text-xl font-semibold text-[#1A1918] flex items-center gap-2.5">
-                <span className="w-6 h-6 rounded-lg bg-[#5B0868] text-white text-xs font-sans font-bold flex items-center justify-center">1</span>
+            <div className="bg-white p-5 sm:p-6 rounded-2xl border border-gray-200/80 shadow-xs space-y-4">
+              <h3 className="font-serif text-lg sm:text-xl font-semibold text-[#181C1B] flex items-center gap-2.5">
+                <span className="w-6 h-6 rounded-lg bg-[#0E6B5C] text-white text-xs font-sans font-bold flex items-center justify-center">1</span>
                 <span>Customer Information</span>
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
@@ -799,7 +817,7 @@ Action: Please print lot batch certificate and initiate packaging.`;
                     required
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    className="w-full p-2.5 bg-[#FAF7F2] border border-brand-gold/30 rounded-xl focus:outline-none focus:border-[#5B0868] focus:bg-white text-brand-charcoal text-[16px] sm:text-xs"
+                    className="w-full p-2.5 bg-[#F6F8F7] border border-gray-200 rounded-xl focus:outline-none focus:border-[#0E6B5C] focus:bg-white text-brand-charcoal text-[16px] sm:text-xs"
                     placeholder="Enter full name"
                   />
                 </div>
@@ -814,7 +832,7 @@ Action: Please print lot batch certificate and initiate packaging.`;
                     required
                     value={form.phone}
                     onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                    className="w-full p-2.5 bg-[#FAF7F2] border border-brand-gold/30 rounded-xl focus:outline-none focus:border-[#5B0868] focus:bg-white text-brand-charcoal text-[16px] sm:text-xs"
+                    className="w-full p-2.5 bg-[#F6F8F7] border border-gray-200 rounded-xl focus:outline-none focus:border-[#0E6B5C] focus:bg-white text-brand-charcoal text-[16px] sm:text-xs"
                     placeholder="+91 9876543210"
                   />
                 </div>
@@ -831,7 +849,7 @@ Action: Please print lot batch certificate and initiate packaging.`;
                     required
                     value={form.email}
                     onChange={(e) => setForm({ ...form, email: e.target.value })}
-                    className="w-full p-2.5 bg-[#FAF7F2] border border-brand-gold/30 rounded-xl focus:outline-none focus:border-[#5B0868] focus:bg-white text-brand-charcoal text-[16px] sm:text-xs"
+                    className="w-full p-2.5 bg-[#F6F8F7] border border-gray-200 rounded-xl focus:outline-none focus:border-[#0E6B5C] focus:bg-white text-brand-charcoal text-[16px] sm:text-xs"
                     placeholder="customer@example.com"
                   />
                 </div>
@@ -839,10 +857,10 @@ Action: Please print lot batch certificate and initiate packaging.`;
             </div>
 
             {/* Delivery Address */}
-            <div className="bg-white p-5 sm:p-6 rounded-2xl border border-brand-gold/25 shadow-xs space-y-4">
+            <div className="bg-white p-5 sm:p-6 rounded-2xl border border-gray-200/80 shadow-xs space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <h3 className="font-serif text-lg sm:text-xl font-semibold text-[#1A1918] flex items-center gap-2.5">
-                  <span className="w-6 h-6 rounded-lg bg-[#5B0868] text-white text-xs font-sans font-bold flex items-center justify-center">2</span>
+                <h3 className="font-serif text-lg sm:text-xl font-semibold text-[#181C1B] flex items-center gap-2.5">
+                  <span className="w-6 h-6 rounded-lg bg-[#0E6B5C] text-white text-xs font-sans font-bold flex items-center justify-center">2</span>
                   <span>Delivery Destination</span>
                 </h3>
                 <div className="flex items-center gap-2 self-start sm:self-auto">
@@ -855,7 +873,7 @@ Action: Please print lot batch certificate and initiate packaging.`;
               {/* Quick Select Saved Address Pills */}
               <div className="space-y-1.5 pt-1">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500 flex items-center gap-1.5">
-                  <Zap className="w-3.5 h-3.5 text-[#5B0868]" />
+                  <Zap className="w-3.5 h-3.5 text-[#0E6B5C]" />
                   <span>Quick-Select Address Preset:</span>
                 </span>
                 <div className="flex flex-wrap gap-2">
@@ -876,11 +894,11 @@ Action: Please print lot batch certificate and initiate packaging.`;
                       }}
                       className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all flex items-center gap-1.5 cursor-pointer ${
                         selectedAddressPreset === addr.id
-                          ? 'bg-[#5B0868] text-white shadow-sm'
-                          : 'bg-[#FAF7F2] hover:bg-purple-50 border border-brand-gold/30 text-brand-charcoal'
+                          ? 'bg-[#0E6B5C] text-white shadow-sm'
+                          : 'bg-[#F6F8F7] hover:bg-[#EAF4F2] border border-gray-200 text-brand-charcoal'
                       }`}
                     >
-                      <MapPin className="w-3 h-3 text-brand-gold" />
+                      <MapPin className="w-3 h-3 text-[#0E6B5C]" />
                       <span>{addr.label}</span>
                     </button>
                   ))}
@@ -900,7 +918,7 @@ Action: Please print lot batch certificate and initiate packaging.`;
                     required
                     value={form.street}
                     onChange={(e) => setForm({ ...form, street: e.target.value })}
-                    className="w-full p-2.5 bg-[#FAF7F2] border border-brand-gold/30 rounded-xl focus:outline-none focus:border-[#5B0868] focus:bg-white text-brand-charcoal text-[16px] sm:text-xs"
+                    className="w-full p-2.5 bg-[#F6F8F7] border border-gray-200 rounded-xl focus:outline-none focus:border-[#0E6B5C] focus:bg-white text-brand-charcoal text-[16px] sm:text-xs"
                     placeholder="Flat / Floor, Society, Street"
                   />
                 </div>
@@ -925,7 +943,7 @@ Action: Please print lot batch certificate and initiate packaging.`;
                       setIsCustomCity(citiesForState[0] === 'Other City...');
                       setSelectedAddressPreset(null);
                     }}
-                    className="w-full p-2.5 bg-[#FAF7F2] border border-brand-gold/30 rounded-xl focus:outline-none focus:border-[#5B0868] text-brand-charcoal font-medium cursor-pointer text-[16px] sm:text-xs"
+                    className="w-full p-2.5 bg-[#F6F8F7] border border-gray-200 rounded-xl focus:outline-none focus:border-[#0E6B5C] text-brand-charcoal font-medium cursor-pointer text-[16px] sm:text-xs"
                   >
                     {Object.keys(STATE_CITIES).map((st) => (
                       <option key={st} value={st}>
@@ -954,7 +972,7 @@ Action: Please print lot batch certificate and initiate packaging.`;
                       }
                       setSelectedAddressPreset(null);
                     }}
-                    className="w-full p-2.5 bg-[#FAF7F2] border border-brand-gold/30 rounded-xl focus:outline-none focus:border-[#5B0868] text-brand-charcoal font-medium cursor-pointer text-[16px] sm:text-xs"
+                    className="w-full p-2.5 bg-[#F6F8F7] border border-gray-200 rounded-xl focus:outline-none focus:border-[#0E6B5C] text-brand-charcoal font-medium cursor-pointer text-[16px] sm:text-xs"
                   >
                     {(STATE_CITIES[form.state] || ['Other City...']).map((ct) => (
                       <option key={ct} value={ct}>
@@ -980,7 +998,7 @@ Action: Please print lot batch certificate and initiate packaging.`;
                         setCustomCity(e.target.value);
                       }}
                       placeholder="Enter city or district"
-                      className="w-full p-2.5 bg-[#FAF7F2] border border-brand-gold/30 rounded-xl focus:outline-none focus:border-[#5B0868] focus:bg-white text-brand-charcoal text-[16px] sm:text-xs"
+                      className="w-full p-2.5 bg-[#F6F8F7] border border-gray-200 rounded-xl focus:outline-none focus:border-[#0E6B5C] focus:bg-white text-brand-charcoal text-[16px] sm:text-xs"
                     />
                   </div>
                 )}
@@ -990,7 +1008,7 @@ Action: Please print lot batch certificate and initiate packaging.`;
                   <div className="flex items-center justify-between mb-1">
                     <label htmlFor="checkout-pincode" className="font-medium text-brand-charcoal">PIN Code (6 Digits)</label>
                     {pincodeLoading && (
-                      <span className="text-[11px] text-purple-700 font-medium flex items-center gap-1 animate-pulse">
+                      <span className="text-[11px] text-[#0E6B5C] font-medium flex items-center gap-1 animate-pulse">
                         <Loader2 className="w-3 h-3 animate-spin" /> Fetching location...
                       </span>
                     )}
@@ -1011,7 +1029,7 @@ Action: Please print lot batch certificate and initiate packaging.`;
                     pattern="^[1-9][0-9]{5}$"
                     value={form.pincode}
                     onChange={(e) => handlePincodeChange(e.target.value)}
-                    className="w-full p-2.5 bg-[#FAF7F2] border border-brand-gold/30 rounded-xl focus:outline-none focus:border-[#5B0868] focus:bg-white text-brand-charcoal font-mono font-bold tracking-wider text-[16px] sm:text-xs"
+                    className="w-full p-2.5 bg-[#F6F8F7] border border-gray-200 rounded-xl focus:outline-none focus:border-[#0E6B5C] focus:bg-white text-brand-charcoal font-mono font-bold tracking-wider text-[16px] sm:text-xs"
                     placeholder="e.g. 560001 (auto-fills Bengaluru, Karnataka)"
                   />
                   <p className="text-[10px] text-gray-500 mt-1">
@@ -1023,9 +1041,9 @@ Action: Please print lot batch certificate and initiate packaging.`;
             </div>
 
             {/* Payment Mode Selection */}
-            <div className="bg-white p-5 sm:p-6 rounded-2xl border border-brand-gold/25 shadow-xs space-y-4">
-              <h3 className="font-serif text-lg sm:text-xl font-semibold text-[#1A1918] flex items-center gap-2.5">
-                <span className="w-6 h-6 rounded-lg bg-[#5B0868] text-white text-xs font-sans font-bold flex items-center justify-center">3</span>
+            <div className="bg-white p-5 sm:p-6 rounded-2xl border border-gray-200/80 shadow-xs space-y-4">
+              <h3 className="font-serif text-lg sm:text-xl font-semibold text-[#181C1B] flex items-center gap-2.5">
+                <span className="w-6 h-6 rounded-lg bg-[#0E6B5C] text-white text-xs font-sans font-bold flex items-center justify-center">3</span>
                 <span>Payment Method</span>
               </h3>
 
@@ -1037,8 +1055,8 @@ Action: Please print lot batch certificate and initiate packaging.`;
                   htmlFor="pm-razorpay"
                   className={`flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition-all ${
                     form.paymentMethod === 'RAZORPAY'
-                      ? 'border-[#5B0868] bg-purple-50/40 shadow-2xs'
-                      : 'border-brand-gold/30 bg-[#FAF7F2]'
+                      ? 'border-[#0E6B5C] bg-[#F2F7F5] shadow-2xs'
+                      : 'border-gray-200 bg-[#F6F8F7]'
                   }`}
                 >
                   <input
@@ -1051,15 +1069,15 @@ Action: Please print lot batch certificate and initiate packaging.`;
                       setForm({ ...form, paymentMethod: 'RAZORPAY' });
                       setPaymentError('');
                     }}
-                    className="mt-1 accent-[#5B0868] focus-visible:ring-2 focus-visible:ring-[#5B0868]"
+                    className="mt-1 accent-[#0E6B5C] focus-visible:ring-2 focus-visible:ring-[#0E6B5C]"
                   />
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <CreditCard className="w-4 h-4 text-[#5B0868] flex-shrink-0" />
-                      <span className="font-semibold text-xs text-[#1A1918]">
+                      <CreditCard className="w-4 h-4 text-[#0E6B5C] flex-shrink-0" />
+                      <span className="font-semibold text-xs text-[#181C1B]">
                         Razorpay Secure Checkout (Cards, UPI, Netbanking, Wallets)
                       </span>
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-[#5B0868] text-white">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-[#0E6B5C] text-white">
                         Recommended
                       </span>
                       {razorpayConfig.loaded && razorpayConfig.configured && (
@@ -1095,8 +1113,8 @@ Action: Please print lot batch certificate and initiate packaging.`;
                     htmlFor="pm-upi-qr"
                     className={`flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition-all ${
                       form.paymentMethod === 'DYNAMIC_UPI_QR'
-                        ? 'border-[#5B0868] bg-purple-50/40 shadow-2xs'
-                        : 'border-brand-gold/30 bg-[#FAF7F2]'
+                        ? 'border-[#0E6B5C] bg-[#F2F7F5] shadow-2xs'
+                        : 'border-gray-200 bg-[#F6F8F7]'
                     }`}
                   >
                     <input
@@ -1109,12 +1127,12 @@ Action: Please print lot batch certificate and initiate packaging.`;
                         setForm({ ...form, paymentMethod: 'DYNAMIC_UPI_QR' });
                         setPaymentError('');
                       }}
-                      className="mt-1 accent-[#5B0868] focus-visible:ring-2 focus-visible:ring-[#5B0868]"
+                      className="mt-1 accent-[#0E6B5C] focus-visible:ring-2 focus-visible:ring-[#0E6B5C]"
                     />
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <QrCode className="w-4 h-4 text-[#5B0868] flex-shrink-0" />
-                        <span className="font-semibold text-xs text-[#1A1918]">
+                        <QrCode className="w-4 h-4 text-[#0E6B5C] flex-shrink-0" />
+                        <span className="font-semibold text-xs text-[#181C1B]">
                           Direct UPI QR (GPay, PhonePe, Paytm, BHIM)
                         </span>
                       </div>
@@ -1129,8 +1147,8 @@ Action: Please print lot batch certificate and initiate packaging.`;
                   htmlFor="pm-cod"
                   className={`flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition-all ${
                     form.paymentMethod === 'COD'
-                      ? 'border-[#5B0868] bg-purple-50/40 shadow-2xs'
-                      : 'border-brand-gold/30 bg-[#FAF7F2]'
+                      ? 'border-[#0E6B5C] bg-[#F2F7F5] shadow-2xs'
+                      : 'border-gray-200 bg-[#F6F8F7]'
                   }`}
                 >
                   <input
@@ -1143,7 +1161,7 @@ Action: Please print lot batch certificate and initiate packaging.`;
                       setForm({ ...form, paymentMethod: 'COD' });
                       setPaymentError('');
                     }}
-                    className="mt-1 accent-[#5B0868] focus-visible:ring-2 focus-visible:ring-[#5B0868]"
+                    className="mt-1 accent-[#0E6B5C] focus-visible:ring-2 focus-visible:ring-[#0E6B5C]"
                   />
                   <div>
                     <span className="font-semibold text-xs text-[#1A1918]">
@@ -1173,7 +1191,7 @@ Action: Please print lot batch certificate and initiate packaging.`;
             {paymentNotice && (
               <div
                 aria-live="polite"
-                className="p-3.5 rounded-xl bg-purple-50 border border-purple-200 text-[#5B0868] text-xs flex items-start gap-2.5"
+                className="p-3.5 rounded-xl bg-[#EAF4F2] border border-[#0E6B5C]/25 text-[#0E6B5C] text-xs flex items-start gap-2.5"
               >
                 <Loader2 className={`w-4 h-4 flex-shrink-0 mt-0.5 ${verifyingPayment || reconcilingPayment ? 'animate-spin' : ''}`} />
                 <span>{paymentNotice}</span>
@@ -1181,9 +1199,9 @@ Action: Please print lot batch certificate and initiate packaging.`;
             )}
 
             {activeOrder && activeOrder.paymentMethod === 'RAZORPAY' && activeOrder.razorpayOrderId && !confirmedOrder && (
-              <div className="p-3.5 rounded-xl bg-white border border-brand-gold/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+              <div className="p-3.5 rounded-xl bg-white border border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                 <div>
-                  <span className="font-semibold text-[#1A1918] block">
+                  <span className="font-semibold text-[#181C1B] block">
                     Pending Gateway Order #{activeOrder.id}
                   </span>
                   <span className="text-[11px] text-gray-600 font-mono">
@@ -1194,7 +1212,7 @@ Action: Please print lot batch certificate and initiate packaging.`;
                   type="button"
                   onClick={handleReconcileRazorpay}
                   disabled={reconcilingPayment || verifyingPayment}
-                  className="px-3.5 py-2 rounded-lg bg-[#FAF7F2] hover:bg-purple-50 border border-brand-gold/40 text-[#5B0868] font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="px-3.5 py-2 rounded-lg bg-[#F6F8F7] hover:bg-[#EAF4F2] border border-gray-200 text-[#0E6B5C] font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${reconcilingPayment ? 'animate-spin' : ''}`} />
                   <span>{reconcilingPayment ? 'Checking...' : 'Check Payment Status'}</span>
@@ -1206,7 +1224,7 @@ Action: Please print lot batch certificate and initiate packaging.`;
               <button
                 type="submit"
                 disabled={placingOrder || verifyingPayment || items.length === 0}
-                className="w-full py-4 bg-[#5B0868] hover:bg-[#480653] text-white text-xs font-bold uppercase tracking-widest rounded-xl transition-all active:scale-[0.98] shadow-md flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                className="w-full py-4 bg-[#0E6B5C] hover:bg-[#0A5448] text-white text-xs font-semibold tracking-wide rounded-xl transition-all active:scale-[0.98] shadow-sm flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
                 data-testid="place-order-submit-btn"
               >
                 {verifyingPayment ? (
@@ -1284,7 +1302,7 @@ Action: Please print lot batch certificate and initiate packaging.`;
                 </label>
                 <div className="flex gap-2">
                   <div className="relative flex-1">
-                    <Tag className="w-3.5 h-3.5 text-[#5B0868] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Tag className="w-3.5 h-3.5 text-[#0E6B5C] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       id="checkout-coupon-input"
                       name="couponCode"
@@ -1300,13 +1318,13 @@ Action: Please print lot batch certificate and initiate packaging.`;
                         }
                       }}
                       placeholder="Enter code (e.g. BOTANICAL10)"
-                      className="w-full pl-8 pr-3 py-2 bg-[#FAF7F2] border border-brand-gold/30 rounded-xl text-[16px] sm:text-xs uppercase font-mono text-[#1A1918] focus:outline-none focus:border-[#5B0868] focus:bg-white"
+                      className="w-full pl-8 pr-3 py-2 bg-[#F6F8F7] border border-gray-200 rounded-xl text-[16px] sm:text-xs uppercase font-mono text-[#181C1B] focus:outline-none focus:border-[#0E6B5C] focus:bg-white"
                       data-testid="checkout-coupon-input"
                     />
                   </div>
                   <button
                     type="submit"
-                    className="px-4 py-2 bg-[#5B0868] hover:bg-[#480653] text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-colors cursor-pointer"
+                    className="px-4 py-2 bg-[#0E6B5C] hover:bg-[#0A5448] text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer"
                     data-testid="checkout-apply-coupon-btn"
                   >
                     Apply
@@ -1362,8 +1380,8 @@ Action: Please print lot batch certificate and initiate packaging.`;
                       onClick={() => handleQuickApplyCoupon(cp.code)}
                       className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold border transition-colors cursor-pointer ${
                         isDiscountApplied && promoterCode === cp.code
-                          ? 'bg-[#5B0868] text-white border-[#5B0868]'
-                          : 'bg-[#FAF7F2] hover:bg-purple-50 text-[#5B0868] border-brand-gold/30'
+                          ? 'bg-[#0E6B5C] text-white border-[#0E6B5C]'
+                          : 'bg-[#F6F8F7] hover:bg-[#EAF4F2] text-[#0E6B5C] border-gray-200'
                       }`}
                       title={cp.description || `${cp.discountPct}% off`}
                     >
@@ -1391,14 +1409,14 @@ Action: Please print lot batch certificate and initiate packaging.`;
                   {shipping === 0 ? 'COMPLIMENTARY' : `₹${shipping}`}
                 </span>
               </div>
-              <div className="flex justify-between text-base font-bold text-[#1A1918] pt-2.5 border-t border-gray-100">
+              <div className="flex justify-between text-base font-bold text-[#181C1B] pt-2.5 border-t border-gray-100">
                 <span>Payable Total</span>
-                <span className="font-serif text-xl text-[#5B0868]">₹{total.toLocaleString('en-IN')}</span>
+                <span className="font-serif text-xl text-[#0E6B5C]">₹{total.toLocaleString('en-IN')}</span>
               </div>
             </div>
 
-            <div className="p-3 bg-[#FAF7F2] rounded-xl border border-brand-gold/25 flex items-center gap-2.5 text-[11px] text-[#1A1918]">
-              <ShieldCheck className="w-4 h-4 text-[#5B0868] flex-shrink-0" />
+            <div className="p-3 bg-[#F6F8F7] rounded-xl border border-gray-200 flex items-center gap-2.5 text-[11px] text-[#181C1B]">
+              <ShieldCheck className="w-4 h-4 text-[#0E6B5C] flex-shrink-0" />
               <span>100% Secure Transaction • Batch-verified Good Bee dispatch.</span>
             </div>
           </div>
@@ -1412,6 +1430,7 @@ Action: Please print lot batch certificate and initiate packaging.`;
         <DynamicPaymentQrModal
           order={activeOrder}
           dynamicQr={dynamicQrData}
+          checkoutToken={checkoutToken}
           whatsappSupportUrl={whatsappSupportUrl}
           onClose={() => setShowQrModal(false)}
           onPaymentSuccess={handlePaymentSuccess}

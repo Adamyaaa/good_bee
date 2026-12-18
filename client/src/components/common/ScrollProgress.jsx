@@ -12,7 +12,7 @@ export default function ScrollProgress() {
   return (
     <motion.div
       style={{ scaleX }}
-      className="fixed top-0 left-0 right-0 h-1 bg-[#5B0868] origin-left z-50 pointer-events-none"
+      className="fixed top-0 left-0 right-0 h-0.5 bg-[#0E6B5C] origin-left z-50 pointer-events-none"
     />
   );
 }

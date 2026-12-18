@@ -7,7 +7,7 @@ const FILTER_TABS = [
   { id: 'all', label: 'Most Loved' },
   { id: 'Cold Processed Soaps', label: 'Cold-Cured Soaps' },
   { id: 'all-oils', label: 'Pure Oils' },
-  { id: 'mists-body-lips', label: 'Body, Mists & Lip Care' },
+  { id: 'mists-body-lips', label: 'Body, Mists & Lips' },
   { id: 'Hair & Wellness', label: 'Hair & Wellness' },
   { id: 'powders-nutrition', label: 'Powders & Nutrition' }
 ];
@@ -98,46 +98,21 @@ export default function BestsellersCarousel({ onQuickView, onExploreAll }) {
   return (
     <section
       id="bestsellers"
-      className="py-10 sm:py-12 bg-white border-b border-brand-gold/20 scroll-mt-28"
+      className="py-10 sm:py-14 bg-white scroll-mt-24"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
-        
-        {/* Header + Carousel Arrows */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h2 className="font-serif text-2xl sm:text-3xl text-[#1A1918] font-medium">
-            Bestsellers
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        {/* Centered NatHabit-Style Editorial Heading */}
+        <div className="text-center max-w-2xl mx-auto space-y-1.5">
+          <h2 className="font-serif text-2xl sm:text-3xl text-[#181C1B] font-bold tracking-tight">
+            Popular &amp; Trending
           </h2>
-
-          <div className="flex items-center gap-2 self-start md:self-end">
-            <button
-              type="button"
-              onClick={() => scrollTrack('left')}
-              className="w-9 h-9 rounded-full bg-[#FAF7F2] hover:bg-purple-50 border border-brand-gold/35 text-gray-800 hover:text-[#5B0868] flex items-center justify-center transition-colors cursor-pointer"
-              aria-label="Scroll bestsellers left"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollTrack('right')}
-              className="w-9 h-9 rounded-full bg-[#FAF7F2] hover:bg-purple-50 border border-brand-gold/35 text-gray-800 hover:text-[#5B0868] flex items-center justify-center transition-colors cursor-pointer"
-              aria-label="Scroll bestsellers right"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onExploreAll?.()}
-              className="ml-1 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FAF7F2] hover:bg-[#5B0868] text-[#5B0868] hover:text-white border border-purple-200 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
-            >
-              <span>View All {allProducts.length || 49}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
+          <p className="text-xs sm:text-sm text-[#555E5B]">
+            Breathe life into your daily care with fresh cold-cured botanicals
+          </p>
         </div>
 
-        {/* Filter Tabs */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        {/* Centered Pill Filter Tabs */}
+        <div className="flex items-center justify-start sm:justify-center gap-2 overflow-x-auto no-scrollbar pb-1">
           {FILTER_TABS.map((tab) => {
             const active = activeTab === tab.id;
             return (
@@ -148,10 +123,10 @@ export default function BestsellersCarousel({ onQuickView, onExploreAll }) {
                   setActiveTab(tab.id);
                   if (trackRef.current) trackRef.current.scrollTo({ left: 0, behavior: 'smooth' });
                 }}
-                className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex-shrink-0 ${
                   active
-                    ? 'bg-[#5B0868] text-white shadow-sm'
-                    : 'bg-[#FAF7F2] text-gray-700 hover:bg-purple-50 hover:text-[#5B0868] border border-brand-gold/25'
+                    ? 'bg-[#0E6B5C] text-white shadow-xs'
+                    : 'bg-[#F6F8F7] text-[#272D2B] hover:bg-[#EAF4F2] hover:text-[#0E6B5C]'
                 }`}
               >
                 {tab.label}
@@ -160,34 +135,64 @@ export default function BestsellersCarousel({ onQuickView, onExploreAll }) {
           })}
         </div>
 
-        {/* Horizontal 4-Up Scrollable Product Shelf */}
+        {/* Horizontal 4-Up Scrollable Product Shelf with Edge Arrows */}
         {loading ? (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
             {[1, 2, 3, 4].map((n) => (
-              <div key={n} className="h-80 rounded-2xl bg-brand-cream/60 animate-pulse" />
+              <div key={n} className="h-80 rounded-2xl bg-[#F6F8F7] animate-pulse" />
             ))}
           </div>
         ) : (
-          <div
-            ref={trackRef}
-            className="flex gap-4 sm:gap-5 overflow-x-auto no-scrollbar scroll-smooth snap-x snap-mandatory pb-2"
-            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-          >
-            {displayedProducts.map((product, idx) => (
-              <div
-                key={product.id}
-                className="flex-shrink-0 w-[68%] sm:w-[45%] md:w-[31%] lg:w-[calc(25%-15px)] snap-start"
-              >
-                <ProductCard
-                  product={product}
-                  idx={idx}
-                  onViewDetails={onQuickView}
-                />
-              </div>
-            ))}
+          <div className="relative group/shelf">
+            <button
+              type="button"
+              onClick={() => scrollTrack('left')}
+              className="hidden sm:flex absolute -left-3 top-[40%] -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/95 hover:bg-white border border-gray-200 shadow-md text-[#181C1B] hover:text-[#0E6B5C] items-center justify-center transition-all cursor-pointer"
+              aria-label="Scroll bestsellers left"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => scrollTrack('right')}
+              className="hidden sm:flex absolute -right-3 top-[40%] -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/95 hover:bg-white border border-gray-200 shadow-md text-[#181C1B] hover:text-[#0E6B5C] items-center justify-center transition-all cursor-pointer"
+              aria-label="Scroll bestsellers right"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+
+            <div
+              ref={trackRef}
+              className="gb-scroll-fade-x flex gap-3.5 sm:gap-5 overflow-x-auto no-scrollbar scroll-smooth snap-x snap-mandatory pb-2 overscroll-x-contain touch-pan-x"
+            >
+              {displayedProducts.map((product, idx) => (
+                <div
+                  key={product.id}
+                  className="flex-shrink-0 w-[68%] sm:w-[44%] md:w-[31%] lg:w-[calc(25%-15px)] snap-start"
+                >
+                  <ProductCard
+                    product={product}
+                    idx={idx}
+                    onViewDetails={onQuickView}
+                  />
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
+        {/* Centered Explore All Action */}
+        <div className="flex justify-center pt-1">
+          <button
+            type="button"
+            onClick={() => onExploreAll?.()}
+            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#F2F7F5] hover:bg-[#0E6B5C] text-[#0E6B5C] hover:text-white border border-[#0E6B5C]/20 text-xs font-semibold transition-colors cursor-pointer"
+          >
+            <span>View All {allProducts.length || 49} Formulations</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
       </div>
     </section>
   );

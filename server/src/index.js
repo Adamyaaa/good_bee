@@ -20,6 +20,13 @@ import storageRoutes from './routes/storage.routes.js';
 import { initPostgres, isConnected } from './db/pg.js';
 import { seedNeonDatabase } from './db/seedCloud.js';
 import { isS3Configured } from './services/s3Service.js';
+import { getAllowedCorsOrigins, isProduction, validateProductionConfig } from './config/env.js';
+import {
+  securityHeaders,
+  apiRateLimiter,
+  authRateLimiter,
+  orderRateLimiter
+} from './middleware/security.js';
 
 dotenv.config();
 
@@ -27,16 +34,28 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// CORS configured for both web frontend and mobile APK clients
-const corsOrigin = process.env.CORS_ORIGIN && process.env.CORS_ORIGIN !== '*'
-  ? process.env.CORS_ORIGIN.split(',').map((s) => s.trim())
-  : '*';
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+app.use(securityHeaders());
+
+// Strict CORS in production (never '*' unless ALLOW_WILDCARD_CORS=true)
+const allowedOrigins = getAllowedCorsOrigins();
 
 app.use(
   cors({
-    origin: corsOrigin,
+    origin:
+      allowedOrigins === '*'
+        ? '*'
+        : (origin, callback) => {
+            if (!origin || allowedOrigins.includes(origin.replace(/\/+$/, ''))) {
+              return callback(null, true);
+            }
+            const err = new Error(`Origin ${origin} not allowed by CORS`);
+            err.statusCode = 403;
+            return callback(err);
+          },
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization']
+    allowedHeaders: ['Content-Type', 'Authorization', 'x-checkout-token']
   })
 );
 app.use(
@@ -73,7 +92,14 @@ if (fs.existsSync(localAssetsDir)) {
   );
 }
 
-// API Routes
+// API Routes with targeted rate limits
+app.use('/api/v1', apiRateLimiter);
+app.use('/api/v1/auth/login', authRateLimiter);
+app.use('/api/v1/auth/register', authRateLimiter);
+app.use('/api/v1/auth/role-applications', authRateLimiter);
+app.use('/api/v1/orders', orderRateLimiter);
+app.use('/api/v1/config/visitor-phone', orderRateLimiter);
+
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/products', productRoutes);
 app.use('/api/v1/producer', producerRoutes);
@@ -91,7 +117,7 @@ app.get('/api/health', (req, res) => {
   res.json({
     status: 'ONLINE',
     service: 'Good Bee Skincare Ecosystem API',
-    database: isConnected() ? 'PostgreSQL (Connected & Synchronized)' : 'In-Memory Fallback (No DATABASE_URL)',
+    database: isConnected() ? 'PostgreSQL (Connected & Synchronized)' : 'In-Memory Fallback (Dev Only)',
     persistent: isConnected(),
     storage: isS3Configured() ? 'AWS S3 (Configured)' : 'Local Fallback (No AWS S3 Env)',
     version: '1.0.0',
@@ -111,11 +137,26 @@ app.get('/', (req, res) => {
 // Global error handler
 app.use((err, req, res, next) => {
   console.error('[Good Bee Server Error]', err);
-  res.status(500).json({ error: 'Internal Server Error', message: err.message });
+  const status = err.statusCode || err.status || 500;
+  res.status(status).json({
+    error: status === 500 ? 'Internal Server Error' : err.message,
+    ...(status !== 500 ? {} : { message: err.message })
+  });
 });
 
 async function startServer() {
-  // Bind HTTP listener immediately so health checks and catalog reads never wait on database seeding
+  try {
+    validateProductionConfig();
+    if (isProduction()) {
+      await initPostgres();
+      await seedNeonDatabase();
+    }
+  } catch (err) {
+    console.error('[Startup Fatal Error]', err.message);
+    process.exit(1);
+  }
+
+  // Bind HTTP listener after verifying mandatory production database & config
   app.listen(PORT, () => {
     console.log(`===============================================`);
     console.log(`  GOOD BEE API Server running on port ${PORT}`);
@@ -123,14 +164,16 @@ async function startServer() {
     console.log(`===============================================`);
   });
 
-  try {
-    const connected = await initPostgres();
-    if (connected) {
-      await seedNeonDatabase();
+  if (!isProduction()) {
+    try {
+      const connected = await initPostgres();
+      if (connected) {
+        await seedNeonDatabase();
+      }
+      console.log(`  Database Mode: ${isConnected() ? 'PostgreSQL (Persistent)' : 'In-Memory Dev Fallback'}`);
+    } catch (err) {
+      console.warn('[Database Init Catch]', err.message);
     }
-    console.log(`  Database Mode: ${isConnected() ? 'PostgreSQL (Persistent)' : 'In-Memory Fallback'}`);
-  } catch (err) {
-    console.warn('[Database Init Catch]', err.message);
   }
 }
 

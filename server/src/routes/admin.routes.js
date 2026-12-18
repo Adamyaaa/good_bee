@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import {
   listOrders,
@@ -135,12 +136,20 @@ router.post('/orders/:id/reconcile-payment', async (req, res, next) => {
         paymentGatewayStatus: 'captured',
         paidAt: new Date().toISOString()
       });
-      if (transitionedToPaid && Array.isArray(updated.items)) {
+      if (transitionedToPaid && !updated.paymentMeta?.stockDeducted && Array.isArray(updated.items)) {
         for (const item of updated.items) {
           await deductProductStock(item.productId || item.id, item.quantity);
         }
+        await updateOrder(updated.id, {
+          paymentMeta: {
+            ...(updated.paymentMeta || {}),
+            stockDeducted: true,
+            stockDeductedAt: new Date().toISOString()
+          }
+        });
       }
-      const { razorpaySignature, ...safeOrder } = updated;
+      const refreshed = (await findOrder(existing.id)) || updated;
+      const { razorpaySignature, ...safeOrder } = refreshed;
       return res.json({ message: 'Order reconciled and marked PAID.', paid: true, order: safeOrder });
     }
     if (gw.authorized && gw.payment) {
@@ -157,6 +166,97 @@ router.post('/orders/:id/reconcile-payment', async (req, res, next) => {
       message: `Gateway status is currently "${gw.status}".`,
       paid: false,
       order: safeExisting
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/v1/admin/orders/:id/confirm-qr - Admin verifies & marks Dynamic UPI QR payment PAID
+router.post('/orders/:id/confirm-qr', async (req, res, next) => {
+  try {
+    const existing = await findOrder(req.params.id);
+    if (!existing) {
+      return res.status(404).json({ error: 'Order not found.' });
+    }
+    if (existing.paymentMethod !== 'DYNAMIC_UPI_QR') {
+      return res.status(400).json({ error: 'Only Dynamic UPI QR orders can be confirmed via this endpoint.' });
+    }
+    if (['PAID', 'PAYMENT_VERIFIED'].includes(existing.paymentStatus)) {
+      const { razorpaySignature, ...safeExisting } = existing;
+      return res.json({ message: 'UPI QR order is already marked PAID.', order: safeExisting });
+    }
+
+    const upiRef = String(req.body?.upiRef || existing.upiRef || '').trim();
+    if (!upiRef) {
+      return res.status(400).json({ error: 'A UPI transaction reference / UTR is required to confirm payment.' });
+    }
+
+    const { order: updated, transitionedToPaid } = await markOrderPaidAtomically(existing.id, {
+      gateway: 'UPI_QR',
+      upiRef,
+      paymentGatewayStatus: 'verified_by_admin',
+      paidAt: new Date().toISOString(),
+      paymentMeta: {
+        ...(existing.paymentMeta || {}),
+        verificationState: 'ADMIN_VERIFIED',
+        verifiedBy: req.user.email,
+        verifiedAt: new Date().toISOString()
+      }
+    });
+
+    if (transitionedToPaid && !updated.paymentMeta?.stockDeducted && Array.isArray(updated.items)) {
+      for (const item of updated.items) {
+        await deductProductStock(item.productId || item.id, item.quantity);
+      }
+      await updateOrder(updated.id, {
+        paymentMeta: {
+          ...(updated.paymentMeta || {}),
+          stockDeducted: true,
+          stockDeductedAt: new Date().toISOString()
+        }
+      });
+    }
+
+    const refreshed = (await findOrder(existing.id)) || updated;
+    const { razorpaySignature, ...safeOrder } = refreshed;
+    res.json({
+      message: `UPI QR payment confirmed for Order #${existing.id} (UTR: ${upiRef}).`,
+      order: safeOrder
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/v1/admin/orders/:id/reject-qr - Admin rejects unverified/invalid UPI UTR
+router.post('/orders/:id/reject-qr', async (req, res, next) => {
+  try {
+    const existing = await findOrder(req.params.id);
+    if (!existing) {
+      return res.status(404).json({ error: 'Order not found.' });
+    }
+    if (['PAID', 'PAYMENT_VERIFIED', 'REFUNDED'].includes(existing.paymentStatus)) {
+      return res.status(400).json({ error: 'Cannot reject an order that is already paid or refunded.' });
+    }
+    const reason = String(req.body?.reason || 'UPI transaction reference could not be verified.').trim().slice(0, 300);
+    const updated = await updateOrder(existing.id, {
+      gateway: 'UPI_QR',
+      paymentStatus: 'FAILED',
+      paymentGatewayStatus: 'rejected_by_admin',
+      paymentFailureReason: reason,
+      orderStatus: ORDER_STATUS.PENDING_PAYMENT,
+      paymentMeta: {
+        ...(existing.paymentMeta || {}),
+        verificationState: 'ADMIN_REJECTED',
+        rejectedBy: req.user.email,
+        rejectedAt: new Date().toISOString()
+      }
+    });
+    const { razorpaySignature, ...safeOrder } = updated;
+    res.json({
+      message: `UPI QR reference rejected for Order #${existing.id}.`,
+      order: safeOrder
     });
   } catch (err) {
     next(err);
@@ -629,7 +729,11 @@ router.post('/wholesalers', async (req, res, next) => {
       return res.status(400).json({ error: 'A partner with this email already exists.' });
     }
 
-    const passwordHash = await bcrypt.hash('dealer', 10);
+    const initialPassword =
+      req.body?.password && String(req.body.password).length >= 8
+        ? String(req.body.password)
+        : crypto.randomBytes(12).toString('base64url');
+    const passwordHash = await bcrypt.hash(initialPassword, 10);
     const newDealer = {
       id: `usr_dealer_${Date.now()}`,
       name,
