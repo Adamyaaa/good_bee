@@ -5,3 +5,14 @@ dist/
 .DS_Store
 *.log
 nastroblu/
+
+# Local root-only screenshots, docs, QA sheets, and one-off scripts
+/*.png
+/*.pdf
+/*.html
+/*.py
+/*.csv
+/*.xlsx
+/*.docx
+/test_*.js
+/product_media/
