@@ -9,35 +9,11 @@
 Good Bee is designed as a luxury prestige storefront seamlessly unified with a multi-tier commerce ecosystem supporting **Customers, Producers/Labs, Dealers, Promoters, and Administrators**.
 
 ### 1. Dual-Engine UX Paradigm
-- **Public Storefront (`http://localhost:3000`)**: Refined warm ivory (`#FAF7F2`) and champagne gold palette (`#C5A880`), editorial typography (*Cormorant Garamond* & *Plus Jakarta Sans*), subtle SVG bee flight trails, scrollytelling *"The Pure Cycle"*, diagnostic concern filtering, and frictionless bag checkout.
+- **Public Storefront (`https://good-bee.vercel.app`)**: Refined warm ivory (`#FAF7F2`) and champagne gold palette (`#C5A880`), editorial typography (*Cormorant Garamond* & *Plus Jakarta Sans*), subtle SVG bee flight trails, scrollytelling *"The Pure Cycle"*, diagnostic concern filtering, and frictionless bag checkout.
 - **Enterprise Control Tower (`/admin`)**: Efficient, data-dense slate darkroom interface for reviewing quarantined producer formulation submissions, inventory matrix adjustments, configurable rules engine, and gateway configurations.
 
 ---
 
-## 🚀 Live Services & Portals
-
-| Service / Portal | URL | Description |
-| :--- | :--- | :--- |
-| **Public Storefront** | `http://localhost:3000/` | Immersive scrollytelling, catalog, concerns, bag, checkout |
-| **Backend REST API** | `http://localhost:5000/` | Express API, JWT auth, dynamic QR engine, WhatsApp layer |
-| **Universal Portal Sign-In** | `http://localhost:3000/portal/login` | Instant 1-click role switcher for live demoing |
-| **Admin Control Tower** | Access via Sign In (`admin@goodbee.com`) | Approvals, inventory, rules engine, QR/WhatsApp config |
-| **Producer & Lab Studio** | Access via Sign In (`producer@goodbee.com`) | Draft, submit formulations, batch docs, approval status |
-| **Dealer Wholesale Desk** | Access via Sign In (`dealer@goodbee.com`) | B2B catalog, configurable margins, wholesale POs |
-| **Promoter Studio** | Access via Sign In (`promoter@goodbee.com`) | Unique affiliate tracking links, promo codes, commissions |
-| **Customer Dashboard** | Access via Sign In (`customer@goodbee.com`) | Order tracking, address book, Bee-Coin loyalty rewards |
-
----
-
-## 🔑 Pre-Configured Test Credentials
-
-| Role | Email | Password | Primary Capability |
-| :--- | :--- | :--- | :--- |
-| **Administrator** | `admin@goodbee.com` | `admin` | Full platform control, approve/reject submissions, rules engine |
-| **Producer / Lab** | `producer@goodbee.com` | `producer` | Submit new formulations (quarantined until admin approval) |
-| **Dealer / Wholesale** | `dealer@goodbee.com` | `dealer` | Wholesale ordering with 18% margin |
-| **Promoter / Affiliate** | `promoter@goodbee.com` | `promoter` | 12% commission tracking with referral code `ELENA10` |
-| **Patron / Customer** | `customer@goodbee.com` | `customer` | Order history, 340 Bee-Coin loyalty balance |
 
 ---
 
