@@ -161,12 +161,12 @@ export default function Hero({ onExplore, onRoutine, customSlides }) {
       id="hero"
       aria-roledescription="carousel"
       aria-label="Featured botanical collections"
-      className="w-full bg-white pt-4 sm:pt-6 pb-2"
+      className="w-full bg-[#FAF7F2] pt-4 sm:pt-6 pb-2"
     >
-      {/* Centered Rounded NatHabit-Style Editorial Banner */}
+      {/* Centered Rounded Editorial Banner */}
       <div className="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8">
         <div
-          className="group/hero relative w-full rounded-2xl sm:rounded-3xl overflow-hidden bg-[#F7F3EA] border border-black/[0.06] shadow-[0_14px_40px_-18px_rgba(14,107,92,0.16)] lg:min-h-[430px] xl:min-h-[460px] flex flex-col lg:flex-row lg:items-center"
+          className="group/hero relative w-full rounded-2xl sm:rounded-3xl overflow-hidden bg-[#F4ECE1] border border-brand-gold/30 shadow-luxury lg:min-h-[430px] xl:min-h-[460px] flex flex-col lg:flex-row lg:items-center"
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
           onTouchStart={handleTouchStart}
@@ -174,7 +174,7 @@ export default function Hero({ onExplore, onRoutine, customSlides }) {
           onTouchEnd={handleTouchEnd}
         >
           {/* Mobile Uncropped Portrait Banner */}
-          <div className="relative w-full aspect-[16/10] sm:aspect-[16/8] lg:hidden overflow-hidden bg-[#F1EAE0]">
+          <div className="relative w-full aspect-[16/10] sm:aspect-[16/8] lg:hidden overflow-hidden bg-[#E8DDCF]">
             <AnimatePresence mode="wait">
               <motion.img
                 key={`mob-${slide.id}`}
@@ -210,8 +210,8 @@ export default function Hero({ onExplore, onRoutine, customSlides }) {
               <div
                 className={`absolute inset-y-0 left-0 ${
                   slide.splitRight
-                    ? 'w-32 bg-gradient-to-r from-[#F7F3EA] via-[#F7F3EA]/70 to-transparent'
-                    : 'w-[58%] bg-gradient-to-r from-[#F7F3EA]/95 via-[#F7F3EA]/70 to-transparent'
+                    ? 'w-32 bg-gradient-to-r from-[#F4ECE1] via-[#F4ECE1]/70 to-transparent'
+                    : 'w-[58%] bg-gradient-to-r from-[#F4ECE1]/95 via-[#F4ECE1]/75 to-transparent'
                 }`}
               />
             </motion.div>
@@ -234,28 +234,28 @@ export default function Hero({ onExplore, onRoutine, customSlides }) {
                   transition={{ duration: 0.3 }}
                   className="space-y-3.5"
                 >
-                  <p className="text-sm sm:text-base font-medium text-[#4A5350]">
+                  <p className="text-sm sm:text-base font-medium text-[#635F59]">
                     {slide.kicker}
                   </p>
 
-                  <h1 className="font-serif text-[28px] sm:text-4xl lg:text-[40px] xl:text-[44px] font-bold text-[#142D29] tracking-[-0.025em] leading-[1.12]">
+                  <h1 className="font-serif text-[28px] sm:text-4xl lg:text-[40px] xl:text-[44px] font-bold text-[#1A1918] tracking-[-0.025em] leading-[1.12]">
                     <span className="block">{slide.headlineTop}</span>
                     {slide.headlineAccent && (
-                      <span className="block text-[#0E6B5C] underline decoration-[#0E6B5C]/30 decoration-2 underline-offset-[6px] mt-0.5">
+                      <span className="block text-[#5B0868] underline decoration-[#5B0868]/30 decoration-2 underline-offset-[6px] mt-0.5">
                         {slide.headlineAccent}
                       </span>
                     )}
                   </h1>
 
-                  {/* 3 Clean Checkmark Benefits (NatHabit Signature) */}
+                  {/* 3 Clean Checkmark Benefits */}
                   <ul className="space-y-1.5 pt-1">
                     {slide.benefits.map((benefit) => (
                       <li
                         key={benefit}
-                        className="flex items-center gap-2 text-xs sm:text-sm font-medium text-[#273532]"
+                        className="flex items-center gap-2 text-xs sm:text-sm font-medium text-[#2D2B29]"
                       >
                         <CheckCircle2
-                          className="w-4 h-4 text-[#0E6B5C] flex-shrink-0"
+                          className="w-4 h-4 text-[#5B0868] flex-shrink-0"
                           aria-hidden="true"
                         />
                         <span>{benefit}</span>
@@ -268,7 +268,7 @@ export default function Hero({ onExplore, onRoutine, customSlides }) {
                     <button
                       type="button"
                       onClick={() => scrollToTarget(slide.ctaPrimaryTarget || 'bestsellers')}
-                      className="px-5 sm:px-6 py-2.5 sm:py-3 bg-[#0E6B5C] hover:bg-[#0A5448] text-white font-semibold text-xs sm:text-[13px] rounded-xl shadow-xs transition-all duration-150 hover:shadow-md active:scale-[0.97] inline-flex items-center gap-2 cursor-pointer"
+                      className="px-5 sm:px-6 py-2.5 sm:py-3 bg-[#5B0868] hover:bg-[#480653] text-white font-semibold text-xs sm:text-[13px] rounded-xl shadow-xs transition-all duration-150 hover:shadow-md active:scale-[0.97] inline-flex items-center gap-2 cursor-pointer"
                     >
                       <span>{slide.ctaPrimary}</span>
                       <ArrowRight className="w-4 h-4" />
@@ -277,7 +277,7 @@ export default function Hero({ onExplore, onRoutine, customSlides }) {
                     <button
                       type="button"
                       onClick={() => scrollToTarget(slide.ctaSecondaryTarget || 'how-to-apply')}
-                      className="px-5 py-2.5 sm:py-3 bg-white/90 hover:bg-white text-[#181C1B] font-semibold text-xs sm:text-[13px] rounded-xl border border-gray-200/90 hover:border-[#0E6B5C]/40 transition-all duration-150 active:scale-[0.97] inline-flex items-center gap-2 cursor-pointer"
+                      className="px-5 py-2.5 sm:py-3 bg-[#FAF7F2]/90 hover:bg-white text-[#1A1918] font-semibold text-xs sm:text-[13px] rounded-xl border border-brand-gold/40 hover:border-[#5B0868]/40 transition-all duration-150 active:scale-[0.97] inline-flex items-center gap-2 cursor-pointer"
                     >
                       <span>{slide.ctaSecondary}</span>
                     </button>
@@ -294,7 +294,7 @@ export default function Hero({ onExplore, onRoutine, customSlides }) {
                 type="button"
                 onClick={() => goToSlide(currentSlide - 1, true)}
                 aria-label="Previous slide"
-                className="hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-[#181C1B] hover:text-[#0E6B5C] border border-gray-200/80 shadow-sm items-center justify-center opacity-0 group-hover/hero:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
+                className="hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-[#1A1918] hover:text-[#5B0868] border border-brand-gold/30 shadow-sm items-center justify-center opacity-0 group-hover/hero:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -302,7 +302,7 @@ export default function Hero({ onExplore, onRoutine, customSlides }) {
                 type="button"
                 onClick={() => goToSlide(currentSlide + 1, true)}
                 aria-label="Next slide"
-                className="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-[#181C1B] hover:text-[#0E6B5C] border border-gray-200/80 shadow-sm items-center justify-center opacity-0 group-hover/hero:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
+                className="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-[#1A1918] hover:text-[#5B0868] border border-brand-gold/30 shadow-sm items-center justify-center opacity-0 group-hover/hero:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -310,7 +310,7 @@ export default function Hero({ onExplore, onRoutine, customSlides }) {
               {/* Accessible Slide Marker Dots */}
               <nav
                 aria-label="Hero slide selector"
-                className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 bg-white/80 backdrop-blur-xs px-2.5 py-1.5 rounded-full border border-black/5"
+                className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 bg-[#FAF7F2]/85 backdrop-blur-xs px-2.5 py-1.5 rounded-full border border-brand-gold/30"
               >
                 {slides.map((s, idx) => {
                   const isActive = idx === currentSlide % slides.length;
@@ -323,8 +323,8 @@ export default function Hero({ onExplore, onRoutine, customSlides }) {
                       aria-current={isActive ? 'true' : undefined}
                       className={`h-1.5 rounded-full transition-all cursor-pointer relative before:absolute before:-inset-2 ${
                         isActive
-                          ? 'w-6 bg-[#0E6B5C]'
-                          : 'w-1.5 bg-[#181C1B]/25 hover:bg-[#0E6B5C]/50'
+                          ? 'w-6 bg-[#5B0868]'
+                          : 'w-1.5 bg-[#1A1918]/25 hover:bg-[#5B0868]/50'
                       }`}
                     />
                   );
@@ -341,15 +341,15 @@ export default function Hero({ onExplore, onRoutine, customSlides }) {
 
       {/* Quiet Single-Row Botanical Trust Strip */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-2">
-        <div className="flex flex-wrap items-center justify-center sm:justify-between gap-x-5 gap-y-2.5 py-2.5 border-b border-gray-100">
+        <div className="flex flex-wrap items-center justify-center sm:justify-between gap-x-5 gap-y-2.5 py-2.5 border-b border-brand-gold/20">
           {TRUST_PILLARS.map((pillar) => {
             const IconComp = pillar.icon;
             return (
               <div
                 key={pillar.label}
-                className="flex items-center gap-2 text-[#2A302E]"
+                className="flex items-center gap-2 text-[#2D2B29]"
               >
-                <IconComp className="w-4 h-4 text-[#0E6B5C] flex-shrink-0" aria-hidden="true" />
+                <IconComp className="w-4 h-4 text-[#5B0868] flex-shrink-0" aria-hidden="true" />
                 <span className="text-xs font-medium">{pillar.label}</span>
               </div>
             );

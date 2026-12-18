@@ -66,7 +66,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 'l
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header Ribbon */}
-        <div className="bg-[#0E6B5C] text-white px-6 py-5 relative">
+        <div className="bg-[#5B0868] text-white px-6 py-5 relative">
           <button
             type="button"
             onClick={onClose}
@@ -79,7 +79,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 'l
           <h3 className="text-xl font-serif font-bold text-white">
             {mode === 'login' ? 'Sign In to Continue' : 'Create an Account'}
           </h3>
-          <p className="text-xs text-emerald-50/85 mt-1">
+          <p className="text-xs text-purple-100/85 mt-1">
             {pendingProduct 
               ? `Please log in to add "${pendingProduct.title?.slice(0, 32)}..." to your shopping bag.`
               : 'Sign in to access your saved bag, orders, and skincare routines.'}
@@ -97,9 +97,9 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 'l
 
           {/* Quick Demo Customer Button for Convenience (Dev / Review Mode Only) */}
           {IS_DEMO_AUTH_ENABLED && (
-            <div className="mb-4 p-2.5 rounded-xl bg-[#F2F7F5] border border-[#0E6B5C]/15 flex items-center justify-between">
+            <div className="mb-4 p-2.5 rounded-xl bg-purple-50 border border-purple-200 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <User className="w-4 h-4 text-[#0E6B5C]" />
+                <User className="w-4 h-4 text-[#5B0868]" />
                 <div className="text-left">
                   <p className="text-xs font-semibold text-gray-900">Instant Test Account</p>
                   <p className="text-[10px] text-gray-500">customer@goodbee.com / customer</p>
@@ -108,7 +108,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 'l
               <button
                 type="button"
                 onClick={() => fillQuickDemo('CUSTOMER')}
-                className="px-2.5 py-1 text-[11px] font-bold text-[#0E6B5C] bg-white rounded-lg border border-[#0E6B5C]/20 hover:bg-[#EAF4F2] shadow-2xs transition-colors"
+                className="px-2.5 py-1 text-[11px] font-bold text-[#5B0868] bg-white rounded-lg border border-purple-200 hover:bg-purple-100 shadow-2xs transition-colors"
               >
                 Fill Credentials
               </button>
@@ -126,7 +126,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 'l
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g. Priya Sharma"
-                    className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#0E6B5C]/20 focus:border-[#0E6B5C]"
+                    className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-[#5B0868]"
                   />
                 </div>
                 <div>
@@ -136,7 +136,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 'l
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+91 98765 43210"
-                    className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#0E6B5C]/20 focus:border-[#0E6B5C]"
+                    className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-[#5B0868]"
                   />
                 </div>
               </>
@@ -163,7 +163,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 'l
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#0E6B5C]/20 focus:border-[#0E6B5C] pr-9"
+                  className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-[#5B0868] pr-9"
                 />
                 <button
                   type="button"
@@ -181,7 +181,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 'l
             <button
               type="submit"
               disabled={loading}
-              className="w-full mt-2 py-3 px-4 rounded-xl font-semibold text-xs text-white bg-[#0E6B5C] hover:bg-[#0A5448] shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="w-full mt-2 py-3 px-4 rounded-xl font-semibold text-xs text-white bg-[#5B0868] hover:bg-[#480653] shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {loading ? (
                 <span>Authenticating...</span>
@@ -210,7 +210,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 'l
                     setMode('register');
                     setErrorMsg('');
                   }}
-                  className="font-bold text-[#0E6B5C] hover:underline"
+                  className="font-bold text-[#5B0868] hover:underline"
                 >
                   Create an account
                 </button>
@@ -224,7 +224,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess, initialMode = 'l
                     setMode('login');
                     setErrorMsg('');
                   }}
-                  className="font-bold text-[#0E6B5C] hover:underline"
+                  className="font-bold text-[#5B0868] hover:underline"
                 >
                   Sign in here
                 </button>

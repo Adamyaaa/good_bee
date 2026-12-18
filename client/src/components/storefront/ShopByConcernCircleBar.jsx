@@ -53,13 +53,13 @@ export default function ShopByConcernCircleBar({
   };
 
   return (
-    <div className={`relative w-full bg-white ${className}`}>
+    <div className={`relative w-full bg-[#FAF7F2] ${className}`}>
       {variant === 'section' && (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-5 text-center">
-          <h2 className="font-serif text-2xl sm:text-3xl text-[#181C1B] font-semibold tracking-tight">
+          <h2 className="font-serif text-2xl sm:text-3xl text-[#1A1918] font-semibold tracking-tight">
             Shop by Concern &amp; Botanical Need
           </h2>
-          <p className="text-xs sm:text-sm text-[#555E5B] mt-1">
+          <p className="text-xs sm:text-sm text-[#635F59] mt-1">
             Fresh small-batch rituals tailored for everyday skin, hair &amp; wellness goals
           </p>
         </div>
@@ -71,7 +71,7 @@ export default function ShopByConcernCircleBar({
           <button
             type="button"
             onClick={() => handleScroll('left')}
-            className="hidden sm:flex absolute left-2 top-[38%] -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-white/95 border border-gray-200 shadow-sm text-gray-700 hover:text-[#0E6B5C] hover:border-[#0E6B5C]/40 items-center justify-center transition-all cursor-pointer"
+            className="hidden sm:flex absolute left-2 top-[38%] -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-white/95 border border-purple-200 shadow-sm text-gray-700 hover:text-[#5B0868] hover:bg-purple-50 items-center justify-center transition-all cursor-pointer"
             aria-label="Scroll categories left"
           >
             <ChevronLeft className="w-4 h-4" />
@@ -82,14 +82,14 @@ export default function ShopByConcernCircleBar({
           <button
             type="button"
             onClick={() => handleScroll('right')}
-            className="hidden sm:flex absolute right-2 top-[38%] -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-white/95 border border-gray-200 shadow-sm text-gray-700 hover:text-[#0E6B5C] hover:border-[#0E6B5C]/40 items-center justify-center transition-all cursor-pointer"
+            className="hidden sm:flex absolute right-2 top-[38%] -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-white/95 border border-purple-200 shadow-sm text-gray-700 hover:text-[#5B0868] hover:bg-purple-50 items-center justify-center transition-all cursor-pointer"
             aria-label="Scroll categories right"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
         )}
 
-        {/* Airy NatHabit-Style Circular Story Track */}
+        {/* Airy Circular Story Track */}
         <div
           ref={scrollContainerRef}
           onScroll={updateScrollMetrics}
@@ -109,13 +109,13 @@ export default function ShopByConcernCircleBar({
                   <div
                     className={`w-[64px] h-[64px] sm:w-[74px] sm:h-[74px] rounded-full p-[2.5px] bg-white transition-all duration-200 flex items-center justify-center ${
                       isSelected
-                        ? 'border-2 border-[#0E6B5C] shadow-sm'
+                        ? 'border-2 border-[#5B0868] ring-2 ring-purple-100 shadow-sm'
                         : item.isPromo
-                        ? 'border-[1.5px] border-[#B59363] group-hover:border-[#0E6B5C]'
-                        : 'border-[1.5px] border-gray-300/90 group-hover:border-[#0E6B5C]'
+                        ? 'border-[1.5px] border-[#B59363] group-hover:border-[#5B0868]'
+                        : 'border-[1.5px] border-brand-gold/50 group-hover:border-[#5B0868]'
                     }`}
                   >
-                    <div className="w-full h-full rounded-full overflow-hidden bg-[#F6F8F7]">
+                    <div className="w-full h-full rounded-full overflow-hidden bg-brand-cream">
                       <img
                         src={resolveMediaUrl(item.image)}
                         alt={item.label}
@@ -128,8 +128,8 @@ export default function ShopByConcernCircleBar({
                 <span
                   className={`mt-1.5 text-center text-[11px] sm:text-[12px] leading-tight transition-colors ${
                     isSelected
-                      ? 'text-[#0E6B5C] font-semibold'
-                      : 'text-[#272D2B] font-medium group-hover:text-[#0E6B5C]'
+                      ? 'text-[#5B0868] font-semibold'
+                      : 'text-[#1A1918] font-medium group-hover:text-[#5B0868]'
                   }`}
                 >
                   {displayLabel}
@@ -140,11 +140,11 @@ export default function ShopByConcernCircleBar({
           })}
         </div>
 
-        {/* NatHabit-Style Centered Scroll Indicator Bar */}
+        {/* Centered Scroll Indicator Bar */}
         <div className="flex justify-center pt-1 pb-0.5" aria-hidden="true">
-          <div className="w-36 sm:w-44 h-[3px] rounded-full bg-gray-200/90 overflow-hidden relative">
+          <div className="w-36 sm:w-44 h-[3px] rounded-full bg-brand-sand overflow-hidden relative">
             <div
-              className="h-full rounded-full bg-[#0E6B5C]/75 transition-transform duration-150"
+              className="h-full rounded-full bg-[#5B0868]/75 transition-transform duration-150"
               style={{
                 width: hasOverflow ? '42%' : '100%',
                 transform: hasOverflow ? `translateX(${scrollProgress * 138}%)` : 'translateX(0%)'

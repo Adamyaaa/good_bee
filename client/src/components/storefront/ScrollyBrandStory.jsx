@@ -68,14 +68,14 @@ export default function ScrollyBrandStory() {
   };
 
   return (
-    <section id="scrolly-story" className="py-12 sm:py-16 bg-[#F6F8F7] relative overflow-hidden scroll-mt-24">
+    <section id="scrolly-story" className="py-12 sm:py-16 bg-[#FAF7F2] border-b border-brand-gold/20 relative overflow-hidden scroll-mt-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-7">
         {/* Centered Header + Controls */}
         <div className="relative text-center max-w-2xl mx-auto space-y-1.5">
-          <h2 className="font-serif text-2xl sm:text-3xl text-[#181C1B] font-bold tracking-tight">
+          <h2 className="font-serif text-2xl sm:text-3xl text-[#1A1918] font-bold tracking-tight">
             Our Botanical Craft
           </h2>
-          <p className="text-xs sm:text-sm text-[#555E5B]">
+          <p className="text-xs sm:text-sm text-[#635F59]">
             From wild forest apiaries and steam distillation to 6-week cold-cured care
           </p>
         </div>
@@ -96,11 +96,11 @@ export default function ScrollyBrandStory() {
                   }}
                   className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
                     isActive
-                      ? 'bg-[#0E6B5C] text-white border-[#0E6B5C] shadow-xs'
-                      : 'bg-white border-gray-200/80 text-[#181C1B] hover:border-[#0E6B5C]/35 hover:bg-[#EAF4F2]/40'
+                      ? 'bg-[#5B0868] text-white border-[#5B0868] shadow-xs'
+                      : 'bg-white border-brand-gold/25 text-[#1A1918] hover:border-[#5B0868]/35 hover:bg-purple-50/40'
                   }`}
                 >
-                  <StepIcon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-emerald-100' : 'text-[#0E6B5C]'}`} />
+                  <StepIcon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-amber-300' : 'text-[#5B0868]'}`} />
                   <span className="font-serif text-xs sm:text-sm font-semibold truncate">{s.shortLabel}</span>
                 </button>
               );
@@ -111,7 +111,7 @@ export default function ScrollyBrandStory() {
             <button
               type="button"
               onClick={() => setIsAutoPlay(!isAutoPlay)}
-              className="p-2 rounded-full border border-gray-200 bg-white text-[#0E6B5C] hover:bg-[#EAF4F2] transition-colors cursor-pointer"
+              className="p-2 rounded-full border border-brand-gold/30 bg-white text-[#5B0868] hover:bg-purple-50 transition-colors cursor-pointer"
               aria-label={isAutoPlay ? 'Pause auto-cycle' : 'Play auto-cycle'}
             >
               {isAutoPlay ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
@@ -119,7 +119,7 @@ export default function ScrollyBrandStory() {
             <button
               type="button"
               onClick={handlePrev}
-              className="p-2 rounded-full border border-gray-200 bg-white text-gray-800 hover:bg-[#EAF4F2] hover:text-[#0E6B5C] transition-colors cursor-pointer"
+              className="p-2 rounded-full border border-brand-gold/30 bg-white text-gray-800 hover:bg-purple-50 hover:text-[#5B0868] transition-colors cursor-pointer"
               aria-label="Previous Stage"
             >
               <ChevronLeft className="w-4 h-4" />
@@ -127,7 +127,7 @@ export default function ScrollyBrandStory() {
             <button
               type="button"
               onClick={handleNext}
-              className="p-2 rounded-full border border-gray-200 bg-white text-gray-800 hover:bg-[#EAF4F2] hover:text-[#0E6B5C] transition-colors cursor-pointer"
+              className="p-2 rounded-full border border-brand-gold/30 bg-white text-gray-800 hover:bg-purple-50 hover:text-[#5B0868] transition-colors cursor-pointer"
               aria-label="Next Stage"
             >
               <ChevronRight className="w-4 h-4" />
@@ -136,7 +136,7 @@ export default function ScrollyBrandStory() {
         </div>
 
         {/* Clean Stage Card */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center bg-white rounded-3xl p-5 sm:p-8 border border-gray-200/75 shadow-2xs">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center bg-white rounded-3xl p-5 sm:p-8 border border-brand-gold/25 shadow-xs">
           <div className="md:col-span-7 space-y-3">
             <AnimatePresence mode="wait">
               <motion.div
@@ -147,14 +147,14 @@ export default function ScrollyBrandStory() {
                 transition={{ duration: 0.28 }}
                 className="space-y-2.5"
               >
-                <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#0E6B5C]">
+                <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#5B0868]">
                   <Icon className="w-4 h-4" />
                   <span>Step {step.step} / 04</span>
                 </div>
-                <h3 className="font-serif text-xl sm:text-2xl lg:text-3xl text-[#181C1B] font-bold">
+                <h3 className="font-serif text-xl sm:text-2xl lg:text-3xl text-[#1A1918] font-bold">
                   {step.title}
                 </h3>
-                <p className="text-sm text-[#555E5B] leading-relaxed max-w-xl">
+                <p className="text-sm text-[#635F59] leading-relaxed max-w-xl">
                   {step.description}
                 </p>
               </motion.div>
@@ -162,7 +162,7 @@ export default function ScrollyBrandStory() {
           </div>
 
           <div className="md:col-span-5 flex justify-center">
-            <div className="w-full max-w-[260px] bg-[#F6F8F7] rounded-2xl p-2 border border-gray-200/60">
+            <div className="w-full max-w-[260px] bg-[#FAF7F2] rounded-2xl p-2 border border-brand-gold/25">
               <div className="aspect-square rounded-xl overflow-hidden bg-white">
                 <img
                   src={resolveMediaUrl(step.image)}

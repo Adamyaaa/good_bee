@@ -28,11 +28,11 @@ export default function Footer({ onNavigate, onOpenTrackOrder, onOpenPartnerAppl
   const greeting = siteContent.whatsappGreeting || 'Hello Good Bee Concierge, I would like guidance on natural skincare formulations.';
 
   return (
-    <footer className="bg-[#12201D] text-white pt-16 pb-12 border-t border-white/10">
+    <footer className="bg-brand-charcoal text-brand-ivory pt-16 pb-12 border-t border-brand-gold/30">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Top Brand Statement Row */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 pb-12 border-b border-white/10 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 pb-12 border-b border-brand-charcoal-muted/30 items-center">
           <div className="lg:col-span-6 space-y-4">
             <div className="flex items-center gap-3.5">
               <div className="h-12 w-auto sm:h-14 flex items-center justify-center flex-shrink-0">
@@ -43,36 +43,36 @@ export default function Footer({ onNavigate, onOpenTrackOrder, onOpenPartnerAppl
                 />
               </div>
               <div className="flex flex-col justify-center">
-                <h3 className="font-serif text-3xl sm:text-4xl tracking-[0.16em] font-semibold text-white leading-none">
+                <h3 className="font-serif text-3xl sm:text-4xl tracking-[0.16em] font-semibold text-brand-ivory leading-none">
                   GOOD BEE
                 </h3>
-                <p className="text-[10px] sm:text-xs tracking-[0.26em] uppercase text-emerald-200/85 font-sans font-medium mt-1.5 leading-none">
+                <p className="text-[10px] sm:text-xs tracking-[0.26em] uppercase text-brand-gold-light font-sans font-medium mt-1.5 leading-none">
                   100% Natural Skincare • Fresh Botanicals
                 </p>
               </div>
             </div>
-            <p className="text-xs text-white/75 max-w-md leading-relaxed font-sans">
+            <p className="text-xs text-brand-sand/80 max-w-md leading-relaxed font-sans">
               Good Bee develops 100% natural skincare formulations crafted after active-stabilization research, cold-cured glycerin saponification, and pure single-origin botanical extraction.
             </p>
             <div className="pt-1">
-              <span className="text-[10px] uppercase tracking-widest text-emerald-200/80 block mb-2 font-semibold">Connect with Good Bee:</span>
+              <span className="text-[10px] uppercase tracking-widest text-brand-gold-light/90 block mb-2 font-semibold">Connect with Good Bee:</span>
               <SocialLinksRow iconClassName="w-4 h-4" />
             </div>
           </div>
 
           <div className="lg:col-span-6 flex flex-col sm:flex-row gap-4 items-start lg:items-center justify-end">
-            <div className="bg-white/5 border border-white/15 rounded-2xl p-4 flex items-center gap-3">
-              <ShieldCheck className="w-6 h-6 text-emerald-300 flex-shrink-0" />
+            <div className="bg-brand-charcoal-soft border border-brand-gold/25 rounded-2xl p-4 flex items-center gap-3">
+              <ShieldCheck className="w-6 h-6 text-brand-gold flex-shrink-0" />
               <div>
-                <span className="text-xs font-semibold block text-white">Batch Purity Protocol</span>
-                <span className="text-[11px] text-white/70">Ethical testing without synthetic fillers</span>
+                <span className="text-xs font-semibold block text-brand-ivory">Batch Purity Protocol</span>
+                <span className="text-[11px] text-brand-sand/70">Ethical testing without synthetic fillers</span>
               </div>
             </div>
             <a
               href={`https://wa.me/${cleanPhone}?text=${encodeURIComponent(greeting)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-5 py-3 rounded-full bg-[#0E6B5C] hover:bg-[#13816F] text-white text-xs font-semibold tracking-wide transition-colors flex items-center gap-2 border border-emerald-400/25"
+              className="px-5 py-3 rounded-full bg-brand-gold text-brand-charcoal text-xs font-bold uppercase tracking-wider hover:bg-brand-gold-light transition-colors flex items-center gap-2"
             >
               <span>Direct Concierge</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
@@ -81,13 +81,13 @@ export default function Footer({ onNavigate, onOpenTrackOrder, onOpenPartnerAppl
         </div>
 
         {/* 4-Column Navigation Links */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 py-12 border-b border-white/10 text-xs">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 py-12 border-b border-brand-charcoal-muted/30 text-xs">
           
           <div className="space-y-3">
-            <h4 className="font-serif text-sm font-semibold tracking-wider text-emerald-200 uppercase">
+            <h4 className="font-serif text-sm font-semibold tracking-wider text-brand-gold-light uppercase">
               Formulations
             </h4>
-            <ul className="space-y-2 text-white/70">
+            <ul className="space-y-2 text-brand-sand/70">
               <li>
                 <button onClick={() => onNavigate('shop', { filterCategory: 'Cold Processed Soaps' })} className="hover:text-brand-gold transition-colors">
                   Cold Processed Soaps
@@ -132,10 +132,10 @@ export default function Footer({ onNavigate, onOpenTrackOrder, onOpenPartnerAppl
           </div>
 
           <div className="space-y-3">
-            <h4 className="font-serif text-sm font-semibold tracking-wider text-emerald-200 uppercase">
+            <h4 className="font-serif text-sm font-semibold tracking-wider text-brand-gold-light uppercase">
               Targeted Concerns
             </h4>
-            <ul className="space-y-2 text-white/70">
+            <ul className="space-y-2 text-brand-sand/70">
               <li>
                 <button onClick={() => onNavigate('shop', { filterConcern: 'Barrier Repair' })} className="hover:text-brand-gold transition-colors">
                   Barrier Repair
@@ -160,10 +160,10 @@ export default function Footer({ onNavigate, onOpenTrackOrder, onOpenPartnerAppl
           </div>
 
           <div className="space-y-3">
-            <h4 className="font-serif text-sm font-semibold tracking-wider text-emerald-200 uppercase">
+            <h4 className="font-serif text-sm font-semibold tracking-wider text-brand-gold-light uppercase">
               Partner Ecosystem
             </h4>
-            <ul className="space-y-2 text-white/70">
+            <ul className="space-y-2 text-brand-sand/70">
               <li>
                 <button onClick={() => onNavigate('login', { defaultRole: 'CUSTOMER' })} className="hover:text-brand-gold transition-colors text-left">
                   Customer Portal (Orders & Tracking)
@@ -182,9 +182,9 @@ export default function Footer({ onNavigate, onOpenTrackOrder, onOpenPartnerAppl
                 </button>
               </li>
               <li>
-                <button onClick={() => onNavigate('login', { defaultRole: 'MEDIA_MANAGER' })} className="hover:text-emerald-200 transition-colors text-left flex items-center gap-1.5">
+                <button onClick={() => onNavigate('login', { defaultRole: 'MEDIA_MANAGER' })} className="hover:text-brand-gold transition-colors text-left flex items-center gap-1.5">
                   <span>Media & Stock Operations</span>
-                  <span className="text-[9px] px-1.5 py-0.2 rounded bg-emerald-900/60 text-emerald-200">CMS</span>
+                  <span className="text-[9px] px-1.5 py-0.2 rounded bg-purple-900/60 text-purple-300">CMS</span>
                 </button>
               </li>
               <li>
@@ -220,10 +220,10 @@ export default function Footer({ onNavigate, onOpenTrackOrder, onOpenPartnerAppl
           </div>
 
           <div className="space-y-3">
-            <h4 className="font-serif text-sm font-semibold tracking-wider text-emerald-200 uppercase">
+            <h4 className="font-serif text-sm font-semibold tracking-wider text-brand-gold-light uppercase">
               Direct Concierge
             </h4>
-            <ul className="space-y-2 text-white/70">
+            <ul className="space-y-2 text-brand-sand/70">
               <li>
                 <a
                   href={`https://wa.me/${cleanPhone}?text=${encodeURIComponent(greeting)}`}

@@ -78,14 +78,14 @@ export default function AuthPage({ initialMode = 'login', onBack, onAuthSuccess 
   };
 
   return (
-    <div className="min-h-screen pt-[88px] sm:pt-[96px] bg-[#F6F8F7] flex flex-col justify-between selection:bg-[#EAF4F2] selection:text-[#0E6B5C]">
+    <div className="min-h-screen pt-[88px] sm:pt-[96px] bg-[#FAF7F2] flex flex-col justify-between selection:bg-brand-gold selection:text-brand-charcoal">
       
       {/* Top Return Navigation */}
       <nav className="px-4 sm:px-6 py-3 max-w-7xl mx-auto w-full flex items-center justify-between">
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-2 text-xs font-semibold text-gray-700 hover:text-[#0E6B5C] transition-colors p-2 rounded-xl hover:bg-white cursor-pointer"
+          className="inline-flex items-center gap-2 text-xs font-semibold text-gray-700 hover:text-[#5B0868] transition-colors p-2 rounded-xl hover:bg-white cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Return to Storefront</span>
@@ -109,12 +109,12 @@ export default function AuthPage({ initialMode = 'login', onBack, onAuthSuccess 
 
       {/* Main Authentication Container */}
       <main className="flex-1 flex items-center justify-center p-4 sm:p-8">
-        <div className="max-w-4xl w-full grid grid-cols-1 lg:grid-cols-12 bg-white rounded-3xl shadow-xl border border-gray-200/80 overflow-hidden">
+        <div className="max-w-4xl w-full grid grid-cols-1 lg:grid-cols-12 bg-white rounded-3xl shadow-xl border border-brand-gold/30 overflow-hidden">
           
           {/* Left Hero / Brand Vignette (5 Cols) */}
-          <div className="lg:col-span-5 bg-[#0E6B5C] text-white p-8 sm:p-10 flex flex-col justify-between relative overflow-hidden">
+          <div className="lg:col-span-5 bg-[#5B0868] text-white p-8 sm:p-10 flex flex-col justify-between relative overflow-hidden">
             <div className="relative z-10 space-y-4">
-              <span className="text-[11px] font-bold uppercase tracking-widest text-emerald-200 block">
+              <span className="text-[11px] font-bold uppercase tracking-widest text-amber-300 block">
                 Natural &bull; Cold-Stabilized Botanicals
               </span>
 
@@ -122,28 +122,28 @@ export default function AuthPage({ initialMode = 'login', onBack, onAuthSuccess 
                 Pure farm-origin skincare crafted with integrity.
               </h2>
 
-              <p className="text-xs text-emerald-50/90 leading-relaxed font-sans">
+              <p className="text-xs text-purple-100/90 leading-relaxed font-sans">
                 Sign in to manage your orders, track batch-certified shipments, and access personalized routine consultations.
               </p>
             </div>
 
             {/* Feature Perks Badges */}
             <div className="relative z-10 space-y-3 pt-6 border-t border-white/15 my-6">
-              <div className="flex items-center gap-3 text-xs text-emerald-50">
-                <div className="p-1.5 rounded-lg bg-white/15 text-emerald-200"><Droplets className="w-4 h-4" /></div>
+              <div className="flex items-center gap-3 text-xs text-purple-50">
+                <div className="p-1.5 rounded-lg bg-white/15 text-amber-300"><Droplets className="w-4 h-4" /></div>
                 <span>6-Week Cold-Cured Beeswax &amp; Steam-Distilled Oils</span>
               </div>
-              <div className="flex items-center gap-3 text-xs text-emerald-50">
-                <div className="p-1.5 rounded-lg bg-white/15 text-emerald-200"><Leaf className="w-4 h-4" /></div>
+              <div className="flex items-center gap-3 text-xs text-purple-50">
+                <div className="p-1.5 rounded-lg bg-white/15 text-amber-300"><Leaf className="w-4 h-4" /></div>
                 <span>Zero Parabens, SLS, Mineral Oils, or Artificial Perfumes</span>
               </div>
-              <div className="flex items-center gap-3 text-xs text-emerald-50">
-                <div className="p-1.5 rounded-lg bg-white/15 text-emerald-200"><Heart className="w-4 h-4" /></div>
+              <div className="flex items-center gap-3 text-xs text-purple-50">
+                <div className="p-1.5 rounded-lg bg-white/15 text-amber-300"><Heart className="w-4 h-4" /></div>
                 <span>India Organic (NPOP), Ayush GMP &amp; ISO 22716 Verified</span>
               </div>
             </div>
 
-            <div className="relative z-10 text-[11px] text-emerald-100/80 font-medium">
+            <div className="relative z-10 text-[11px] text-purple-200/80 font-medium">
               Good Bee Botanical Skincare
             </div>
           </div>
@@ -226,7 +226,7 @@ export default function AuthPage({ initialMode = 'login', onBack, onAuthSuccess 
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="e.g. Radhika Deshmukh"
-                        className="w-full pl-10 pr-3.5 py-2.5 text-[16px] sm:text-xs rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#0E6B5C]/20 focus:border-[#0E6B5C]"
+                        className="w-full pl-10 pr-3.5 py-2.5 text-[16px] sm:text-xs rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-[#5B0868]"
                       />
                     </div>
                   </div>
@@ -240,7 +240,7 @@ export default function AuthPage({ initialMode = 'login', onBack, onAuthSuccess 
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         placeholder="+91 98765 43210"
-                        className="w-full pl-10 pr-3.5 py-2.5 text-[16px] sm:text-xs rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#0E6B5C]/20 focus:border-[#0E6B5C]"
+                        className="w-full pl-10 pr-3.5 py-2.5 text-[16px] sm:text-xs rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-[#5B0868]"
                       />
                     </div>
                   </div>
@@ -274,7 +274,7 @@ export default function AuthPage({ initialMode = 'login', onBack, onAuthSuccess 
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full pl-10 pr-10 py-2.5 text-[16px] sm:text-xs rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#0E6B5C]/20 focus:border-[#0E6B5C]"
+                    className="w-full pl-10 pr-10 py-2.5 text-[16px] sm:text-xs rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-[#5B0868]"
                     data-testid="auth-password-input"
                   />
                   <button
@@ -295,7 +295,7 @@ export default function AuthPage({ initialMode = 'login', onBack, onAuthSuccess 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full mt-3 py-3 px-4 rounded-xl font-semibold text-xs text-white bg-[#0E6B5C] hover:bg-[#0A5448] shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="w-full mt-3 py-3 px-4 rounded-xl font-semibold text-xs text-white bg-[#5B0868] hover:bg-[#480653] shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {loading ? (
                   <span>Signing In...</span>
@@ -324,7 +324,7 @@ export default function AuthPage({ initialMode = 'login', onBack, onAuthSuccess 
                       setMode('register');
                       setErrorMsg('');
                     }}
-                    className="font-bold text-[#0E6B5C] hover:underline cursor-pointer"
+                    className="font-bold text-[#5B0868] hover:underline cursor-pointer"
                   >
                     Create an account
                   </button>
@@ -338,7 +338,7 @@ export default function AuthPage({ initialMode = 'login', onBack, onAuthSuccess 
                       setMode('login');
                       setErrorMsg('');
                     }}
-                    className="font-bold text-[#0E6B5C] hover:underline cursor-pointer"
+                    className="font-bold text-[#5B0868] hover:underline cursor-pointer"
                   >
                     Sign in here
                   </button>

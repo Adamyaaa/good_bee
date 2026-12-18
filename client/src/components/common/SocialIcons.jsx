@@ -57,7 +57,7 @@ export default function SocialLinksRow({ className = "flex items-center gap-3", 
             target="_blank"
             rel="noopener noreferrer"
             title={`Follow Good Bee on ${item.name}`}
-            className="p-2 rounded-full bg-white/10 border border-white/15 text-emerald-200 hover:text-white hover:bg-[#0E6B5C] hover:border-[#0E6B5C] transition-all duration-300 hover:scale-110 flex items-center justify-center shadow-sm"
+            className="p-2 rounded-full bg-brand-charcoal-soft/80 border border-brand-gold/30 text-brand-gold hover:text-brand-ivory hover:bg-brand-gold hover:border-brand-gold transition-all duration-300 hover:scale-110 flex items-center justify-center shadow-sm"
           >
             <Icon className={iconClassName} />
             <span className="sr-only">{item.name}</span>

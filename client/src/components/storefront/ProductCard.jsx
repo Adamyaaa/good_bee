@@ -59,10 +59,10 @@ export default function ProductCard({ product, onViewDetails, onBuyNow, idx = 0 
   return (
     <article
       onClick={() => onViewDetails && onViewDetails(product)}
-      className="group relative bg-white rounded-2xl border border-gray-200/75 overflow-hidden hover:border-[#0E6B5C]/35 hover:shadow-[0_14px_34px_-14px_rgba(14,107,92,0.18)] transition-all duration-300 flex flex-col justify-between cursor-pointer"
+      className="group relative bg-white rounded-2xl border border-brand-gold/25 overflow-hidden shadow-xs hover:shadow-xl hover:border-[#5B0868]/35 transition-all duration-300 flex flex-col justify-between cursor-pointer"
     >
       {/* Clean Studio Product Image Stage */}
-      <div className="relative aspect-[4/4.2] overflow-hidden bg-[#F6F8F7]">
+      <div className="relative aspect-[4/4.2] overflow-hidden bg-[#FAF7F2]">
         <img
           src={resolveMediaUrl(product.image)}
           alt={product.title}
@@ -76,7 +76,7 @@ export default function ProductCard({ product, onViewDetails, onBuyNow, idx = 0 
 
         {/* Single Minimal Soft Pill Top-Left */}
         <div className="absolute top-2.5 left-2.5 z-10">
-          <span className="px-2.5 py-0.5 text-[10px] font-semibold tracking-wide bg-white/95 backdrop-blur-xs text-[#181C1B] rounded-full border border-black/10 shadow-xs">
+          <span className="px-2.5 py-0.5 text-[10px] font-semibold tracking-wide bg-white/95 backdrop-blur-xs text-[#1A1918] rounded-full border border-brand-gold/30 shadow-xs">
             {inspirationBadge}
           </span>
         </div>
@@ -89,7 +89,7 @@ export default function ProductCard({ product, onViewDetails, onBuyNow, idx = 0 
           className={`absolute top-2.5 right-2.5 z-20 w-8 h-8 rounded-full flex items-center justify-center border transition-all shadow-2xs cursor-pointer active:scale-90 ${
             wishlisted
               ? 'bg-rose-50 border-rose-200 text-rose-600'
-              : 'bg-white/90 border-black/5 text-gray-500 hover:text-[#0E6B5C] hover:bg-white'
+              : 'bg-white/90 border-brand-gold/30 text-gray-500 hover:text-[#5B0868] hover:border-[#5B0868]/40 hover:bg-white'
           }`}
         >
           <Heart className={`w-4 h-4 ${wishlisted ? 'fill-rose-500 text-rose-500' : ''}`} />
@@ -103,7 +103,7 @@ export default function ProductCard({ product, onViewDetails, onBuyNow, idx = 0 
               e.stopPropagation();
               onViewDetails && onViewDetails(product);
             }}
-            className="pointer-events-auto px-3 py-1 rounded-full bg-white/95 text-[#181C1B] text-[11px] font-semibold shadow-sm border border-black/5 hover:text-[#0E6B5C] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+            className="pointer-events-auto px-3 py-1 rounded-full bg-white/95 text-[#1A1918] text-[11px] font-semibold shadow-sm border border-brand-gold/30 hover:bg-purple-50 hover:text-[#5B0868] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Eye className="w-3.5 h-3.5" />
             <span>Quick View</span>
@@ -115,15 +115,15 @@ export default function ProductCard({ product, onViewDetails, onBuyNow, idx = 0 
       <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between space-y-3">
         <div className="space-y-1.5">
           {/* Rating or Craft Method + Net Volume */}
-          <div className="flex items-center justify-between gap-2 text-[11px] text-[#555E5B]">
+          <div className="flex items-center justify-between gap-2 text-[11px] text-[#635F59]">
             {product.reviewsCount && product.reviewsCount > 0 && product.rating ? (
-              <span className="inline-flex items-center gap-1 font-semibold text-[#181C1B]">
+              <span className="inline-flex items-center gap-1 font-semibold text-[#1A1918]">
                 <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400 flex-shrink-0" />
                 <span>{Number(product.rating).toFixed(1)}</span>
                 <span className="text-gray-400 font-normal">({product.reviewsCount})</span>
               </span>
             ) : (
-              <span className="text-[#0E6B5C] font-medium truncate">
+              <span className="text-[#5B0868] font-medium truncate">
                 {craftLabel}
               </span>
             )}
@@ -134,15 +134,15 @@ export default function ProductCard({ product, onViewDetails, onBuyNow, idx = 0 
             )}
           </div>
 
-          <h3 className="font-serif text-[14px] sm:text-[15px] font-semibold text-[#181C1B] leading-snug group-hover:text-[#0E6B5C] transition-colors line-clamp-2 min-h-[2.45rem]">
+          <h3 className="font-serif text-[14px] sm:text-[15px] font-semibold text-[#1A1918] leading-snug group-hover:text-[#5B0868] transition-colors line-clamp-2 min-h-[2.45rem]">
             {product.title}
           </h3>
         </div>
 
         {/* Clean Price Row + Harmonious Actions */}
-        <div className="pt-2 border-t border-gray-100 space-y-2.5">
+        <div className="pt-2 border-t border-brand-gold/15 space-y-2.5">
           <div className="flex items-baseline gap-1.5 flex-wrap">
-            <span className="font-serif text-[15px] sm:text-base font-bold text-[#181C1B]">
+            <span className="font-serif text-[15px] sm:text-base font-bold text-[#1A1918]">
               ₹{product.price.toLocaleString('en-IN')}
             </span>
             {effectiveMrp > product.price && (
@@ -151,7 +151,7 @@ export default function ProductCard({ product, onViewDetails, onBuyNow, idx = 0 
                   ₹{effectiveMrp.toLocaleString('en-IN')}
                 </span>
                 {discountPercent > 0 && (
-                  <span className="text-[11px] font-semibold text-[#0E6B5C] ml-auto">
+                  <span className="text-[11px] font-semibold text-[#5B0868] ml-auto">
                     {discountPercent}% off
                   </span>
                 )}
@@ -166,7 +166,7 @@ export default function ProductCard({ product, onViewDetails, onBuyNow, idx = 0 
               className={`px-2 py-2 rounded-xl text-[11px] font-semibold transition-all duration-200 inline-flex items-center justify-center gap-1.5 cursor-pointer border ${
                 isAdded
                   ? 'bg-emerald-600 border-emerald-600 text-white'
-                  : 'bg-[#F2F7F5] hover:bg-[#EAF4F2] text-[#0E6B5C] border-[#0E6B5C]/20 active:scale-95'
+                  : 'bg-[#FAF7F2] hover:bg-purple-50 text-[#5B0868] border-purple-200 active:scale-95'
               }`}
             >
               {isAdded ? (
@@ -185,7 +185,7 @@ export default function ProductCard({ product, onViewDetails, onBuyNow, idx = 0 
             <button
               type="button"
               onClick={handleBuyNow}
-              className="px-2 py-2 rounded-xl text-[11px] font-semibold bg-[#0E6B5C] hover:bg-[#0A5448] text-white shadow-2xs active:scale-95 transition-all duration-200 inline-flex items-center justify-center cursor-pointer"
+              className="px-2 py-2 rounded-xl text-[11px] font-semibold bg-[#5B0868] hover:bg-[#480653] text-white shadow-2xs active:scale-95 transition-all duration-200 inline-flex items-center justify-center cursor-pointer"
             >
               <span>Buy Now</span>
             </button>

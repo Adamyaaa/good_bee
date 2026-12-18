@@ -3,16 +3,17 @@
 @tailwind utilities;
 
 :root {
-  --gb-surface-page: #FFFFFF;
-  --gb-surface-soft: #F6F8F7;
+  --gb-surface-page: #FAF7F2;
+  --gb-surface-soft: #F4ECE1;
   --gb-surface-warm: #FAF7F2;
-  --gb-accent: #0E6B5C;
-  --gb-accent-hover: #0A5448;
-  --gb-accent-soft: #EAF4F2;
-  --gb-honey: #B59363;
-  --gb-ink: #181C1B;
-  --gb-ink-muted: #555E5B;
-  --gb-border-subtle: rgba(24, 28, 27, 0.08);
+  --gb-accent: #5B0868;
+  --gb-accent-hover: #480653;
+  --gb-accent-soft: #F3E8FF;
+  --gb-honey: #C5A880;
+  --gb-ink: #1A1918;
+  --gb-ink-muted: #635F59;
+  --gb-border-subtle: rgba(197, 168, 128, 0.25);
+  accent-color: #5B0868;
 }
 
 @layer base {
@@ -44,7 +45,7 @@
 
 /* Crisp translucent header bar */
 .apple-glass-chrome {
-  background: rgba(255, 255, 255, 0.94);
+  background: rgba(250, 247, 242, 0.92);
   backdrop-filter: blur(18px) saturate(160%);
   -webkit-backdrop-filter: blur(18px) saturate(160%);
 }
@@ -120,29 +121,29 @@ a:active {
 
 @media (prefers-reduced-transparency: reduce) {
   .apple-glass-chrome {
-    background: #FFFFFF !important;
+    background: #FAF7F2 !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
 }
 
-/* Subtle Botanical Scrollbar */
+/* Luxury Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #F6F8F7;
+  background: #FAF7F2;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(14, 107, 92, 0.28);
+  background: #C5A880;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(14, 107, 92, 0.5);
+  background: #9F8055;
 }
 
 .champagne-border {

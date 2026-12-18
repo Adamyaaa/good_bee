@@ -88,13 +88,13 @@ export default function SurpriseGiftModal({ isOpen, onClose }) {
         {!isSubmitted ? (
           <div>
             {/* Top Gift Emblem */}
-            <div className="w-16 h-16 mx-auto rounded-2xl bg-[#EAF4F2] p-0.5 border border-[#0E6B5C]/20 shadow-sm flex items-center justify-center mb-4">
+            <div className="w-16 h-16 mx-auto rounded-2xl bg-purple-50 p-0.5 border border-purple-200 shadow-sm flex items-center justify-center mb-4">
               <div className="w-full h-full bg-white rounded-xl flex items-center justify-center">
-                <Gift className="w-8 h-8 text-[#0E6B5C]" />
+                <Gift className="w-8 h-8 text-[#5B0868]" />
               </div>
             </div>
 
-            <span className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#0E6B5C] bg-[#EAF4F2] px-3 py-1 rounded-full border border-[#0E6B5C]/20 inline-block mb-2">
+            <span className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#5B0868] bg-purple-50 px-3 py-1 rounded-full border border-purple-200 inline-block mb-2">
               Welcome Gift Surprise
             </span>
 
@@ -121,7 +121,7 @@ export default function SurpriseGiftModal({ isOpen, onClose }) {
                     setMobileNumber(e.target.value.replace(/[^0-9]/g, ''));
                     if (error) setError('');
                   }}
-                  className="w-full pl-12 pr-4 py-3 bg-white border border-gray-200 rounded-xl text-sm font-medium text-brand-charcoal focus:outline-none focus:border-[#0E6B5C] focus:ring-1 focus:ring-[#0E6B5C] shadow-sm font-mono placeholder:font-sans"
+                  className="w-full pl-12 pr-4 py-3 bg-white border border-brand-gold/35 rounded-xl text-sm font-medium text-brand-charcoal focus:outline-none focus:border-[#5B0868] focus:ring-1 focus:ring-[#5B0868] shadow-sm font-mono placeholder:font-sans"
                 />
               </div>
 
@@ -129,7 +129,7 @@ export default function SurpriseGiftModal({ isOpen, onClose }) {
 
               <button
                 type="submit"
-                className="w-full py-3.5 bg-[#0E6B5C] hover:bg-[#0A5448] text-white rounded-xl text-xs font-semibold tracking-wide transition-colors shadow-sm flex items-center justify-center gap-2 group cursor-pointer"
+                className="w-full py-3.5 bg-[#5B0868] hover:bg-[#480653] text-white rounded-xl text-xs font-semibold tracking-wide transition-colors shadow-sm flex items-center justify-center gap-2 group cursor-pointer"
               >
                 <span>Reveal My Surprise</span>
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -143,7 +143,7 @@ export default function SurpriseGiftModal({ isOpen, onClose }) {
           </div>
         ) : (
           <div className="space-y-4 py-2">
-            <div className="w-16 h-16 mx-auto rounded-2xl bg-[#EAF4F2] border border-[#0E6B5C]/20 text-[#0E6B5C] flex items-center justify-center shadow-sm animate-in zoom-in-75 duration-300">
+            <div className="w-16 h-16 mx-auto rounded-2xl bg-purple-50 border border-purple-200 text-[#5B0868] flex items-center justify-center shadow-sm animate-in zoom-in-75 duration-300">
               <Gift className="w-8 h-8" />
             </div>
 
@@ -155,9 +155,9 @@ export default function SurpriseGiftModal({ isOpen, onClose }) {
               We’ve reserved your <strong>10ml Frankincense Honey Elixir</strong>. Apply the code below during checkout to activate your 15% discount:
             </p>
 
-            <div className="p-4 bg-[#F6F8F7] border-2 border-dashed border-[#0E6B5C]/30 rounded-2xl flex items-center justify-between gap-3 shadow-inner">
+            <div className="p-4 bg-[#FAF7F2] border-2 border-dashed border-[#5B0868]/30 rounded-2xl flex items-center justify-between gap-3 shadow-inner">
               <div className="text-left">
-                <span className="text-[10px] font-bold text-[#0E6B5C] tracking-wider uppercase block">Your VIP Code</span>
+                <span className="text-[10px] font-bold text-[#5B0868] tracking-wider uppercase block">Your VIP Code</span>
                 <span className="font-mono text-xl font-extrabold tracking-widest text-brand-charcoal">PUREBEE15</span>
               </div>
               <button
@@ -165,7 +165,7 @@ export default function SurpriseGiftModal({ isOpen, onClose }) {
                 className={`px-4 py-2 rounded-xl text-xs font-bold tracking-wider uppercase transition-colors cursor-pointer ${
                   copied
                     ? 'bg-emerald-700 text-white'
-                    : 'bg-[#0E6B5C] text-white hover:bg-[#0A5448]'
+                    : 'bg-[#5B0868] text-white hover:bg-[#480653]'
                 }`}
               >
                 {copied ? (
@@ -180,7 +180,7 @@ export default function SurpriseGiftModal({ isOpen, onClose }) {
 
             <button
               onClick={onClose}
-              className="w-full py-3 bg-[#0E6B5C] hover:bg-[#0A5448] text-white rounded-xl text-xs font-semibold transition-colors shadow-sm cursor-pointer"
+              className="w-full py-3 bg-[#5B0868] hover:bg-[#480653] text-white rounded-xl text-xs font-semibold transition-colors shadow-sm cursor-pointer"
             >
               Shop Formulations Now →
             </button>

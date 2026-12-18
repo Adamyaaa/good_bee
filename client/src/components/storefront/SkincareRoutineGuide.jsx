@@ -29,11 +29,11 @@ export const ROUTINES = {
     badge: 'MORNING REGIMEN',
     timeEst: '3 Minutes',
     colorTheme: {
-      tabActive: 'bg-[#0E6B5C] text-white shadow-sm',
-      pill: 'bg-[#EAF4F2] text-[#0E6B5C] border-[#0E6B5C]/20',
+      tabActive: 'bg-[#5B0868] text-white shadow-sm',
+      pill: 'bg-purple-50 text-[#5B0868] border-purple-200',
       accentGlow: 'transparent',
-      cardBorder: 'border-[#0E6B5C]/20',
-      badgeBg: 'bg-[#0E6B5C] text-white'
+      cardBorder: 'border-purple-200',
+      badgeBg: 'bg-[#5B0868] text-white'
     },
     bundleDiscount: 20,
     steps: [
@@ -127,11 +127,11 @@ export const ROUTINES = {
     badge: 'NIGHT RECOVERY',
     timeEst: '4 Minutes',
     colorTheme: {
-      tabActive: 'bg-[#0E6B5C] text-white shadow-sm',
-      pill: 'bg-[#EAF4F2] text-[#0E6B5C] border-[#0E6B5C]/20',
+      tabActive: 'bg-[#5B0868] text-white shadow-sm',
+      pill: 'bg-purple-50 text-[#5B0868] border-purple-200',
       accentGlow: 'transparent',
-      cardBorder: 'border-[#0E6B5C]/20',
-      badgeBg: 'bg-[#0E6B5C] text-white'
+      cardBorder: 'border-purple-200',
+      badgeBg: 'bg-[#5B0868] text-white'
     },
     bundleDiscount: 20,
     steps: [
@@ -225,11 +225,11 @@ export const ROUTINES = {
     badge: '48H CLARIFYING REGIMEN',
     timeEst: '2 Minutes',
     colorTheme: {
-      tabActive: 'bg-[#0E6B5C] text-white shadow-sm',
-      pill: 'bg-[#EAF4F2] text-[#0E6B5C] border-[#0E6B5C]/20',
+      tabActive: 'bg-[#5B0868] text-white shadow-sm',
+      pill: 'bg-purple-50 text-[#5B0868] border-purple-200',
       accentGlow: 'transparent',
-      cardBorder: 'border-[#0E6B5C]/20',
-      badgeBg: 'bg-[#0E6B5C] text-white'
+      cardBorder: 'border-purple-200',
+      badgeBg: 'bg-[#5B0868] text-white'
     },
     bundleDiscount: 20,
     steps: [
@@ -369,14 +369,14 @@ export default function SkincareRoutineGuide({ onSelectProduct }) {
   };
 
   return (
-    <section id="how-to-apply" className="py-12 sm:py-16 bg-white relative scroll-mt-24">
+    <section id="how-to-apply" className="py-12 sm:py-16 bg-white border-b border-brand-gold/20 relative scroll-mt-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-7">
         {/* Centered Header & Routine Tabs */}
         <div className="text-center max-w-2xl mx-auto space-y-2">
-          <h2 className="font-serif text-2xl sm:text-3xl text-[#181C1B] font-bold tracking-tight">
+          <h2 className="font-serif text-2xl sm:text-3xl text-[#1A1918] font-bold tracking-tight">
             4-Step Daily Routines
           </h2>
-          <p className="text-xs sm:text-sm text-[#555E5B]">
+          <p className="text-xs sm:text-sm text-[#635F59]">
             {routine.tagline}
           </p>
         </div>
@@ -395,11 +395,11 @@ export default function SkincareRoutineGuide({ onSelectProduct }) {
                 }}
                 className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer ${
                   isSelected
-                    ? 'bg-[#0E6B5C] text-white shadow-xs'
-                    : 'bg-[#F6F8F7] text-[#181C1B] hover:bg-[#EAF4F2] hover:text-[#0E6B5C]'
+                    ? 'bg-[#5B0868] text-white shadow-xs'
+                    : 'bg-[#FAF7F2] text-[#1A1918] border border-brand-gold/25 hover:bg-purple-50 hover:text-[#5B0868]'
                 }`}
               >
-                <IconComp className={`w-3.5 h-3.5 ${isSelected ? 'text-white' : 'text-[#0E6B5C]'}`} />
+                <IconComp className={`w-3.5 h-3.5 ${isSelected ? 'text-white' : 'text-[#5B0868]'}`} />
                 <span>{r.name}</span>
               </button>
             );
@@ -423,17 +423,17 @@ export default function SkincareRoutineGuide({ onSelectProduct }) {
                   category: step.category
                 })
               }
-              className="group bg-[#F6F8F7] rounded-2xl border border-gray-200/70 hover:border-[#0E6B5C]/35 hover:bg-white hover:shadow-[0_12px_28px_-14px_rgba(14,107,92,0.16)] p-3 sm:p-4 flex flex-col justify-between space-y-3 transition-all cursor-pointer"
+              className="group bg-[#FAF7F2] rounded-2xl border border-brand-gold/25 hover:border-[#5B0868]/35 hover:bg-white hover:shadow-xl p-3 sm:p-4 flex flex-col justify-between space-y-3 transition-all cursor-pointer"
             >
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider">
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#0E6B5C] text-white">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#5B0868] text-white">
                     Step {step.stepNumber}
                   </span>
-                  <span className="text-[#555E5B]">{step.volume}</span>
+                  <span className="text-[#635F59]">{step.volume}</span>
                 </div>
 
-                <div className="aspect-square rounded-xl overflow-hidden bg-white">
+                <div className="aspect-square rounded-xl overflow-hidden bg-white border border-brand-gold/15">
                   <img
                     src={resolveMediaUrl(step.image)}
                     alt={step.title}
@@ -443,17 +443,17 @@ export default function SkincareRoutineGuide({ onSelectProduct }) {
                 </div>
 
                 <div>
-                  <h3 className="font-serif text-sm font-semibold text-[#181C1B] group-hover:text-[#0E6B5C] line-clamp-2 leading-snug">
+                  <h3 className="font-serif text-sm font-semibold text-[#1A1918] group-hover:text-[#5B0868] line-clamp-2 leading-snug">
                     {step.title}
                   </h3>
-                  <p className="text-[11px] text-[#555E5B] mt-1 line-clamp-2 leading-snug">
+                  <p className="text-[11px] text-[#635F59] mt-1 line-clamp-2 leading-snug">
                     {step.howToApply.dose}
                   </p>
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-gray-200/70 flex items-center justify-between gap-2">
-                <span className="font-serif text-sm font-bold text-[#181C1B]">₹{step.price}</span>
+              <div className="pt-2 border-t border-brand-gold/20 flex items-center justify-between gap-2">
+                <span className="font-serif text-sm font-bold text-[#1A1918]">₹{step.price}</span>
                 <button
                   type="button"
                   onClick={(e) => {
@@ -463,7 +463,7 @@ export default function SkincareRoutineGuide({ onSelectProduct }) {
                   className={`px-3.5 py-1.5 rounded-xl text-[11px] font-semibold transition-colors cursor-pointer ${
                     addedItems[step.productId]
                       ? 'bg-emerald-600 text-white'
-                      : 'bg-white border border-[#0E6B5C]/25 text-[#0E6B5C] hover:bg-[#0E6B5C] hover:text-white'
+                      : 'bg-white border border-purple-200 text-[#5B0868] hover:bg-[#5B0868] hover:text-white'
                   }`}
                 >
                   {addedItems[step.productId] ? 'Added' : 'Add'}
@@ -474,22 +474,22 @@ export default function SkincareRoutineGuide({ onSelectProduct }) {
         </div>
 
         {/* Compact Single-Row Bundle Bar */}
-        <div className="rounded-2xl bg-[#0E6B5C] text-white px-5 py-4 sm:px-7 sm:py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+        <div className="rounded-2xl bg-[#5B0868] text-white px-5 py-4 sm:px-7 sm:py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
           <div>
-            <span className="text-[10px] font-semibold uppercase tracking-widest text-emerald-100 block">
+            <span className="text-[10px] font-semibold uppercase tracking-widest text-purple-200 block">
               Bundle &amp; Save 20%
             </span>
             <p className="font-serif text-lg sm:text-xl font-medium">
               Complete 4-Step {routine.name} —{' '}
               <span className="font-bold">₹{bundleDiscountedPrice}</span>{' '}
-              <span className="text-xs line-through text-emerald-100/75 ml-1">₹{totalRoutineMrp}</span>
+              <span className="text-xs line-through text-purple-200/75 ml-1">₹{totalRoutineMrp}</span>
             </p>
           </div>
 
           <button
             type="button"
             onClick={handleAddEntireRoutine}
-            className="px-6 py-3 rounded-xl bg-white hover:bg-[#EAF4F2] text-[#0E6B5C] font-semibold text-xs transition-colors shadow-xs inline-flex items-center justify-center gap-2 cursor-pointer flex-shrink-0"
+            className="px-6 py-3 rounded-xl bg-white hover:bg-amber-50 text-[#5B0868] font-semibold text-xs transition-colors shadow-xs inline-flex items-center justify-center gap-2 cursor-pointer flex-shrink-0"
           >
             {bundleAdded ? (
               <>

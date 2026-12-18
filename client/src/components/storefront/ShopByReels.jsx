@@ -145,14 +145,14 @@ export default function ShopByReels({ onQuickViewProduct, customReels }) {
   const currentReel = reelsList[activeReelIndex % reelsList.length];
 
   return (
-    <section id="shop-by-reels" className="py-12 sm:py-16 bg-white text-[#181C1B] relative overflow-hidden">
+    <section id="shop-by-reels" className="py-12 sm:py-16 bg-white border-b border-brand-gold/20 text-[#1A1918] relative overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-7">
         {/* Centered Header */}
         <div className="text-center max-w-2xl mx-auto space-y-1.5">
-          <h2 className="font-serif text-2xl sm:text-3xl text-[#181C1B] font-bold tracking-tight">
+          <h2 className="font-serif text-2xl sm:text-3xl text-[#1A1918] font-bold tracking-tight">
             Ritual Stories
           </h2>
-          <p className="text-xs sm:text-sm text-[#555E5B]">
+          <p className="text-xs sm:text-sm text-[#635F59]">
             Watch our cold-cured botanicals &amp; essential elixirs in daily application
           </p>
         </div>
@@ -166,22 +166,22 @@ export default function ShopByReels({ onQuickViewProduct, customReels }) {
               <div
                 key={reel.id}
                 onClick={() => handleOpenModal(index)}
-                className="group relative cursor-pointer overflow-hidden rounded-2xl border border-gray-200/75 bg-white hover:shadow-[0_14px_34px_-14px_rgba(14,107,92,0.18)] hover:border-[#0E6B5C]/35 transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between"
+                className="group relative cursor-pointer overflow-hidden rounded-2xl border border-brand-gold/25 bg-white hover:shadow-xl hover:border-[#5B0868]/35 transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between"
               >
-                <div className="relative aspect-[4/4.5] overflow-hidden bg-[#F6F8F7]">
+                <div className="relative aspect-[4/4.5] overflow-hidden bg-[#FAF7F2]">
                   <img
                     src={reel.posterUrl}
                     alt={reel.title}
                     className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
                     loading="lazy"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#12201D]/75 via-transparent to-black/15" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#1A1918]/75 via-transparent to-black/15" />
 
                   <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between">
                     <span className="px-2 py-0.5 rounded-full bg-black/55 backdrop-blur-xs text-white text-[9px] font-semibold tracking-wider">
                       {reel.duration}
                     </span>
-                    <div className="w-7 h-7 rounded-full bg-white/90 text-[#0E6B5C] flex items-center justify-center group-hover:bg-[#0E6B5C] group-hover:text-white transition-colors shadow-xs">
+                    <div className="w-7 h-7 rounded-full bg-white/90 text-[#5B0868] flex items-center justify-center group-hover:bg-[#5B0868] group-hover:text-white transition-colors shadow-xs">
                       <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
                     </div>
                   </div>
@@ -193,13 +193,13 @@ export default function ShopByReels({ onQuickViewProduct, customReels }) {
                   </div>
                 </div>
 
-                <div className="p-2.5 sm:p-3 bg-white flex items-center justify-between gap-2 border-t border-gray-100">
+                <div className="p-2.5 sm:p-3 bg-white flex items-center justify-between gap-2 border-t border-brand-gold/15">
                   <div className="min-w-0">
-                    <p className="font-serif text-[11px] font-semibold text-[#181C1B] truncate leading-tight">
+                    <p className="font-serif text-[11px] font-semibold text-[#1A1918] truncate leading-tight">
                       {product.title.replace('Good Bee ', '').replace('Goodbee ', '')}
                     </p>
                     <div className="flex items-baseline gap-1.5 text-[11px] mt-0.5">
-                      <span className="font-bold text-[#181C1B]">₹{product.price}</span>
+                      <span className="font-bold text-[#1A1918]">₹{product.price}</span>
                       <span className="line-through text-gray-400 text-[9px]">₹{product.mrp}</span>
                     </div>
                   </div>
@@ -210,7 +210,7 @@ export default function ShopByReels({ onQuickViewProduct, customReels }) {
                     className={`p-2 rounded-xl transition-colors flex-shrink-0 cursor-pointer ${
                       isItemAdded
                         ? 'bg-emerald-600 text-white'
-                        : 'bg-[#F2F7F5] hover:bg-[#0E6B5C] text-[#0E6B5C] hover:text-white'
+                        : 'bg-[#FAF7F2] border border-purple-200 hover:bg-[#5B0868] text-[#5B0868] hover:text-white'
                     }`}
                     aria-label={`Add ${product.title} to bag`}
                   >
@@ -225,11 +225,11 @@ export default function ShopByReels({ onQuickViewProduct, customReels }) {
 
       {/* Interactive Reel Player Modal */}
       {isModalOpen && currentReel && (
-        <div className="fixed inset-0 z-50 bg-[#12201D]/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-300">
+        <div className="fixed inset-0 z-50 bg-[#1A1918]/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-300">
           <button
             type="button"
             onClick={() => setIsModalOpen(false)}
-            className="absolute top-4 right-4 z-50 p-2.5 rounded-full bg-white text-[#181C1B] hover:bg-[#EAF4F2] hover:text-[#0E6B5C] transition-all shadow-xl cursor-pointer"
+            className="absolute top-4 right-4 z-50 p-2.5 rounded-full bg-white text-[#1A1918] hover:bg-purple-50 hover:text-[#5B0868] transition-all shadow-xl cursor-pointer"
             aria-label="Close Reel"
           >
             <X className="w-5 h-5" />
@@ -238,7 +238,7 @@ export default function ShopByReels({ onQuickViewProduct, customReels }) {
           <button
             type="button"
             onClick={handlePrevReel}
-            className="hidden md:flex absolute left-8 top-1/2 -translate-y-1/2 z-40 p-3 rounded-full bg-white text-[#181C1B] hover:text-[#0E6B5C] transition-all shadow-xl cursor-pointer"
+            className="hidden md:flex absolute left-8 top-1/2 -translate-y-1/2 z-40 p-3 rounded-full bg-white text-[#1A1918] hover:text-[#5B0868] transition-all shadow-xl cursor-pointer"
             aria-label="Previous Reel"
           >
             <ChevronLeft className="w-5 h-5" />
@@ -246,7 +246,7 @@ export default function ShopByReels({ onQuickViewProduct, customReels }) {
           <button
             type="button"
             onClick={handleNextReel}
-            className="hidden md:flex absolute right-8 top-1/2 -translate-y-1/2 z-40 p-3 rounded-full bg-white text-[#181C1B] hover:text-[#0E6B5C] transition-all shadow-xl cursor-pointer"
+            className="hidden md:flex absolute right-8 top-1/2 -translate-y-1/2 z-40 p-3 rounded-full bg-white text-[#1A1918] hover:text-[#5B0868] transition-all shadow-xl cursor-pointer"
             aria-label="Next Reel"
           >
             <ChevronRight className="w-5 h-5" />
@@ -324,22 +324,22 @@ export default function ShopByReels({ onQuickViewProduct, customReels }) {
                 </div>
 
                 <div className="flex items-center gap-1.5 flex-shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsModalOpen(false);
-                      onQuickViewProduct?.(currentReel.taggedProduct);
-                    }}
-                    className="p-2 rounded-xl bg-white border border-gray-200 text-gray-800 hover:text-[#0E6B5C] cursor-pointer"
-                    aria-label="Inspect product specifications"
-                  >
-                    <Eye className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => handleInstantAdd(e, currentReel.taggedProduct)}
-                    className="px-3 py-2 rounded-xl bg-[#0E6B5C] hover:bg-[#0A5448] text-white font-semibold text-xs flex items-center gap-1 shadow-sm cursor-pointer"
-                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsModalOpen(false);
+                        onQuickViewProduct?.(currentReel.taggedProduct);
+                      }}
+                      className="p-2 rounded-xl bg-white border border-brand-gold/30 text-gray-800 hover:text-[#5B0868] cursor-pointer"
+                      aria-label="Inspect product specifications"
+                    >
+                      <Eye className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => handleInstantAdd(e, currentReel.taggedProduct)}
+                      className="px-3 py-2 rounded-xl bg-[#5B0868] hover:bg-[#480653] text-white font-semibold text-xs flex items-center gap-1 shadow-sm cursor-pointer"
+                    >
                     <ShoppingBag className="w-3.5 h-3.5" />
                     <span>Bag</span>
                   </button>

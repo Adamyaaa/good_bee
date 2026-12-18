@@ -24,14 +24,14 @@ export default function ShopByConcern({ onSelectConcern }) {
   };
 
   return (
-    <section className="py-12 sm:py-16 bg-[#F6F8F7]">
+    <section className="py-12 sm:py-16 bg-[#FAF7F2] border-b border-brand-gold/20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        {/* Centered NatHabit-Style Heading */}
+        {/* Centered Editorial Heading */}
         <div className="text-center max-w-2xl mx-auto space-y-1.5">
-          <h2 className="font-serif text-2xl sm:text-3xl text-[#181C1B] font-bold tracking-tight">
+          <h2 className="font-serif text-2xl sm:text-3xl text-[#1A1918] font-bold tracking-tight">
             Shop by Concern
           </h2>
-          <p className="text-xs sm:text-sm text-[#555E5B]">
+          <p className="text-xs sm:text-sm text-[#635F59]">
             Targeted pure-botanical collections crafted for your skin, scalp &amp; wellness goals
           </p>
         </div>
@@ -45,9 +45,9 @@ export default function ShopByConcern({ onSelectConcern }) {
                 key={concern.id}
                 type="button"
                 onClick={() => handleSelect(concern)}
-                className="group text-left bg-white rounded-2xl border border-gray-200/70 p-2.5 sm:p-3 hover:border-[#0E6B5C]/35 hover:shadow-[0_12px_28px_-14px_rgba(14,107,92,0.18)] transition-all duration-200 cursor-pointer flex flex-col justify-between"
+                className="group text-left bg-white rounded-2xl border border-brand-gold/25 p-2.5 sm:p-3 hover:border-[#5B0868]/35 hover:shadow-xl transition-all duration-200 cursor-pointer flex flex-col justify-between"
               >
-                <div className="aspect-[4/3] w-full rounded-xl overflow-hidden bg-[#F6F8F7] mb-3">
+                <div className="aspect-[4/3] w-full rounded-xl overflow-hidden bg-[#FAF7F2] mb-3">
                   <img
                     src={resolveMediaUrl(concern.image)}
                     alt={concern.label}
@@ -57,12 +57,12 @@ export default function ShopByConcern({ onSelectConcern }) {
                 </div>
 
                 <div className="px-1 pb-1 space-y-1">
-                  <h3 className="font-serif text-sm sm:text-[15px] font-semibold text-[#181C1B] group-hover:text-[#0E6B5C] transition-colors leading-snug truncate">
+                  <h3 className="font-serif text-sm sm:text-[15px] font-semibold text-[#1A1918] group-hover:text-[#5B0868] transition-colors leading-snug truncate">
                     {concern.label}
                   </h3>
-                  <div className="flex items-center justify-between text-[11px] sm:text-xs text-[#555E5B]">
+                  <div className="flex items-center justify-between text-[11px] sm:text-xs text-[#635F59]">
                     <span>Starting ₹{startingAt}</span>
-                    <ArrowRight className="w-3.5 h-3.5 text-[#0E6B5C] group-hover:translate-x-1 transition-transform" />
+                    <ArrowRight className="w-3.5 h-3.5 text-[#5B0868] group-hover:translate-x-1 transition-transform" />
                   </div>
                 </div>
               </button>

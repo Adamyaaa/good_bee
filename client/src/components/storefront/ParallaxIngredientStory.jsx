@@ -33,15 +33,15 @@ export default function ParallaxIngredientStory({ onSelectIngredient }) {
   return (
     <section
       id="ingredients"
-      className="py-12 sm:py-16 bg-white relative scroll-mt-24"
+      className="py-12 sm:py-16 bg-white border-b border-brand-gold/20 relative scroll-mt-24"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         {/* Centered Header */}
         <div className="text-center max-w-2xl mx-auto space-y-1.5">
-          <h2 className="font-serif text-2xl sm:text-3xl text-[#181C1B] font-bold tracking-tight">
+          <h2 className="font-serif text-2xl sm:text-3xl text-[#1A1918] font-bold tracking-tight">
             Shop by Hero Botanical
           </h2>
-          <p className="text-xs sm:text-sm text-[#555E5B]">
+          <p className="text-xs sm:text-sm text-[#635F59]">
             Single-origin beeswax, raw milks, cold-pressed oils &amp; slow-infused herbs
           </p>
         </div>
@@ -53,10 +53,10 @@ export default function ParallaxIngredientStory({ onSelectIngredient }) {
               key={active.name}
               type="button"
               onClick={() => onSelectIngredient?.(active.searchKeyword)}
-              className="group text-left bg-[#F6F8F7] rounded-2xl border border-gray-200/70 hover:border-[#0E6B5C]/35 hover:bg-white p-3 sm:p-4 space-y-3 hover:shadow-[0_12px_28px_-14px_rgba(14,107,92,0.16)] transition-all duration-200 flex flex-col justify-between cursor-pointer"
+              className="group text-left bg-[#FAF7F2] rounded-2xl border border-brand-gold/25 hover:border-[#5B0868]/35 hover:bg-white p-3 sm:p-4 space-y-3 hover:shadow-xl transition-all duration-200 flex flex-col justify-between cursor-pointer"
             >
               <div className="space-y-3 w-full">
-                <div className="aspect-square rounded-xl overflow-hidden bg-white">
+                <div className="aspect-square rounded-xl overflow-hidden bg-white border border-brand-gold/15">
                   <img
                     src={resolveMediaUrl(active.image)}
                     alt={active.name}
@@ -66,16 +66,16 @@ export default function ParallaxIngredientStory({ onSelectIngredient }) {
                 </div>
 
                 <div>
-                  <h3 className="font-serif text-sm sm:text-base font-semibold text-[#181C1B] group-hover:text-[#0E6B5C] transition-colors">
+                  <h3 className="font-serif text-sm sm:text-base font-semibold text-[#1A1918] group-hover:text-[#5B0868] transition-colors">
                     {active.name}
                   </h3>
-                  <p className="text-[11px] sm:text-xs text-[#555E5B] mt-0.5">
+                  <p className="text-[11px] sm:text-xs text-[#635F59] mt-0.5">
                     {active.role}
                   </p>
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-gray-200/70 w-full flex items-center justify-between text-xs font-semibold text-[#0E6B5C]">
+              <div className="pt-2 border-t border-brand-gold/20 w-full flex items-center justify-between text-xs font-semibold text-[#5B0868]">
                 <span>Explore Actives</span>
                 <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
               </div>

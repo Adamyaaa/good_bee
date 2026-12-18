@@ -8,28 +8,28 @@ export default {
     extend: {
       colors: {
         brand: {
-          ivory: '#FFFFFF',
-          cream: '#F6F8F7',
-          sand: '#FAF7F2',
-          teal: {
-            DEFAULT: '#0E6B5C',
-            dark: '#0A5448',
-            soft: '#EAF4F2',
-            mist: '#F2F7F5'
+          ivory: '#FAF7F2',
+          cream: '#F4ECE1',
+          sand: '#E8DDCF',
+          plum: {
+            DEFAULT: '#5B0868',
+            dark: '#480653',
+            soft: '#FAF5FF',
+            border: '#E9D5FF'
           },
           gold: {
             DEFAULT: '#C5A880',
             light: '#EADBC8',
-            dark: '#8C6D43',
+            dark: '#9F8055',
             rich: '#B59363'
           },
           charcoal: {
-            DEFAULT: '#181C1B',
-            soft: '#272D2B',
-            muted: '#555E5B'
+            DEFAULT: '#1A1918',
+            soft: '#2D2B29',
+            muted: '#635F59'
           },
-          sage: '#0E6B5C',
-          border: 'rgba(24, 28, 27, 0.08)'
+          sage: '#586959',
+          border: 'rgba(197, 168, 128, 0.25)'
         }
       },
       fontFamily: {
