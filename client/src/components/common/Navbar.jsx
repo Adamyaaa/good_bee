@@ -209,7 +209,7 @@ export default function Navbar({
               </div>
               <div className="flex flex-col leading-none">
                 <span className="font-serif text-[17px] sm:text-[21px] tracking-[0.06em] font-bold text-[#1A1918]">
-                  good bee
+                  GoodBee
                 </span>
                 <span className="text-[8px] sm:text-[9px] tracking-[0.22em] uppercase text-[#9F8055] font-semibold mt-0.5">
                   100% Natural
