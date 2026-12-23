@@ -681,7 +681,7 @@ export default function App() {
             <WishlistProvider>
               <CartProvider>
                 <SpaLandingContent />
-                {showSplash && <SplashScreen durationMs={1900} onFinish={() => setShowSplash(false)} />}
+                {showSplash && <SplashScreen durationMs={1500} onFinish={() => setShowSplash(false)} />}
               </CartProvider>
             </WishlistProvider>
           </VisitorContactProvider>
