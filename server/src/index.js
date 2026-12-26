@@ -19,7 +19,7 @@ import deliveryRoutes from './routes/delivery.routes.js';
 import storageRoutes from './routes/storage.routes.js';
 import { initPostgres, isConnected } from './db/pg.js';
 import { seedNeonDatabase } from './db/seedCloud.js';
-import { isS3Configured } from './services/s3Service.js';
+import { isS3Configured, getStorageProviderLabel } from './services/s3Service.js';
 import { getAllowedCorsOrigins, isProduction, validateProductionConfig } from './config/env.js';
 import {
   securityHeaders,
@@ -119,7 +119,9 @@ app.get('/api/health', (req, res) => {
     service: 'Good Bee Skincare Ecosystem API',
     database: isConnected() ? 'PostgreSQL (Connected & Synchronized)' : 'In-Memory Fallback (Dev Only)',
     persistent: isConnected(),
-    storage: isS3Configured() ? 'AWS S3 (Configured)' : 'Local Fallback (No AWS S3 Env)',
+    storage: isS3Configured()
+      ? `${getStorageProviderLabel()} (Configured)`
+      : 'Local Fallback (Object Storage Not Configured)',
     version: '1.0.0',
     timestamp: new Date().toISOString()
   });

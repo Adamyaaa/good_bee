@@ -10,6 +10,7 @@ import { ROLES } from '../config/constants.js';
 import {
   UPLOAD_SCOPES,
   isS3Configured,
+  getStorageProviderLabel,
   getPublicStorageSummary,
   createPresignedUpload,
   createPresignedDownload,
@@ -20,18 +21,41 @@ import {
 
 const router = Router();
 
-// GET /api/v1/storage/status - Safe public capabilities & public S3 base URL
+// GET /api/v1/storage/status - Safe public capabilities & public R2/S3 base URL
 router.get('/status', (req, res) => {
   res.json(getPublicStorageSummary());
 });
 
-// POST /api/v1/storage/presign-upload - Issue presigned PUT URL for direct browser-to-S3 upload
+// GET /api/v1/storage/public?key=public/... - Redirect fallback for public/* assets when R2_PUBLIC_BASE_URL is not yet configured
+router.get('/public', async (req, res, next) => {
+  try {
+    const rawKey = String(req.query.key || '').trim();
+    const key = extractS3Key(rawKey);
+    if (!key || key.includes('..')) {
+      return res.status(400).json({ error: 'A valid public object key is required.' });
+    }
+    if (!key.startsWith('public/')) {
+      return res.status(403).json({ error: 'Forbidden: Only public/* objects can be accessed through this endpoint.' });
+    }
+    if (!isS3Configured()) {
+      return res.status(503).json({ error: `${getStorageProviderLabel()} object storage is not configured.` });
+    }
+
+    const signed = await createPresignedDownload(key, { expiresIn: 300, isPrivate: false });
+    res.setHeader('Cache-Control', 'public, max-age=240');
+    return res.redirect(302, signed.downloadUrl);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/v1/storage/presign-upload - Issue presigned PUT URL for direct browser-to-R2/S3 upload
 router.post('/presign-upload', requireAuth, async (req, res, next) => {
   try {
     if (!isS3Configured()) {
       return res.status(503).json({
         error:
-          'AWS S3 storage is not configured on the server yet. Set AWS_REGION, AWS_S3_BUCKET, AWS_ACCESS_KEY_ID, and AWS_SECRET_ACCESS_KEY in server/.env.'
+          'Cloudflare R2 object storage is not configured on the server yet. Set R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID, and R2_SECRET_ACCESS_KEY in server/.env.'
       });
     }
 
@@ -74,7 +98,7 @@ router.post('/confirm-upload', requireAuth, async (req, res, next) => {
 
     const cleanKey = extractS3Key(key);
     if (!cleanKey) {
-      return res.status(400).json({ error: 'S3 key is required.' });
+      return res.status(400).json({ error: 'Object key is required.' });
     }
 
     const scopeRule = UPLOAD_SCOPES[scope];
@@ -85,7 +109,7 @@ router.post('/confirm-upload', requireAuth, async (req, res, next) => {
       return res.status(403).json({ error: `Role ${req.user.role} cannot register uploads for ${scope}.` });
     }
     if (!cleanKey.startsWith(`${scopeRule.prefix}/`)) {
-      return res.status(400).json({ error: 'S3 key does not match the authorized folder prefix for this scope.' });
+      return res.status(400).json({ error: 'Object key does not match the authorized folder prefix for this scope.' });
     }
 
     const asset = await createMediaAsset({
@@ -106,7 +130,7 @@ router.post('/confirm-upload', requireAuth, async (req, res, next) => {
     });
 
     res.status(201).json({
-      message: 'Asset registered in Good Bee S3 media library.',
+      message: `Asset registered in Good Bee ${getStorageProviderLabel()} media library.`,
       asset
     });
   } catch (err) {
@@ -143,7 +167,7 @@ router.get(
 router.get('/presign-download', requireAuth, async (req, res, next) => {
   try {
     if (!isS3Configured()) {
-      return res.status(503).json({ error: 'AWS S3 storage is not configured on the server.' });
+      return res.status(503).json({ error: `${getStorageProviderLabel()} storage is not configured on the server.` });
     }
 
     const rawKey = String(req.query.key || '').trim();
@@ -152,9 +176,9 @@ router.get('/presign-download', requireAuth, async (req, res, next) => {
       return res.status(400).json({ error: 'Query parameter "key" is required.' });
     }
 
+    const asset = await findMediaAssetByIdOrKey(key);
     const isPrivileged = req.user.role === ROLES.ADMIN || req.user.role === ROLES.MEDIA_MANAGER;
     if (!isPrivileged) {
-      const asset = await findMediaAssetByIdOrKey(key);
       const isOwner = asset && asset.uploadedByUserId === req.user.id;
       const isKeyScopedToUser = key.includes(`/${req.user.id}-`);
       if (!isOwner && !isKeyScopedToUser) {
@@ -165,7 +189,8 @@ router.get('/presign-download', requireAuth, async (req, res, next) => {
     const downloadFilename = req.query.filename ? String(req.query.filename) : '';
     const signed = await createPresignedDownload(key, {
       expiresIn: 300,
-      downloadFilename
+      downloadFilename,
+      isPrivate: asset ? asset.isPrivate : null
     });
 
     res.json(signed);
@@ -174,7 +199,7 @@ router.get('/presign-download', requireAuth, async (req, res, next) => {
   }
 });
 
-// DELETE /api/v1/storage/assets/:id - Delete an uploaded S3 asset (Admin / Media Manager)
+// DELETE /api/v1/storage/assets/:id - Delete an uploaded asset (Admin / Media Manager)
 router.delete(
   '/assets/:id',
   requireAuth,
@@ -186,12 +211,12 @@ router.delete(
         return res.status(404).json({ error: 'Media asset record not found.' });
       }
       if (isS3Configured() && existing.s3Key) {
-        await deleteObjectFromS3(existing.s3Key).catch((err) => {
-          console.warn('[S3 Delete Warning]:', err.message);
+        await deleteObjectFromS3(existing.s3Key, { isPrivate: existing.isPrivate }).catch((err) => {
+          console.warn('[Storage Delete Warning]:', err.message);
         });
       }
       await deleteMediaAsset(existing.id);
-      res.json({ message: 'Asset removed from S3 library.', deletedId: existing.id });
+      res.json({ message: `Asset removed from ${getStorageProviderLabel()} library.`, deletedId: existing.id });
     } catch (err) {
       next(err);
     }

@@ -3,7 +3,13 @@ import { getPlatformConfig, savePlatformConfig, getSiteContent, upsertVisitorLea
 import { requireAuth, requireRole, optionalAuth } from '../middleware/auth.js';
 import { ROLES } from '../config/constants.js';
 import { WhatsAppService } from '../services/whatsappService.js';
-import { isS3Configured, getPublicBaseUrl, resolvePublicAssetUrl } from '../services/s3Service.js';
+import {
+  isS3Configured,
+  getStorageProvider,
+  getStorageProviderLabel,
+  getPublicBaseUrl,
+  resolvePublicAssetUrl
+} from '../services/s3Service.js';
 import { getRazorpayPublicStatus } from '../services/razorpayService.js';
 import { normalizeIndianPhone } from '../utils/phone.js';
 import {
@@ -53,7 +59,7 @@ router.get('/public', async (req, res, next) => {
         whatsappNumber: phone,
         conciergeUrl: WhatsAppService.createConciergeUrl('', phone, greeting),
         supportEmail: siteContent.supportEmail || 'care@goodbee.in',
-        websiteUrl: siteContent.websiteUrl || 'https://good-bee.vercel.app',
+        websiteUrl: siteContent.websiteUrl || 'https://goodbee.online',
         operatingHours: siteContent.operatingHours || 'Mon – Sat: 9:30 AM – 7:00 PM IST',
         storeAddress: siteContent.storeAddress || 'Good Bee Skincare Studio, Bengaluru, Karnataka, India'
       },
@@ -61,7 +67,8 @@ router.get('/public', async (req, res, next) => {
       concernFilters: resolveConcernFilters(CIRCULAR_CONCERN_FILTERS),
       policies: STORE_POLICIES,
       media: {
-        provider: 'AWS_S3',
+        provider: getStorageProvider(),
+        providerLabel: getStorageProviderLabel(),
         configured: isS3Configured(),
         publicBaseUrl: getPublicBaseUrl() || null
       },
@@ -83,7 +90,8 @@ router.get('/storefront-meta', async (req, res, next) => {
       concernFilters: resolveConcernFilters(CIRCULAR_CONCERN_FILTERS),
       policies: STORE_POLICIES,
       media: {
-        provider: 'AWS_S3',
+        provider: getStorageProvider(),
+        providerLabel: getStorageProviderLabel(),
         configured: isS3Configured(),
         publicBaseUrl: getPublicBaseUrl() || null
       },
@@ -91,7 +99,7 @@ router.get('/storefront-meta', async (req, res, next) => {
         whatsappNumber: phone,
         conciergeUrl: WhatsAppService.createConciergeUrl('', phone, greeting),
         supportEmail: siteContent.supportEmail || 'care@goodbee.in',
-        websiteUrl: siteContent.websiteUrl || 'https://good-bee.vercel.app',
+        websiteUrl: siteContent.websiteUrl || 'https://goodbee.online',
         operatingHours: siteContent.operatingHours || 'Mon – Sat: 9:30 AM – 7:00 PM IST',
         storeAddress: siteContent.storeAddress || 'Good Bee Skincare Studio, Bengaluru, Karnataka, India'
       }

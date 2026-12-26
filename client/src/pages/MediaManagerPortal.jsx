@@ -444,7 +444,9 @@ export default function MediaManagerPortal({ onNavigateHome }) {
 
             <div className="p-3.5 rounded-2xl bg-gray-50/80 border border-gray-100">
               <div className="flex items-center justify-between gap-1">
-                <span className="text-[11px] text-gray-500 font-medium block">AWS S3 Media Vault</span>
+                <span className="text-[11px] text-gray-500 font-medium block">
+                  {s3Status?.providerLabel || 'Cloudflare R2'} Media Vault
+                </span>
                 <span
                   className={`text-[9px] font-bold px-2 py-0.5 rounded-full border ${
                     s3Status?.configured
@@ -452,7 +454,7 @@ export default function MediaManagerPortal({ onNavigateHome }) {
                       : 'bg-amber-50 text-amber-800 border-amber-200'
                   }`}
                 >
-                  {s3Status?.configured ? 'S3 Connected' : 'S3 Env Pending'}
+                  {s3Status?.configured ? 'R2 Connected' : 'R2 Env Pending'}
                 </span>
               </div>
               <span className="text-xl sm:text-2xl font-serif font-bold text-purple-900 mt-0.5 block">
@@ -474,7 +476,7 @@ export default function MediaManagerPortal({ onNavigateHome }) {
           {[
             { id: 'STOCK_INVENTORY', label: `Stock & Inventory Matrix (${totalStockCount} units)`, icon: Package, alert: lowStockCount > 0 },
             { id: 'MEDIA_GALLERY', label: `Product Photography & Gallery (${products.length})`, icon: ImageIcon },
-            { id: 'S3_VAULT', label: `AWS S3 Vault & Reels (${s3Assets.length})`, icon: Cloud },
+            { id: 'S3_VAULT', label: `Cloudflare R2 Vault & Reels (${s3Assets.length})`, icon: Cloud },
             { id: 'PRODUCT_EDITORIAL', label: 'Editorial Copy, Rituals & Badges', icon: Edit2 },
             { id: 'STOREFRONT_CMS', label: 'Storefront CMS & Banners', icon: Sliders }
           ].map((tab) => {
@@ -800,10 +802,10 @@ export default function MediaManagerPortal({ onNavigateHome }) {
                 <div>
                   <h3 className="font-serif font-bold text-gray-900 text-xl flex items-center gap-2">
                     <Cloud className="w-5 h-5 text-[#5B0868]" />
-                    <span>AWS S3 Media &amp; Asset Uploader</span>
+                    <span>Cloudflare R2 Media &amp; Asset Uploader</span>
                   </h3>
                   <p className="text-xs text-gray-500 mt-1">
-                    Upload high-res product photography, brand logos, homepage banners, and Reels MP4 videos directly from your browser to AWS S3.
+                    Upload high-res product photography, brand logos, homepage banners, and Reels MP4 videos directly from your browser to Cloudflare R2 (zero egress fees).
                   </p>
                 </div>
                 <select
@@ -832,23 +834,23 @@ export default function MediaManagerPortal({ onNavigateHome }) {
                 multiple={uploadScope !== 'producer-coa'}
                 isPrivate={uploadScope === 'producer-coa'}
                 entityType="MEDIA_STUDIO"
-                label={`Drop files or click to upload to S3 (${uploadScope})`}
-                helperText="Direct presigned upload to AWS S3 • Supports up to 100 MB for videos"
+                label={`Drop files or click to upload to R2 (${uploadScope})`}
+                helperText="Direct presigned upload to Cloudflare R2 • Supports up to 100 MB for videos"
                 onUploaded={(results) => {
                   const arr = (Array.isArray(results) ? results : [results]).filter(Boolean);
                   const newAssets = arr.map((r) => r.asset).filter(Boolean);
                   if (newAssets.length) {
                     setS3Assets((prev) => [...newAssets, ...prev]);
                   }
-                  showNotification(`Uploaded ${arr.length} file(s) to AWS S3!`);
+                  showNotification(`Uploaded ${arr.length} file(s) to Cloudflare R2!`);
                 }}
               />
 
-              {/* S3 Uploaded Library */}
+              {/* R2 Uploaded Library */}
               <div className="space-y-3 pt-2 border-t border-gray-100">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-bold text-gray-800">
-                    S3 Uploaded Assets ({s3Assets.length})
+                    R2 Uploaded Assets ({s3Assets.length})
                   </span>
                   <div className="flex flex-wrap gap-1.5 text-[11px]">
                     {['ALL', 'product-media', 'reels-video', 'cms-banner', 'brand-assets', 'producer-coa'].map((sc) => (
@@ -870,7 +872,7 @@ export default function MediaManagerPortal({ onNavigateHome }) {
 
                 {s3Assets.filter((a) => s3ScopeFilter === 'ALL' || a.scope === s3ScopeFilter).length === 0 ? (
                   <p className="text-xs text-gray-500 py-6 text-center bg-gray-50 rounded-2xl border border-gray-100">
-                    No files uploaded to S3 in this scope yet. Upload above or run <code className="font-mono">npm run migrate:s3</code> in <code className="font-mono">server/</code>.
+                    No files uploaded to R2 in this scope yet. Upload above or run <code className="font-mono">npm run migrate:r2</code> in <code className="font-mono">server/</code>.
                   </p>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -920,7 +922,7 @@ export default function MediaManagerPortal({ onNavigateHome }) {
                                   type="button"
                                   onClick={() => {
                                     navigator.clipboard?.writeText(asset.publicUrl || '');
-                                    showNotification('Copied S3 URL to clipboard!');
+                                    showNotification('Copied R2 URL to clipboard!');
                                   }}
                                   className="text-[10px] font-bold text-[#5B0868] hover:underline flex items-center gap-1 cursor-pointer"
                                 >
@@ -930,11 +932,11 @@ export default function MediaManagerPortal({ onNavigateHome }) {
                               <button
                                 type="button"
                                 onClick={async () => {
-                                  if (!window.confirm(`Delete "${asset.originalFilename}" from S3?`)) return;
+                                  if (!window.confirm(`Delete "${asset.originalFilename}" from R2?`)) return;
                                   try {
                                     await deleteS3Asset(asset.id, token);
                                     setS3Assets((prev) => prev.filter((x) => x.id !== asset.id));
-                                    showNotification('Asset deleted from S3.');
+                                    showNotification('Asset deleted from Cloudflare R2.');
                                   } catch (err) {
                                     alert(err.message);
                                   }
@@ -958,10 +960,10 @@ export default function MediaManagerPortal({ onNavigateHome }) {
                 <div>
                   <h3 className="font-serif font-bold text-gray-900 text-xl flex items-center gap-2">
                     <Video className="w-5 h-5 text-[#5B0868]" />
-                    <span>Ritual Stories (Shop By Reels) — S3 Video Manager</span>
+                    <span>Ritual Stories (Shop By Reels) — R2 Video Manager</span>
                   </h3>
                   <p className="text-xs text-gray-500 mt-1">
-                    Replace stock Mixkit clips with your own Good Bee MP4/WebM product ritual videos hosted in AWS S3.
+                    Replace stock Mixkit clips with your own Good Bee MP4/WebM product ritual videos hosted in Cloudflare R2.
                   </p>
                 </div>
                 <button
@@ -1003,7 +1005,7 @@ export default function MediaManagerPortal({ onNavigateHome }) {
                       compact
                       entityId={reel.id}
                       entityType="REEL_VIDEO"
-                      label="Upload MP4 Video to S3"
+                      label="Upload MP4 Video to R2"
                       onUploaded={(res) => {
                         if (res?.publicUrl) {
                           setReelsDraft((prev) =>
@@ -1021,7 +1023,7 @@ export default function MediaManagerPortal({ onNavigateHome }) {
                           prev.map((r, i) => (i === idx ? { ...r, videoUrl: e.target.value } : r))
                         )
                       }
-                      placeholder="S3 MP4 Video URL"
+                      placeholder="R2 MP4 Video URL"
                       className="w-full px-3 py-2 text-[11px] font-mono rounded-xl border border-gray-200 bg-white"
                     />
                     <S3MediaUploader
@@ -1031,7 +1033,7 @@ export default function MediaManagerPortal({ onNavigateHome }) {
                       compact
                       entityId={`${reel.id}-poster`}
                       entityType="REEL_POSTER"
-                      label="Upload Poster Image to S3"
+                      label="Upload Poster Image to R2"
                       onUploaded={(res) => {
                         if (res?.publicUrl) {
                           setReelsDraft((prev) =>
@@ -1173,7 +1175,7 @@ export default function MediaManagerPortal({ onNavigateHome }) {
             <form onSubmit={handleSaveMedia} className="p-6 overflow-y-auto space-y-6 flex-1">
               {/* Primary Image Upload to S3 + URL */}
               <div className="space-y-3">
-                <label className="block text-xs font-bold text-gray-700">Primary Product Image (Upload to AWS S3 or Paste URL)</label>
+                <label className="block text-xs font-bold text-gray-700">Primary Product Image (Upload to Cloudflare R2 or Paste URL)</label>
                 <S3MediaUploader
                   token={token}
                   scope="product-media"
@@ -1181,7 +1183,7 @@ export default function MediaManagerPortal({ onNavigateHome }) {
                   compact
                   entityId={editingMediaProduct.id}
                   entityType="PRODUCT_PRIMARY"
-                  label="Upload Primary Image to S3"
+                  label="Upload Primary Image to R2"
                   onUploaded={(res) => {
                     if (res?.publicUrl) {
                       setEditingMediaProduct((prev) => ({
@@ -1198,7 +1200,7 @@ export default function MediaManagerPortal({ onNavigateHome }) {
                     required
                     value={editingMediaProduct.image || ''}
                     onChange={(e) => setEditingMediaProduct({ ...editingMediaProduct, image: e.target.value })}
-                    placeholder="https://<bucket>.s3... or /product_media/..."
+                    placeholder="https://media.goodbee.in/... or /product_media/..."
                     className="flex-1 px-3.5 py-2.5 text-xs rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-[#5B0868]"
                   />
                   {editingMediaProduct.image && (
@@ -1215,7 +1217,7 @@ export default function MediaManagerPortal({ onNavigateHome }) {
               {s3Assets.filter((a) => !a.isPrivate && a.mimeType?.startsWith('image/')).length > 0 && (
                 <div>
                   <span className="block text-xs font-bold text-[#5B0868] mb-2">
-                    Pick From Your AWS S3 Uploaded Images:
+                    Pick From Your Cloudflare R2 Uploaded Images:
                   </span>
                   <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 max-h-36 overflow-y-auto p-2 bg-purple-50/40 rounded-2xl border border-purple-200">
                     {s3Assets
@@ -1275,7 +1277,7 @@ export default function MediaManagerPortal({ onNavigateHome }) {
                       compact
                       entityId={`${editingMediaProduct.id}-gallery`}
                       entityType="PRODUCT_GALLERY"
-                      label="Upload Gallery Photos to S3"
+                      label="Upload Gallery Photos to R2"
                       onUploaded={(results) => {
                         const urls = (Array.isArray(results) ? results : [results])
                           .map((r) => r?.publicUrl)

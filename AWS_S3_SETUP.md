@@ -1,6 +1,9 @@
-# AWS S3 Media & Document Storage Setup Guide (Good Bee)
+# AWS S3 Media & Document Storage Setup Guide (Legacy — Replaced by Cloudflare R2)
 
-Good Bee uses **AWS S3** with direct browser-to-S3 presigned uploads (`PutObjectCommand`) and split public/private prefixes:
+> [!NOTE]
+> Good Bee object storage has been migrated to **Cloudflare R2** for zero-egress economics. Follow [CLOUDFLARE_R2_SETUP.md](./CLOUDFLARE_R2_SETUP.md) for active setup and migration instructions. (Legacy `AWS_*` env vars remain backward-compatible if `STORAGE_PROVIDER=s3`.)
+
+Good Bee originally used **AWS S3** with direct browser-to-S3 presigned uploads (`PutObjectCommand`) and split public/private prefixes:
 - `public/*` — Product images, galleries, brand logos, hero banners, Reels MP4 videos, and Producer field/facility media (publicly readable over HTTPS / CloudFront).
 - `private/*` — Producer Certificates of Analysis (COA PDFs), GC-MS lab scans, and sensitive order documents (locked down; opened only via short-lived 5-minute presigned `GetObjectCommand` URLs from `/api/v1/storage/presign-download`).
 

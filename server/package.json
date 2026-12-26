@@ -8,10 +8,12 @@
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
     "seed": "node src/seed/seed.js",
+    "migrate:r2": "node src/scripts/migrateMediaToS3.js",
     "migrate:s3": "node src/scripts/migrateMediaToS3.js",
     "test:razorpay": "node --import ./tests/preload_test_env.js --test tests/razorpay.test.js",
     "test:p0": "node --import ./tests/preload_test_env.js --test tests/p0_security.test.js",
-    "test": "node --import ./tests/preload_test_env.js --test tests/razorpay.test.js tests/p0_security.test.js"
+    "test:r2": "node --import ./tests/preload_test_env.js --test tests/storage_r2.test.js",
+    "test": "node --import ./tests/preload_test_env.js --test tests/razorpay.test.js tests/p0_security.test.js tests/storage_r2.test.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1189.0",

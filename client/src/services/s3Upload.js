@@ -1,7 +1,7 @@
 export async function getStorageStatus() {
   const res = await fetch('/api/v1/storage/status');
   if (!res.ok) {
-    throw new Error('Failed to check S3 storage status');
+    throw new Error('Failed to check object storage status');
   }
   return res.json();
 }
@@ -13,7 +13,7 @@ export async function listS3Assets({ scope = '', token } = {}) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data.error || 'Failed to load S3 media library');
+    throw new Error(data.error || 'Failed to load media library');
   }
   return data.assets || [];
 }
@@ -25,7 +25,7 @@ export async function deleteS3Asset(id, token) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data.error || 'Failed to delete S3 asset');
+    throw new Error(data.error || 'Failed to delete asset');
   }
   return data;
 }
@@ -64,12 +64,12 @@ function putFileWithProgress(uploadUrl, file, requiredHeaders = {}, onProgress) 
         onProgress?.(100);
         resolve();
       } else {
-        reject(new Error(`S3 upload failed with HTTP ${xhr.status}. Check bucket CORS settings.`));
+        reject(new Error(`Storage upload failed with HTTP ${xhr.status}. Check R2 bucket CORS settings.`));
       }
     };
 
     xhr.onerror = () => {
-      reject(new Error('Network error uploading directly to AWS S3. Verify S3 CORS allows PUT from this origin.'));
+      reject(new Error('Network error uploading directly to Cloudflare R2. Verify R2 CORS allows PUT from this origin.'));
     };
 
     xhr.send(file);
@@ -85,7 +85,7 @@ export async function uploadFileToS3({
   onProgress
 }) {
   if (!file) throw new Error('No file selected for upload.');
-  if (!token) throw new Error('Authentication required to upload files to S3.');
+  if (!token) throw new Error('Authentication required to upload files.');
 
   const contentType = file.type || (file.name?.endsWith('.pdf') ? 'application/pdf' : 'application/octet-stream');
 
@@ -107,10 +107,10 @@ export async function uploadFileToS3({
 
   const presignData = await presignRes.json().catch(() => ({}));
   if (!presignRes.ok || !presignData.uploadUrl) {
-    throw new Error(presignData.error || 'Could not initialize S3 upload');
+    throw new Error(presignData.error || 'Could not initialize Cloudflare R2 upload');
   }
 
-  // 2. Upload binary directly from browser to AWS S3
+  // 2. Upload binary directly from browser to Cloudflare R2 / S3-compatible bucket
   await putFileWithProgress(
     presignData.uploadUrl,
     file,
@@ -138,7 +138,7 @@ export async function uploadFileToS3({
 
   const confirmData = await confirmRes.json().catch(() => ({}));
   if (!confirmRes.ok) {
-    throw new Error(confirmData.error || 'Uploaded to S3, but failed to register metadata.');
+    throw new Error(confirmData.error || 'Uploaded to R2, but failed to register metadata.');
   }
 
   return {
@@ -148,3 +148,7 @@ export async function uploadFileToS3({
     asset: confirmData.asset || null
   };
 }
+
+export const listStorageAssets = listS3Assets;
+export const deleteStorageAsset = deleteS3Asset;
+export const uploadFileToStorage = uploadFileToS3;

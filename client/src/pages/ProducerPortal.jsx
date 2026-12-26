@@ -1742,7 +1742,7 @@ Authorized Signatory: Good Bee Finance & Vendor Settlement Desk
                 {/* Primary Product / Batch Photo S3 Upload */}
                 <div className="sm:col-span-2 p-3.5 bg-white rounded-2xl border border-brand-gold/25 space-y-2.5">
                   <span className="font-bold text-[11px] text-brand-charcoal flex items-center gap-1.5">
-                    <Camera className="w-3.5 h-3.5 text-[#5B0868]" /> Primary Product / Batch Photo (AWS S3)
+                    <Camera className="w-3.5 h-3.5 text-[#5B0868]" /> Primary Product / Batch Photo (Cloudflare R2)
                   </span>
                   <S3MediaUploader
                     token={token}
@@ -1751,7 +1751,7 @@ Authorized Signatory: Good Bee Finance & Vendor Settlement Desk
                     compact
                     entityId={form.lotNumber}
                     entityType="SUBMISSION_IMAGE"
-                    label="Upload Primary Photo to S3"
+                    label="Upload Primary Photo to R2"
                     onUploaded={(res) => {
                       if (res?.publicUrl) setForm((prev) => ({ ...prev, image: res.publicUrl }));
                     }}
@@ -1768,7 +1768,7 @@ Authorized Signatory: Good Bee Finance & Vendor Settlement Desk
                       type="url"
                       value={form.image}
                       onChange={(e) => setForm({ ...form, image: e.target.value })}
-                      placeholder="Primary product image URL (auto-filled after S3 upload)"
+                      placeholder="Primary product image URL (auto-filled after R2 upload)"
                       className="flex-1 p-2 bg-brand-cream/30 border border-brand-gold/20 rounded-lg text-xs font-mono"
                     />
                   </div>
@@ -1807,7 +1807,7 @@ Authorized Signatory: Good Bee Finance & Vendor Settlement Desk
                         compact
                         entityId={form.lotNumber}
                         entityType="FIELD_PHOTO"
-                        label="Upload Field Photos to S3"
+                        label="Upload Field Photos to R2"
                         onUploaded={(results) => {
                           const urls = (Array.isArray(results) ? results : [results])
                             .map((r) => r?.publicUrl)
@@ -1898,7 +1898,7 @@ Authorized Signatory: Good Bee Finance & Vendor Settlement Desk
                         compact
                         entityId={form.lotNumber}
                         entityType="FACILITY_PHOTO"
-                        label="Upload Unit Photos to S3"
+                        label="Upload Unit Photos to R2"
                         onUploaded={(results) => {
                           const urls = (Array.isArray(results) ? results : [results])
                             .map((r) => r?.publicUrl)
@@ -1970,7 +1970,7 @@ Authorized Signatory: Good Bee Finance & Vendor Settlement Desk
                   {/* Field / Unit Video Links + S3 Video Upload */}
                   <div className="p-3.5 bg-white rounded-2xl border border-brand-gold/25 space-y-2">
                     <span className="font-bold text-[11px] text-brand-charcoal flex items-center gap-1.5">
-                      <Video className="w-3.5 h-3.5 text-red-600" /> Farm / Processing Video (Upload MP4/WebM to S3 or Paste URL)
+                      <Video className="w-3.5 h-3.5 text-red-600" /> Farm / Processing Video (Upload MP4/WebM to R2 or Paste URL)
                     </span>
                     <S3MediaUploader
                       token={token}
@@ -1979,7 +1979,7 @@ Authorized Signatory: Good Bee Finance & Vendor Settlement Desk
                       compact
                       entityId={form.lotNumber}
                       entityType="FIELD_VIDEO"
-                      label="Upload Walkthrough Video to S3"
+                      label="Upload Walkthrough Video to R2"
                       onUploaded={(res) => {
                         if (res?.publicUrl) {
                           setForm((prev) => ({ ...prev, fieldVideos: [...prev.fieldVideos, res.publicUrl] }));
@@ -2033,7 +2033,7 @@ Authorized Signatory: Good Bee Finance & Vendor Settlement Desk
                   <div className="flex items-center gap-2">
                     <FileText className="w-4 h-4 text-[#5B0868]" />
                     <span className="font-serif font-bold text-sm text-brand-charcoal">
-                      Laboratory COA &amp; GC-MS Purity Reports (Private AWS S3 Vault)
+                      Laboratory COA &amp; GC-MS Purity Reports (Private Cloudflare R2 Vault)
                     </span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2049,7 +2049,7 @@ Authorized Signatory: Good Bee Finance & Vendor Settlement Desk
                         isPrivate
                         entityId={form.lotNumber}
                         entityType="PRODUCER_COA"
-                        label={form.certOfAnalysisUrl ? 'Replace COA File' : 'Upload COA to Private S3'}
+                        label={form.certOfAnalysisUrl ? 'Replace COA File' : 'Upload COA to Private R2'}
                         onUploaded={(res) => {
                           if (res?.key) {
                             setForm((prev) => ({ ...prev, certOfAnalysisUrl: res.key }));
@@ -2086,7 +2086,7 @@ Authorized Signatory: Good Bee Finance & Vendor Settlement Desk
                         isPrivate
                         entityId={form.lotNumber}
                         entityType="PRODUCER_GCMS"
-                        label={form.gcMsReportUrl ? 'Replace GC-MS File' : 'Upload GC-MS to Private S3'}
+                        label={form.gcMsReportUrl ? 'Replace GC-MS File' : 'Upload GC-MS to Private R2'}
                         onUploaded={(res) => {
                           if (res?.key) {
                             setForm((prev) => ({ ...prev, gcMsReportUrl: res.key }));

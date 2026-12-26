@@ -4,11 +4,13 @@ import dotenv from 'dotenv';
 import { fileURLToPath } from 'url';
 import {
   isS3Configured,
+  getStorageProvider,
+  getStorageProviderLabel,
   getPublicBaseUrl,
   uploadBufferToS3,
   objectExistsInS3,
   buildPublicUrl,
-  resolvePublicAssetUrl
+  rewriteLegacyMediaUrl
 } from '../services/s3Service.js';
 import { initPostgres, isConnected, query, getPool } from '../db/pg.js';
 import { createMediaAsset } from '../db/repo.js';
@@ -54,19 +56,25 @@ function getMimeType(filePath) {
 
 function parseArgs(argv) {
   const flags = new Set(argv);
+  const replaceArg = argv.find((a) => a.startsWith('--replace-base='));
   return {
     dryRun: flags.has('--dry-run'),
     skipExisting: flags.has('--skip-existing'),
-    rewriteDb: flags.has('--rewrite-db'),
+    rewriteDb: flags.has('--rewrite-db') || flags.has('--rewrite-db-only'),
+    rewriteDbOnly: flags.has('--rewrite-db-only'),
+    rewriteFromS3: flags.has('--rewrite-from-s3'),
+    replaceBase: replaceArg ? replaceArg.slice('--replace-base='.length).trim() : '',
     includeRawMedia: flags.has('--include-raw-media')
   };
 }
 
-async function rewriteDatabaseMediaUrls() {
+async function rewriteDatabaseMediaUrls(rewriteOpts = {}) {
   if (!isConnected()) {
     console.warn('⚠️  [DB Rewrite] DATABASE_URL not connected; skipping database rewrite.');
     return;
   }
+
+  const rewrite = (val) => rewriteLegacyMediaUrl(val, rewriteOpts);
 
   const prodRes = await query('SELECT id, image, gallery, field_photos, field_videos, processing_unit_photos FROM products');
   let productsUpdated = 0;
@@ -84,11 +92,11 @@ async function rewriteDatabaseMediaUrls() {
       return [];
     };
 
-    const nextImage = resolvePublicAssetUrl(row.image);
-    const nextGallery = parseArr(row.gallery).map(resolvePublicAssetUrl);
-    const nextFieldPhotos = parseArr(row.field_photos).map(resolvePublicAssetUrl);
-    const nextFieldVideos = parseArr(row.field_videos).map(resolvePublicAssetUrl);
-    const nextUnitPhotos = parseArr(row.processing_unit_photos).map(resolvePublicAssetUrl);
+    const nextImage = rewrite(row.image);
+    const nextGallery = parseArr(row.gallery).map(rewrite);
+    const nextFieldPhotos = parseArr(row.field_photos).map(rewrite);
+    const nextFieldVideos = parseArr(row.field_videos).map(rewrite);
+    const nextUnitPhotos = parseArr(row.processing_unit_photos).map(rewrite);
 
     await query(
       `UPDATE products SET
@@ -136,11 +144,11 @@ async function rewriteDatabaseMediaUrls() {
         updated_at = CURRENT_TIMESTAMP
       WHERE id = $6`,
       [
-        resolvePublicAssetUrl(row.image),
-        JSON.stringify(parseArr(row.gallery).map(resolvePublicAssetUrl)),
-        JSON.stringify(parseArr(row.field_photos).map(resolvePublicAssetUrl)),
-        JSON.stringify(parseArr(row.field_videos).map(resolvePublicAssetUrl)),
-        JSON.stringify(parseArr(row.processing_unit_photos).map(resolvePublicAssetUrl)),
+        rewrite(row.image),
+        JSON.stringify(parseArr(row.gallery).map(rewrite)),
+        JSON.stringify(parseArr(row.field_photos).map(rewrite)),
+        JSON.stringify(parseArr(row.field_videos).map(rewrite)),
+        JSON.stringify(parseArr(row.processing_unit_photos).map(rewrite)),
         row.id
       ]
     );
@@ -148,7 +156,7 @@ async function rewriteDatabaseMediaUrls() {
   }
 
   const walkJsonMedia = (val) => {
-    if (typeof val === 'string') return resolvePublicAssetUrl(val);
+    if (typeof val === 'string') return rewrite(val);
     if (Array.isArray(val)) return val.map(walkJsonMedia);
     if (val && typeof val === 'object') {
       const next = {};
@@ -171,7 +179,17 @@ async function rewriteDatabaseMediaUrls() {
     siteUpdated += 1;
   }
 
-  console.log(`✅ [DB Rewrite] Updated ${productsUpdated} products, ${subsUpdated} supplier submissions, and ${siteUpdated} site_content rows to S3 URLs.`);
+  const assetsRes = await query('SELECT id, s3_key, is_private FROM media_assets WHERE is_private = FALSE');
+  let assetsUpdated = 0;
+  for (const row of assetsRes.rows) {
+    const nextPublicUrl = buildPublicUrl(row.s3_key);
+    await query('UPDATE media_assets SET public_url = $1 WHERE id = $2', [nextPublicUrl, row.id]);
+    assetsUpdated += 1;
+  }
+
+  console.log(
+    `✅ [DB Rewrite] Updated ${productsUpdated} products, ${subsUpdated} supplier submissions, ${siteUpdated} site_content rows, and ${assetsUpdated} public media_assets rows.`
+  );
 }
 
 async function main() {
@@ -221,18 +239,41 @@ async function main() {
   const totalMB = (queue.reduce((s, f) => s + f.sizeBytes, 0) / (1024 * 1024)).toFixed(2);
   console.log(`\n📦 Found ${queue.length} media files (${totalMB} MB) to migrate.`);
 
+  const provider = getStorageProvider();
+  const providerLabel = getStorageProviderLabel();
+
   if (opts.dryRun) {
-    const previewBase = getPublicBaseUrl() || 'https://<AWS_S3_BUCKET>.s3.<AWS_REGION>.amazonaws.com';
+    const previewBase =
+      getPublicBaseUrl() ||
+      (provider === 'CLOUDFLARE_R2'
+        ? 'https://<R2_PUBLIC_BASE_URL>'
+        : 'https://<AWS_S3_BUCKET>.s3.<AWS_REGION>.amazonaws.com');
     for (const item of queue) {
       console.log(`  [DRY RUN] ${item.scope.padEnd(14)} ${(item.sizeBytes / 1024).toFixed(1).padStart(7)} KB -> ${previewBase}/${item.key}`);
     }
-    console.log('\nDry run complete. Run without --dry-run once AWS S3 env vars are set.');
+    console.log(`\nDry run complete. Run without --dry-run once ${providerLabel} env vars are set.`);
+    return;
+  }
+
+  if (opts.rewriteDbOnly) {
+    if (!getPublicBaseUrl()) {
+      console.error('\n❌ Set R2_PUBLIC_BASE_URL (or AWS_S3_PUBLIC_BASE_URL) in server/.env before running --rewrite-db-only.');
+      process.exitCode = 1;
+      return;
+    }
+    await initPostgres().catch(() => false);
+    await rewriteDatabaseMediaUrls({
+      rewriteFromS3: opts.rewriteFromS3,
+      replaceBase: opts.replaceBase
+    });
+    const pool = getPool();
+    if (pool) await pool.end().catch(() => {});
     return;
   }
 
   if (!isS3Configured()) {
     console.error(
-      '\n❌ AWS S3 is not configured. Set AWS_REGION, AWS_S3_BUCKET, AWS_ACCESS_KEY_ID, and AWS_SECRET_ACCESS_KEY in server/.env first.'
+      '\n❌ Object storage is not configured. Set R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID, and R2_SECRET_ACCESS_KEY (or AWS S3 credentials) in server/.env first.'
     );
     process.exitCode = 1;
     return;
@@ -284,7 +325,7 @@ async function main() {
         isPrivate: false,
         originalFilename: item.filename,
         uploadedByUserId: null,
-        uploadedByName: 'S3 Migration Script',
+        uploadedByName: `${providerLabel} Migration Script`,
         uploadedByRole: 'ADMIN',
         entityType: 'MIGRATION',
         entityId: item.scope
@@ -294,18 +335,25 @@ async function main() {
   }
 
   if (opts.rewriteDb) {
-    await rewriteDatabaseMediaUrls();
+    await rewriteDatabaseMediaUrls({
+      rewriteFromS3: opts.rewriteFromS3,
+      replaceBase: opts.replaceBase
+    });
   }
 
   const pool = getPool();
   if (pool) await pool.end().catch(() => {});
 
-  console.log(`\n🎉 S3 Migration Complete! Uploaded: ${uploaded}, Skipped: ${skipped}, DB Indexed: ${indexed}`);
-  console.log(`   Public Base URL: ${getPublicBaseUrl()}`);
-  console.log(`   Set VITE_MEDIA_BASE_URL=${getPublicBaseUrl()} in client/.env & Vercel/Netlify.\n`);
+  console.log(`\n🎉 ${providerLabel} Migration Complete! Uploaded: ${uploaded}, Skipped: ${skipped}, DB Indexed: ${indexed}`);
+  if (getPublicBaseUrl()) {
+    console.log(`   Public Base URL: ${getPublicBaseUrl()}`);
+    console.log(`   Set VITE_MEDIA_BASE_URL=${getPublicBaseUrl()} in client/.env & Vercel/Netlify.\n`);
+  } else {
+    console.log('   Note: R2_PUBLIC_BASE_URL is not set yet; set it once your Custom Domain or r2.dev URL is enabled.\n');
+  }
 }
 
 main().catch((err) => {
-  console.error('❌ S3 Migration Failed:', err);
+  console.error('❌ Storage Migration Failed:', err);
   process.exit(1);
 });

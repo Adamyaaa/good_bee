@@ -9,8 +9,8 @@ export default function S3MediaUploader({
   multiple = false,
   entityId = '',
   entityType = '',
-  label = 'Upload to AWS S3',
-  helperText = 'Direct encrypted upload to S3',
+  label = 'Upload to Cloudflare R2',
+  helperText = 'Direct encrypted upload to Cloudflare R2',
   compact = false,
   isPrivate = false,
   onUploaded
@@ -50,8 +50,8 @@ export default function S3MediaUploader({
 
       setDoneMsg(
         files.length === 1
-          ? `Uploaded "${files[0].name}" to S3`
-          : `Uploaded ${files.length} files to S3`
+          ? `Uploaded "${files[0].name}" to R2`
+          : `Uploaded ${files.length} files to R2`
       );
       setTimeout(() => setDoneMsg(''), 3500);
 
@@ -59,7 +59,7 @@ export default function S3MediaUploader({
         onUploaded(multiple ? uploaded : uploaded[0]);
       }
     } catch (err) {
-      setError(err.message || 'Upload to AWS S3 failed');
+      setError(err.message || 'Upload to Cloudflare R2 failed');
     } finally {
       setUploading(false);
       setProgress(0);
@@ -99,7 +99,7 @@ export default function S3MediaUploader({
           </button>
           {isPrivate && (
             <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-              <Lock className="w-3 h-3" /> Private S3 Vault
+              <Lock className="w-3 h-3" /> Private R2 Vault
             </span>
           )}
           {doneMsg && (
@@ -150,7 +150,7 @@ export default function S3MediaUploader({
           {uploading ? (
             <>
               <Loader2 className="w-5 h-5 text-[#5B0868] animate-spin" />
-              <p className="text-xs font-bold text-[#5B0868]">Uploading directly to AWS S3 ({progress}%)...</p>
+              <p className="text-xs font-bold text-[#5B0868]">Uploading directly to Cloudflare R2 ({progress}%)...</p>
               <div className="w-48 h-1.5 bg-gray-200 rounded-full overflow-hidden mt-1">
                 <div
                   className="h-full bg-[#5B0868] transition-all duration-200"

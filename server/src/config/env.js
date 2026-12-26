@@ -2,6 +2,8 @@ import crypto from 'crypto';
 
 const LEGACY_DEV_JWT_SECRET = 'goodbee_secret_luxury_token_key_2026';
 const DEFAULT_PROD_ORIGINS = [
+  'https://goodbee.online',
+  'https://www.goodbee.online',
   'https://good-bee.vercel.app',
   'https://goodbee.in',
   'https://www.goodbee.in'

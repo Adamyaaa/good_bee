@@ -2289,7 +2289,7 @@ export default function AdminDashboard({ onNavigateHome }) {
                       value={siteContent.websiteUrl || ''}
                       onChange={(e) => setSiteContent({ ...siteContent, websiteUrl: e.target.value })}
                       className="w-full p-2.5 bg-white border border-gray-200 rounded-xl text-gray-900 font-mono"
-                      placeholder="https://good-bee.vercel.app"
+                      placeholder="https://goodbee.online"
                     />
                   </div>
 
@@ -2664,14 +2664,14 @@ export default function AdminDashboard({ onNavigateHome }) {
                 </div>
               </div>
 
-              {/* Image Picker + Direct AWS S3 Upload */}
+              {/* Image Picker + Direct Cloudflare R2 Upload */}
               <div className="p-3.5 bg-white rounded-xl border border-gray-200 space-y-3">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <label className="text-gray-600 font-medium flex items-center gap-1.5">
                     <ImageIcon className="w-4 h-4 text-[#5B0868]" />
-                    <span>Product Imagery (AWS S3 / Preset)</span>
+                    <span>Product Imagery (Cloudflare R2 / Preset)</span>
                   </label>
-                  <span className="text-[10px] text-gray-400">Upload file directly to S3, pick preset, or paste URL</span>
+                  <span className="text-[10px] text-gray-400">Upload file directly to R2, pick preset, or paste URL</span>
                 </div>
 
                 <S3MediaUploader
@@ -2681,7 +2681,7 @@ export default function AdminDashboard({ onNavigateHome }) {
                   compact
                   entityId={activeProductForm.id || 'admin-catalog'}
                   entityType="PRODUCT"
-                  label="Upload Photo to S3"
+                  label="Upload Photo to R2"
                   onUploaded={(res) => {
                     if (res?.publicUrl) {
                       setActiveProductForm((prev) => ({ ...prev, image: res.publicUrl }));
@@ -2713,7 +2713,7 @@ export default function AdminDashboard({ onNavigateHome }) {
                       type="text"
                       value={activeProductForm.image}
                       onChange={(e) => setActiveProductForm({ ...activeProductForm, image: e.target.value })}
-                      placeholder="https://<bucket>.s3... or /product_media/..."
+                      placeholder="https://media.goodbee.in/... or /product_media/..."
                       className="w-full p-2 bg-gray-50 border border-gray-200 rounded-lg text-gray-600 text-xs font-mono"
                     />
                   </div>

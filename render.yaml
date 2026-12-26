@@ -12,22 +12,26 @@ services:
       - key: PORT
         value: 5000
       - key: CORS_ORIGIN
-        value: "https://good-bee.vercel.app"
+        value: "https://goodbee.online,https://www.goodbee.online,https://good-bee.vercel.app"
       - key: DATABASE_SSL
         value: "true"
       - key: JWT_SECRET
         generateValue: true
       - key: DATABASE_URL
         sync: false
-      - key: AWS_REGION
-        value: ap-southeast-2
-      - key: AWS_S3_BUCKET
+      - key: STORAGE_PROVIDER
+        value: r2
+      - key: R2_ACCOUNT_ID
         sync: false
-      - key: AWS_ACCESS_KEY_ID
+      - key: R2_BUCKET
         sync: false
-      - key: AWS_SECRET_ACCESS_KEY
+      - key: R2_PRIVATE_BUCKET
         sync: false
-      - key: AWS_S3_PUBLIC_BASE_URL
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_PUBLIC_BASE_URL
         sync: false
       - key: RAZORPAY_KEY_ID
         sync: false

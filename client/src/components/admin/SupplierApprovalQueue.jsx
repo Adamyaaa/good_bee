@@ -111,7 +111,7 @@ export default function SupplierApprovalQueue({
       const signedUrl = await getPresignedDownloadUrl(keyOrUrl, token, filename);
       window.open(signedUrl, '_blank', 'noopener,noreferrer');
     } catch (err) {
-      alert(err.message || 'Unable to unlock private S3 document.');
+      alert(err.message || 'Unable to unlock private document.');
     }
   };
 
@@ -576,11 +576,11 @@ export default function SupplierApprovalQueue({
               </div>
             )}
 
-            {/* Private Lab COA / GC-MS S3 Documents */}
+            {/* Private Lab COA / GC-MS R2 Documents */}
             {(selectedSub.certOfAnalysisUrl || selectedSub.gcMsReportUrl) && (
               <div className="space-y-2 pt-3 border-t border-gray-200">
                 <span className="font-bold uppercase tracking-wider text-gray-800 flex items-center gap-1.5 text-[11px]">
-                  <FileText className="w-3.5 h-3.5 text-[#5B0868]" /> Private Laboratory Documents (S3 Vault)
+                  <FileText className="w-3.5 h-3.5 text-[#5B0868]" /> Private Laboratory Documents (R2 Vault)
                 </span>
                 <div className="flex flex-wrap gap-2">
                   {selectedSub.certOfAnalysisUrl && (
