@@ -249,6 +249,7 @@ export default function AdminDashboard({ onNavigateHome }) {
   const [reconcilingOrderId, setReconcilingOrderId] = useState(null);
   const [refundingOrderId, setRefundingOrderId] = useState(null);
   const [confirmingQrOrderId, setConfirmingQrOrderId] = useState(null);
+  const [shippingBusyOrderId, setShippingBusyOrderId] = useState(null);
 
   useEffect(() => {
     loadAllAdminData();
@@ -483,6 +484,36 @@ export default function AdminDashboard({ onNavigateHome }) {
       setTimeout(() => setActionSuccess(''), 5000);
     } finally {
       setConfirmingQrOrderId(null);
+    }
+  };
+
+  const handleShipmentAction = async (orderId, action, body = null) => {
+    setShippingBusyOrderId(orderId);
+    try {
+      const isLabel = action === 'label';
+      const res = await fetch(`/api/v1/admin/orders/${orderId}/shipment/${action}`, {
+        method: isLabel ? 'GET' : 'POST',
+        headers: {
+          ...(isLabel ? {} : { 'Content-Type': 'application/json' }),
+          Authorization: `Bearer ${token}`
+        },
+        ...(isLabel || !body ? {} : { body: JSON.stringify(body) })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Failed to run shipping action (${action}).`);
+      if (isLabel && data.labelUrl) {
+        window.open(data.labelUrl, '_blank', 'noopener,noreferrer');
+        setActionSuccess(`Opened shipping label for Order #${orderId}.`);
+      } else {
+        setActionSuccess(data.message || `Shipment updated for Order #${orderId}.`);
+      }
+      setTimeout(() => setActionSuccess(''), 5000);
+      loadAllAdminData();
+    } catch (err) {
+      setActionSuccess(`Shipping error: ${err.message}`);
+      setTimeout(() => setActionSuccess(''), 5000);
+    } finally {
+      setShippingBusyOrderId(null);
     }
   };
 
@@ -1146,12 +1177,15 @@ export default function AdminDashboard({ onNavigateHome }) {
                                 : String(ord.shippingAddress || 'Address on file')}
                             </span>
                           </p>
-                          {(ord.razorpayOrderId || ord.razorpayPaymentId || ord.upiRef || ord.refundId) && (
+                          {(ord.razorpayOrderId || ord.razorpayPaymentId || ord.upiRef || ord.refundId || ord.awbCode || ord.shippingStatus) && (
                             <div className="pt-1.5 border-t border-gray-200 text-[10px] font-mono text-gray-600 space-y-0.5">
                               {ord.razorpayOrderId && <p>RZP Order: {ord.razorpayOrderId}</p>}
                               {ord.razorpayPaymentId && <p>RZP Payment: {ord.razorpayPaymentId}</p>}
                               {ord.upiRef && <p className="text-amber-800">UPI UTR: {ord.upiRef}</p>}
                               {ord.refundId && <p className="text-rose-700">Refund: {ord.refundId} ({ord.refundStatus})</p>}
+                              {ord.courierName && <p className="text-emerald-800">Courier: {ord.courierName}</p>}
+                              {ord.awbCode && <p className="text-emerald-800">AWB: {ord.awbCode}</p>}
+                              {ord.shippingStatus && <p>Dispatch: {ord.shippingStatus}</p>}
                             </div>
                           )}
 
@@ -1282,6 +1316,65 @@ export default function AdminDashboard({ onNavigateHome }) {
                                 >
                                   Reject UTR
                                 </button>
+                              </div>
+                            )}
+
+                            {/* Courier Dispatch (behind-the-scenes fulfillment) */}
+                            {ord.status !== 'CANCELLED' && (
+                              <div className="pt-2 border-t border-gray-200 space-y-1.5">
+                                <span className="text-[10px] uppercase font-mono text-gray-500 block font-bold">
+                                  Courier Dispatch:
+                                </span>
+                                {!ord.shippingShipmentId && ord.status !== 'DELIVERED' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleShipmentAction(ord.id, 'create', { assignAwb: false })}
+                                    disabled={shippingBusyOrderId === ord.id}
+                                    className="w-full py-1.5 px-2 rounded-lg text-[11px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition-colors cursor-pointer disabled:opacity-50"
+                                  >
+                                    {shippingBusyOrderId === ord.id ? 'Working...' : 'Book Shipment'}
+                                  </button>
+                                )}
+                                {ord.shippingShipmentId && !ord.awbCode && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleShipmentAction(ord.id, 'awb')}
+                                    disabled={shippingBusyOrderId === ord.id}
+                                    className="w-full py-1.5 px-2 rounded-lg text-[11px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition-colors cursor-pointer disabled:opacity-50"
+                                  >
+                                    {shippingBusyOrderId === ord.id ? 'Assigning...' : 'Assign Courier & AWB'}
+                                  </button>
+                                )}
+                                {ord.awbCode && (
+                                  <div className="grid grid-cols-2 gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleShipmentAction(ord.id, 'sync')}
+                                      disabled={shippingBusyOrderId === ord.id}
+                                      className="py-1.5 px-2 rounded-lg text-[11px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition-colors cursor-pointer disabled:opacity-50"
+                                    >
+                                      Sync Status
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleShipmentAction(ord.id, 'label')}
+                                      disabled={shippingBusyOrderId === ord.id}
+                                      className="py-1.5 px-2 rounded-lg text-[11px] font-bold bg-gray-100 hover:bg-gray-200 text-gray-800 border border-gray-300 transition-colors cursor-pointer disabled:opacity-50"
+                                    >
+                                      Label PDF
+                                    </button>
+                                  </div>
+                                )}
+                                {ord.shippingOrderId && ord.status !== 'DELIVERED' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleShipmentAction(ord.id, 'cancel')}
+                                    disabled={shippingBusyOrderId === ord.id}
+                                    className="w-full py-1 text-[10px] text-rose-700 hover:underline cursor-pointer disabled:opacity-50"
+                                  >
+                                    Cancel Booking
+                                  </button>
+                                )}
                               </div>
                             )}
                           </div>

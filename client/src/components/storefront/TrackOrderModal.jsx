@@ -34,22 +34,38 @@ export default function TrackOrderModal({ isOpen, onClose }) {
       ? 'Cash on Delivery Selected'
       : 'Payment Pending';
 
+    const isCancelled = status === 'CANCELLED';
+    const statusLabel = isDelivered
+      ? 'Delivered'
+      : isCancelled
+      ? 'Cancelled'
+      : status === 'OUT_FOR_DELIVERY'
+      ? 'Out for Delivery'
+      : isDispatched
+      ? 'In Transit'
+      : isPaid || o.paymentMethod === 'COD' || o.paymentMethod === 'CASH_ON_DELIVERY'
+      ? 'Preparing Dispatch'
+      : 'Awaiting Payment';
+
     return {
       id: o.id,
       customerName: o.customerName || 'Valued Patron',
       customerPhone: o.customerPhone || '',
       placedAt: o.createdAt ? new Date(o.createdAt).toLocaleString('en-IN') : 'Recent',
       status,
-      courier: 'Good Bee Priority Dispatch',
-      awbNumber: o.razorpayPaymentId || o.upiRef || o.id,
-      estimatedDelivery: isDelivered ? 'Delivered' : '2–4 Business Days',
+      statusLabel,
+      courier: o.courierName || 'Good Bee Priority Dispatch',
+      awbNumber: o.awbCode || null,
+      shippingStatus: o.shippingStatus || null,
+      trackingEvents: Array.isArray(o.trackingEvents) ? o.trackingEvents : [],
+      estimatedDelivery: isDelivered ? 'Delivered' : (o.estimatedDelivery || '2–4 Business Days'),
       destination: addr,
       items: o.items || [],
       total: o.total || 0,
       steps: [
         { title: 'Order Placed & Registered', date: o.createdAt ? new Date(o.createdAt).toLocaleDateString('en-IN') : 'Confirmed', done: true },
         { title: paymentStepTitle, date: o.paidAt ? new Date(o.paidAt).toLocaleDateString('en-IN') : status, done: isPaid || o.paymentMethod === 'COD' || o.paymentMethod === 'CASH_ON_DELIVERY' },
-        { title: 'Dispatched from Good Bee Lab', date: isDispatched ? 'In Transit' : 'Preparing', done: isDispatched, active: isDispatched && !isDelivered },
+        { title: 'Dispatched from Good Bee Lab', date: isDispatched ? (o.shippingStatus || 'In Transit') : 'Preparing', done: isDispatched, active: isDispatched && !isDelivered },
         { title: 'Delivered to Destination', date: o.deliveredAt ? new Date(o.deliveredAt).toLocaleDateString('en-IN') : 'Pending', done: isDelivered }
       ]
     };
@@ -148,20 +164,8 @@ export default function TrackOrderModal({ isOpen, onClose }) {
 
           {error && <p className="text-xs text-rose-600 font-medium mt-1.5">{error}</p>}
 
-          {!trackedOrder && (
-            <div className="mt-3 flex items-center gap-2 text-xs text-brand-muted">
-              <span>Example order ID:</span>
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchQuery('GB-ORD-90821');
-                  handleTrack('GB-ORD-90821');
-                }}
-                className="text-brand-gold-dark font-semibold underline hover:text-brand-charcoal transition-colors"
-              >
-                {trackingLoading ? 'Checking...' : 'Check #GB-ORD-90821'}
-              </button>
-            </div>
+          {trackingLoading && (
+            <p className="mt-2 text-xs text-brand-muted">Looking up your shipment status...</p>
           )}
         </div>
 
@@ -177,11 +181,14 @@ export default function TrackOrderModal({ isOpen, onClose }) {
                     Order #{trackedOrder.id}
                   </span>
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-emerald-800 text-white shadow-sm">
-                    In Transit
+                    {trackedOrder.statusLabel}
                   </span>
                 </div>
                 <p className="text-xs text-brand-charcoal/80 mt-1">
-                  Courier: <strong>{trackedOrder.courier}</strong> (AWB: <span className="font-mono">{trackedOrder.awbNumber}</span>)
+                  Courier: <strong>{trackedOrder.courier}</strong>
+                  {trackedOrder.awbNumber ? (
+                    <> (AWB: <span className="font-mono">{trackedOrder.awbNumber}</span>)</>
+                  ) : null}
                 </p>
               </div>
 
@@ -216,6 +223,23 @@ export default function TrackOrderModal({ isOpen, onClose }) {
                 ))}
               </div>
             </div>
+
+            {trackedOrder.trackingEvents?.length > 0 && (
+              <div className="space-y-2.5 px-2 pt-2 border-t border-brand-gold/20">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-brand-charcoal">Courier Activity Log</h4>
+                <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
+                  {trackedOrder.trackingEvents.map((ev, idx) => (
+                    <div key={idx} className="text-[11px] bg-white/80 rounded-xl border border-brand-gold/20 px-3 py-2 flex items-start justify-between gap-3">
+                      <div>
+                        <p className="font-semibold text-brand-charcoal">{ev.activity || ev.status}</p>
+                        {ev.location && <p className="text-brand-muted">{ev.location}</p>}
+                      </div>
+                      {ev.timestamp && <span className="text-[10px] font-mono text-brand-muted whitespace-nowrap">{ev.timestamp}</span>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Destination & Action */}
             <div className="p-3 bg-white rounded-xl border border-brand-gold/20 flex items-center justify-between text-xs text-brand-charcoal">

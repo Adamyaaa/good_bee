@@ -11,6 +11,7 @@ import {
   resolvePublicAssetUrl
 } from '../services/s3Service.js';
 import { getRazorpayPublicStatus } from '../services/razorpayService.js';
+import { ShippingService, getShippingAdminStatus } from '../services/shippingService.js';
 import { normalizeIndianPhone } from '../utils/phone.js';
 import {
   BRANDING_ASSETS,
@@ -141,20 +142,50 @@ router.post('/visitor-phone', optionalAuth, async (req, res, next) => {
   }
 });
 
+const pincodeCache = new Map();
+const PINCODE_CACHE_TTL_MS = 10 * 60 * 1000;
+
 // GET /api/v1/config/pincode/:pincode - Pincode delivery ETA, COD & climate recommendation
-router.get('/pincode/:pincode', (req, res) => {
+// Uses live courier serviceability silently behind the scenes when configured; falls back to static zones.
+router.get('/pincode/:pincode', async (req, res) => {
   const result = evaluatePincode(req.params.pincode);
   if (!result.valid) {
     return res.status(400).json(result);
   }
-  res.json(result);
+
+  const cached = pincodeCache.get(result.pincode);
+  if (cached && Date.now() < cached.expiresAt) {
+    return res.json(cached.payload);
+  }
+
+  let merged = result;
+  try {
+    const live = await ShippingService.checkServiceability({ deliveryPincode: result.pincode, cod: true });
+    if (live) {
+      merged = {
+        ...result,
+        serviceable: live.serviceable,
+        codAvailable: live.codAvailable,
+        city: live.city || result.city,
+        state: live.state || result.state,
+        etaDaysMin: live.etaDaysMin ?? result.etaDaysMin,
+        etaDaysMax: live.etaDaysMax ?? result.etaDaysMax,
+        etaLabel: live.serviceable ? (live.etaLabel || result.etaLabel) : 'Currently unserviceable'
+      };
+    }
+  } catch {
+    // Silent fallback to baseline estimates so storefront checkout is never disrupted
+  }
+
+  pincodeCache.set(result.pincode, { payload: merged, expiresAt: Date.now() + PINCODE_CACHE_TTL_MS });
+  res.json(merged);
 });
 
 // GET /api/v1/config/admin - Admin view of all settings
 router.get('/admin', requireAuth, requireRole([ROLES.ADMIN]), async (req, res, next) => {
   try {
     const config = await getPlatformConfig();
-    res.json({ config, razorpay: getRazorpayPublicStatus() });
+    res.json({ config, razorpay: getRazorpayPublicStatus(), shipping: getShippingAdminStatus() });
   } catch (err) {
     next(err);
   }

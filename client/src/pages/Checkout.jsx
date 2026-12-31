@@ -505,8 +505,8 @@ export default function Checkout({ onBack, onNavigateHome }) {
       customerEmail: order.customerEmail || form.email,
       placedAt: order.paidAt || new Date().toISOString(),
       status: order.orderStatus || order.status || 'PROCESSING',
-      courier: 'Blue Dart Express Priority',
-      awbNumber: order.razorpayPaymentId || order.upiRef || `BD-${Math.floor(100000000 + Math.random() * 900000000)}IN`,
+      courier: order.courierName || 'Good Bee Priority Dispatch',
+      awbNumber: order.awbCode || null,
       items: (Array.isArray(order.items) && order.items.length > 0 ? order.items : items).map((it) => ({
         productId: it.productId || it.id,
         title: it.title || it.product?.title || 'Good Bee Formulation',
@@ -579,7 +579,7 @@ ${itemsSummary}
 *TOTAL ${confirmedOrder.paymentMethod === 'COD' ? 'PAYABLE' : 'PAID'}:* ₹${confirmedOrder.total.toLocaleString('en-IN')}
 *Payment Mode:* ${paymentModeLabel}
 *Delivery Address:* ${confirmedOrder.shippingAddress.street}, ${confirmedOrder.shippingAddress.city} - ${confirmedOrder.shippingAddress.pincode}
-*Courier Partner:* Blue Dart Express Priority
+*Courier Partner:* ${confirmedOrder.courierName || 'Good Bee Priority Dispatch'}
 ━━━━━━━━━━━━━━━━━━━━
 *Status:* Batch Allocation & Laboratory Inspection in progress.
 Thank you for choosing 100% natural, research-driven skincare!`;
@@ -594,7 +594,7 @@ Thank you for choosing 100% natural, research-driven skincare!`;
 ${itemsSummary}
 
 *Order Total:* ₹${confirmedOrder.total.toLocaleString('en-IN')} [${paymentModeLabel}]
-*Priority:* Blue Dart Air Priority
+*Priority:* ${confirmedOrder.courierName || 'Standard Dispatch'}
 ━━━━━━━━━━━━━━━━━━━━
 Action: Please print lot batch certificate and initiate packaging.`;
 
@@ -1031,20 +1031,14 @@ Action: Please print lot batch certificate and initiate packaging.`;
                       <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-[#5B0868] text-white">
                         Recommended
                       </span>
-                      {razorpayConfig.loaded && razorpayConfig.configured && (
-                        <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                            razorpayConfig.mode === 'live'
-                              ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                              : 'bg-amber-100 text-amber-800 border border-amber-200'
-                          }`}
-                        >
-                          {razorpayConfig.mode === 'live' ? 'Live Mode' : 'Test Mode Active'}
+                      {razorpayConfig.loaded && razorpayConfig.configured && razorpayConfig.mode !== 'live' && (
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-amber-100 text-amber-800 border border-amber-200">
+                          Test Mode
                         </span>
                       )}
                       {razorpayConfig.loaded && !razorpayConfig.configured && (
                         <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-amber-50 text-amber-800 border border-amber-200">
-                          Credentials Pending
+                          Unavailable
                         </span>
                       )}
                     </div>
@@ -1053,7 +1047,7 @@ Action: Please print lot batch certificate and initiate packaging.`;
                     </p>
                     {razorpayConfig.loaded && !razorpayConfig.configured && (
                       <p className="text-[11px] text-amber-800 bg-amber-50/80 border border-amber-200 rounded-lg px-2.5 py-1.5 mt-2">
-                        Add <code className="font-mono font-semibold">RAZORPAY_KEY_ID</code> and <code className="font-mono font-semibold">RAZORPAY_KEY_SECRET</code> in <code className="font-mono">server/.env</code> to launch Razorpay Checkout, or choose Direct UPI QR / COD below.
+                        Online card/gateway checkout is temporarily unavailable. Please select Direct UPI QR or Cash on Delivery below.
                       </p>
                     )}
                   </div>

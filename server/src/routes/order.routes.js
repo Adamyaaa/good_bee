@@ -6,6 +6,7 @@ import {
   findOrder,
   findOrderByRazorpayOrderId,
   findOrderByRazorpayPaymentId,
+  findOrderByShippingRef,
   listCustomerOrders,
   updateOrder,
   markOrderPaidAtomically,
@@ -21,6 +22,14 @@ import {
   getRazorpayCredentials,
   verifyWebhookSignature
 } from '../services/razorpayService.js';
+import {
+  ShippingService,
+  getShippingCredentials,
+  isShippingConfigured,
+  verifyShippingWebhookToken,
+  mapCarrierStatusToOrderStatus,
+  sanitizeTrackingEvents
+} from '../services/shippingService.js';
 import { WhatsAppService } from '../services/whatsappService.js';
 import { ORDER_STATUS, ROLES } from '../config/constants.js';
 import { getCheckoutTokenSecret } from '../config/env.js';
@@ -55,8 +64,28 @@ function canAccessOrderForPayment(order, req, checkoutToken) {
 
 function sanitizeOrderResponse(order) {
   if (!order) return order;
-  const { razorpaySignature, ...safeOrder } = order;
+  const {
+    razorpaySignature,
+    shippingProvider,
+    shippingOrderId,
+    shippingShipmentId,
+    shippingLabelUrl,
+    ...safeOrder
+  } = order;
   return safeOrder;
+}
+
+async function maybeAutoCreateShipment(order) {
+  try {
+    const creds = getShippingCredentials();
+    if (!creds.autoCreate || !isShippingConfigured() || !order || order.shippingShipmentId) {
+      return;
+    }
+    const created = await ShippingService.createShipmentOrder(order);
+    await updateOrder(order.id, created);
+  } catch (err) {
+    console.warn('[Shipping] Auto-create skipped for', order?.id, '-', err.message);
+  }
 }
 
 async function deductStockForOrderOnce(order) {
@@ -153,6 +182,7 @@ router.post('/razorpay/webhook', async (req, res, next) => {
 
       if (transitionedToPaid) {
         await deductStockForOrderOnce(updated);
+        await maybeAutoCreateShipment(updated);
       }
       return res.json({ received: true, processed: true, orderId: order.id });
     }
@@ -217,6 +247,63 @@ router.post('/razorpay/webhook', async (req, res, next) => {
   }
 });
 
+// POST /api/v1/orders/shipping-webhook - White-label behind-the-scenes courier status webhook
+router.post('/shipping-webhook', async (req, res, next) => {
+  try {
+    const { webhookToken } = getShippingCredentials();
+    if (!webhookToken) {
+      return res.status(503).json({ error: 'Shipping webhook token is not configured.' });
+    }
+
+    const tokenHeader = req.get('x-api-key') || req.get('x-shipping-token') || '';
+    if (!verifyShippingWebhookToken(tokenHeader)) {
+      return res.status(401).json({ error: 'Invalid webhook authentication token.' });
+    }
+
+    const payload = req.body || {};
+    const awbCode = payload.awb || payload.awb_code || null;
+    const shipmentId = payload.shipment_id || null;
+    const orderIdRef = payload.order_id || payload.channel_order_id || null;
+
+    let order = await findOrderByShippingRef({
+      awbCode,
+      shipmentId,
+      shippingOrderId: orderIdRef
+    });
+    if (!order && orderIdRef) {
+      order = await findOrder(String(orderIdRef));
+    }
+
+    if (!order) {
+      return res.json({ received: true, ignored: true, reason: 'ORDER_NOT_FOUND' });
+    }
+
+    const rawStatus = payload.current_status || payload.shipment_status || payload.status || '';
+    const mappedOrderStatus = mapCarrierStatusToOrderStatus(rawStatus, payload.current_status_id ?? payload.shipment_status_id);
+    const scans = Array.isArray(payload.scans) ? sanitizeTrackingEvents(payload.scans) : null;
+    const nextPatch = {
+      ...(awbCode ? { awbCode: String(awbCode) } : {}),
+      ...(shipmentId ? { shippingShipmentId: String(shipmentId) } : {}),
+      ...(payload.courier_name ? { courierName: String(payload.courier_name).replace(/shiprocket/gi, 'courier partner').trim() } : {}),
+      ...(rawStatus ? { shippingStatus: String(rawStatus).replace(/shiprocket/gi, 'courier partner').trim() } : {}),
+      ...(payload.etd || payload.edd ? { estimatedDelivery: String(payload.etd || payload.edd) } : {}),
+      ...(scans && scans.length > 0 ? { trackingEvents: scans } : {})
+    };
+
+    if (mappedOrderStatus && order.orderStatus !== ORDER_STATUS.DELIVERED) {
+      nextPatch.orderStatus = mappedOrderStatus;
+      if (mappedOrderStatus === ORDER_STATUS.DELIVERED) {
+        nextPatch.deliveredAt = new Date().toISOString();
+      }
+    }
+
+    await updateOrder(order.id, nextPatch);
+    return res.json({ received: true, processed: true, orderId: order.id });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // POST /api/v1/orders - Create an order with server-trusted totals
 router.post('/', optionalAuth, async (req, res, next) => {
   try {
@@ -235,7 +322,7 @@ router.post('/', optionalAuth, async (req, res, next) => {
     if (paymentMethod === 'RAZORPAY' && !isRazorpayConfigured()) {
       return res.status(503).json({
         error:
-          'Razorpay Test/Live credentials are not configured yet. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in server/.env, or select Direct UPI QR / Cash on Delivery.',
+          'Online payment gateway is temporarily unavailable. Please select Direct UPI QR or Cash on Delivery.',
         code: 'RAZORPAY_NOT_CONFIGURED'
       });
     }
@@ -538,6 +625,7 @@ router.post('/:id/razorpay/verify', optionalAuth, async (req, res, next) => {
 
       if (transitionedToPaid) {
         await deductStockForOrderOnce(updated);
+        await maybeAutoCreateShipment(updated);
       }
 
       return res.json({
@@ -656,6 +744,7 @@ router.post('/:id/razorpay/reconcile', optionalAuth, async (req, res, next) => {
       });
       if (transitionedToPaid) {
         await deductStockForOrderOnce(updated);
+        await maybeAutoCreateShipment(updated);
       }
       return res.json({ reconciled: true, paid: true, order: sanitizeOrderResponse(updated) });
     }

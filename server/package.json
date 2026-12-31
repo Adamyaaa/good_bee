@@ -13,7 +13,8 @@
     "test:razorpay": "node --import ./tests/preload_test_env.js --test tests/razorpay.test.js",
     "test:p0": "node --import ./tests/preload_test_env.js --test tests/p0_security.test.js",
     "test:r2": "node --import ./tests/preload_test_env.js --test tests/storage_r2.test.js",
-    "test": "node --import ./tests/preload_test_env.js --test tests/razorpay.test.js tests/p0_security.test.js tests/storage_r2.test.js"
+    "test:shipping": "node --import ./tests/preload_test_env.js --test tests/shipping.test.js",
+    "test": "node --import ./tests/preload_test_env.js --test tests/razorpay.test.js tests/p0_security.test.js tests/storage_r2.test.js tests/shipping.test.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1189.0",

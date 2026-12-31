@@ -42,6 +42,7 @@ import { requireAuth, requireRole } from '../middleware/auth.js';
 import { ROLES, PRODUCT_STATUS, ORDER_STATUS } from '../config/constants.js';
 import { ELEVATABLE_ROLES, PARTNER_APPLICATION_ROLES, buildRoleElevationPatch } from '../utils/roleElevation.js';
 import { RazorpayService, isRazorpayConfigured, getRazorpayPublicStatus } from '../services/razorpayService.js';
+import { ShippingService, isShippingConfigured, getShippingAdminStatus } from '../services/shippingService.js';
 
 const router = Router();
 
@@ -90,7 +91,8 @@ router.get('/analytics', async (req, res, next) => {
       },
       recentOrders: orders.slice(0, 5),
       lowStockList: lowStockProducts,
-      razorpayStatus: getRazorpayPublicStatus()
+      razorpayStatus: getRazorpayPublicStatus(),
+      shippingStatus: getShippingAdminStatus()
     });
   } catch (err) {
     next(err);
@@ -333,11 +335,212 @@ router.put('/orders/:id/status', async (req, res, next) => {
     if (!updated) {
       return res.status(404).json({ error: 'Order not found.' });
     }
+    const { razorpaySignature, ...safeOrder } = updated;
     res.json({
-      message: `Order #${id} status updated to ${updated.status}.`,
-      order: updated
+      message: `Order #${id} status updated to ${safeOrder.status}.`,
+      order: safeOrder
     });
   } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/v1/admin/orders/:id/shipment/create - Create behind-the-scenes courier booking
+router.post('/orders/:id/shipment/create', async (req, res, next) => {
+  try {
+    if (!isShippingConfigured()) {
+      return res.status(503).json({
+        error: 'Shipping fulfillment credentials are not configured yet.',
+        code: 'SHIPPING_NOT_CONFIGURED'
+      });
+    }
+    const existing = await findOrder(req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Order not found.' });
+
+    if (existing.shippingShipmentId) {
+      const { razorpaySignature, ...safeExisting } = existing;
+      return res.json({
+        message: `Shipment already booked for Order #${existing.id}.`,
+        alreadyCreated: true,
+        order: safeExisting
+      });
+    }
+
+    const shipment = await ShippingService.createShipmentOrder(existing);
+    let patch = { ...shipment };
+
+    if (req.body?.assignAwb && shipment.shippingShipmentId) {
+      const awbInfo = await ShippingService.assignCourierAndSchedulePickup({
+        shipmentId: shipment.shippingShipmentId,
+        courierId: req.body?.courierId || null
+      });
+      patch = {
+        ...patch,
+        awbCode: awbInfo.awbCode,
+        courierName: awbInfo.courierName || patch.courierName,
+        shippingStatus: awbInfo.shippingStatus,
+        orderStatus: ORDER_STATUS.SHIPPED
+      };
+    }
+
+    const updated = await updateOrder(existing.id, patch);
+    const { razorpaySignature, ...safeOrder } = updated;
+    res.json({
+      message: patch.awbCode
+        ? `Shipment booked & courier assigned (AWB: ${patch.awbCode}) for Order #${existing.id}.`
+        : `Shipment booking created for Order #${existing.id}. Assign courier to generate AWB.`,
+      order: safeOrder
+    });
+  } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ error: err.message, code: err.code });
+    }
+    next(err);
+  }
+});
+
+// POST /api/v1/admin/orders/:id/shipment/awb - Assign courier, generate AWB & schedule pickup
+router.post('/orders/:id/shipment/awb', async (req, res, next) => {
+  try {
+    if (!isShippingConfigured()) {
+      return res.status(503).json({
+        error: 'Shipping fulfillment credentials are not configured yet.',
+        code: 'SHIPPING_NOT_CONFIGURED'
+      });
+    }
+    const existing = await findOrder(req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Order not found.' });
+    if (!existing.shippingShipmentId) {
+      return res.status(400).json({ error: 'Create the shipment booking first before assigning a courier.' });
+    }
+
+    const awbInfo = await ShippingService.assignCourierAndSchedulePickup({
+      shipmentId: existing.shippingShipmentId,
+      courierId: req.body?.courierId || null
+    });
+
+    const updated = await updateOrder(existing.id, {
+      awbCode: awbInfo.awbCode,
+      courierName: awbInfo.courierName || existing.courierName,
+      shippingStatus: awbInfo.shippingStatus,
+      orderStatus: ORDER_STATUS.SHIPPED
+    });
+    const { razorpaySignature, ...safeOrder } = updated;
+    res.json({
+      message: awbInfo.pickupScheduled
+        ? `Courier assigned (AWB: ${awbInfo.awbCode}) and pickup scheduled.`
+        : `Courier assigned (AWB: ${awbInfo.awbCode}). Schedule pickup from courier dashboard if needed.`,
+      pickupScheduled: awbInfo.pickupScheduled,
+      order: safeOrder
+    });
+  } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ error: err.message, code: err.code });
+    }
+    next(err);
+  }
+});
+
+// GET /api/v1/admin/orders/:id/shipment/label - Admin-only shipping label PDF URL
+router.get('/orders/:id/shipment/label', async (req, res, next) => {
+  try {
+    if (!isShippingConfigured()) {
+      return res.status(503).json({
+        error: 'Shipping fulfillment credentials are not configured yet.',
+        code: 'SHIPPING_NOT_CONFIGURED'
+      });
+    }
+    const existing = await findOrder(req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Order not found.' });
+    if (existing.shippingLabelUrl) {
+      return res.json({ labelUrl: existing.shippingLabelUrl });
+    }
+    const { labelUrl } = await ShippingService.generateLabel({ shipmentId: existing.shippingShipmentId });
+    await updateOrder(existing.id, { shippingLabelUrl: labelUrl });
+    res.json({ labelUrl });
+  } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ error: err.message, code: err.code });
+    }
+    next(err);
+  }
+});
+
+// POST /api/v1/admin/orders/:id/shipment/sync - Refresh live tracking status on demand
+router.post('/orders/:id/shipment/sync', async (req, res, next) => {
+  try {
+    if (!isShippingConfigured()) {
+      return res.status(503).json({
+        error: 'Shipping fulfillment credentials are not configured yet.',
+        code: 'SHIPPING_NOT_CONFIGURED'
+      });
+    }
+    const existing = await findOrder(req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Order not found.' });
+    if (!existing.awbCode) {
+      return res.status(400).json({ error: 'No AWB number is assigned to this order yet.' });
+    }
+
+    const tracking = await ShippingService.trackByAwb({ awbCode: existing.awbCode });
+    const patch = {
+      ...(tracking.courierName ? { courierName: tracking.courierName } : {}),
+      ...(tracking.shippingStatus ? { shippingStatus: tracking.shippingStatus } : {}),
+      ...(tracking.estimatedDelivery ? { estimatedDelivery: tracking.estimatedDelivery } : {}),
+      ...(tracking.trackingEvents?.length ? { trackingEvents: tracking.trackingEvents } : {})
+    };
+    if (tracking.orderStatus && existing.orderStatus !== ORDER_STATUS.DELIVERED) {
+      patch.orderStatus = tracking.orderStatus;
+      if (tracking.orderStatus === ORDER_STATUS.DELIVERED) {
+        patch.deliveredAt = new Date().toISOString();
+      }
+    }
+
+    const updated = await updateOrder(existing.id, patch);
+    const { razorpaySignature, ...safeOrder } = updated;
+    res.json({
+      message: `Tracking refreshed for Order #${existing.id}: ${tracking.shippingStatus || safeOrder.status}.`,
+      order: safeOrder
+    });
+  } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ error: err.message, code: err.code });
+    }
+    next(err);
+  }
+});
+
+// POST /api/v1/admin/orders/:id/shipment/cancel - Cancel unshipped courier booking
+router.post('/orders/:id/shipment/cancel', async (req, res, next) => {
+  try {
+    if (!isShippingConfigured()) {
+      return res.status(503).json({
+        error: 'Shipping fulfillment credentials are not configured yet.',
+        code: 'SHIPPING_NOT_CONFIGURED'
+      });
+    }
+    const existing = await findOrder(req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Order not found.' });
+    if (!existing.shippingOrderId) {
+      return res.status(400).json({ error: 'Order has no courier booking to cancel.' });
+    }
+    if (existing.orderStatus === ORDER_STATUS.DELIVERED) {
+      return res.status(400).json({ error: 'Cannot cancel a delivered shipment.' });
+    }
+
+    await ShippingService.cancelOrders({ shippingOrderIds: [existing.shippingOrderId] });
+    const updated = await updateOrder(existing.id, {
+      shippingStatus: 'CANCELLED',
+      orderStatus: ORDER_STATUS.CANCELLED
+    });
+    const { razorpaySignature, ...safeOrder } = updated;
+    res.json({
+      message: `Courier booking cancelled for Order #${existing.id}.`,
+      order: safeOrder
+    });
+  } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ error: err.message, code: err.code });
+    }
     next(err);
   }
 });

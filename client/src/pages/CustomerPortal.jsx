@@ -390,6 +390,12 @@ export default function CustomerPortal({ onNavigateHome, onBuyNow, onOpenTrackOr
                           {ord.shippingAddress.pincode ? `- ${ord.shippingAddress.pincode}` : ''}
                         </p>
                       )}
+                      {ord.awbCode && (
+                        <p className="text-[11px] font-mono text-emerald-800">
+                          {ord.courierName || 'Courier Dispatch'} • AWB: {ord.awbCode}
+                          {ord.estimatedDelivery ? ` • ETA: ${ord.estimatedDelivery}` : ''}
+                        </p>
+                      )}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-3">

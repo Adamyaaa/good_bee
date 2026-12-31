@@ -166,11 +166,22 @@ ALTER TABLE orders ADD COLUMN IF NOT EXISTS refund_id VARCHAR(128);
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS refund_status VARCHAR(64);
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS refunded_amount NUMERIC(10,2) DEFAULT 0.00;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_meta JSONB DEFAULT '{}'::jsonb;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS shipping_provider VARCHAR(32);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS shipping_order_id VARCHAR(128);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS shipping_shipment_id VARCHAR(128);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS awb_code VARCHAR(128);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS courier_name VARCHAR(128);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS shipping_status VARCHAR(64);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS shipping_label_url TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS estimated_delivery VARCHAR(64);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS tracking_events JSONB DEFAULT '[]'::jsonb;
 
 CREATE INDEX IF NOT EXISTS idx_orders_customer_email ON orders(customer_email);
 CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(order_status);
 CREATE INDEX IF NOT EXISTS idx_orders_razorpay_order_id ON orders(razorpay_order_id);
 CREATE INDEX IF NOT EXISTS idx_orders_razorpay_payment_id ON orders(razorpay_payment_id);
+CREATE INDEX IF NOT EXISTS idx_orders_awb_code ON orders(awb_code);
+CREATE INDEX IF NOT EXISTS idx_orders_shipping_shipment_id ON orders(shipping_shipment_id);
 
 -- 5.1 B2B Dealer Wholesale Purchase Orders Table
 CREATE TABLE IF NOT EXISTS dealer_orders (

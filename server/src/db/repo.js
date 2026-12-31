@@ -133,6 +133,15 @@ export function mapOrderRow(r) {
     orderStatus: status,
     status,
     shippingAddress: parseJson(r.shipping_address, {}),
+    shippingProvider: r.shipping_provider || null,
+    shippingOrderId: r.shipping_order_id || null,
+    shippingShipmentId: r.shipping_shipment_id || null,
+    awbCode: r.awb_code || null,
+    courierName: r.courier_name || null,
+    shippingStatus: r.shipping_status || null,
+    shippingLabelUrl: r.shipping_label_url || null,
+    estimatedDelivery: r.estimated_delivery || null,
+    trackingEvents: parseJson(r.tracking_events, []),
     promoterCode: r.promoter_code,
     promoterId: r.promoter_id,
     dealerId: r.dealer_id,
@@ -666,6 +675,33 @@ export async function findOrderByRazorpayPaymentId(razorpayPaymentId) {
   return store.orders.find((o) => o.razorpayPaymentId === cleanId) || null;
 }
 
+export async function findOrderByShippingRef({ awbCode = null, shipmentId = null, shippingOrderId = null } = {}) {
+  const cleanAwb = awbCode ? String(awbCode).trim() : '';
+  const cleanShip = shipmentId ? String(shipmentId).trim() : '';
+  const cleanOrd = shippingOrderId ? String(shippingOrderId).trim() : '';
+  if (!cleanAwb && !cleanShip && !cleanOrd) return null;
+
+  if (isConnected()) {
+    const res = await query(
+      `SELECT * FROM orders
+       WHERE ($1::text <> '' AND awb_code = $1)
+          OR ($2::text <> '' AND shipping_shipment_id = $2)
+          OR ($3::text <> '' AND shipping_order_id = $3)
+       ORDER BY created_at DESC LIMIT 1`,
+      [cleanAwb, cleanShip, cleanOrd]
+    );
+    return res.rows.length > 0 ? mapOrderRow(res.rows[0]) : null;
+  }
+  return (
+    store.orders.find(
+      (o) =>
+        (cleanAwb && o.awbCode === cleanAwb) ||
+        (cleanShip && String(o.shippingShipmentId || '') === cleanShip) ||
+        (cleanOrd && String(o.shippingOrderId || '') === cleanOrd)
+    ) || null
+  );
+}
+
 export async function createOrder(o) {
   if (isConnected()) {
     await query(
@@ -722,6 +758,15 @@ export async function createOrder(o) {
     refundStatus: null,
     refundedAmount: 0,
     paymentMeta: {},
+    shippingProvider: null,
+    shippingOrderId: null,
+    shippingShipmentId: null,
+    awbCode: null,
+    courierName: null,
+    shippingStatus: null,
+    shippingLabelUrl: null,
+    estimatedDelivery: null,
+    trackingEvents: [],
     ...o
   };
   store.orders.unshift(normalized);
@@ -748,6 +793,15 @@ export async function updateOrder(id, fields) {
     const refundStatus = fields.refundStatus !== undefined ? fields.refundStatus : current.refundStatus;
     const refundedAmount = fields.refundedAmount !== undefined ? fields.refundedAmount : (current.refundedAmount || 0);
     const paymentMeta = fields.paymentMeta !== undefined ? fields.paymentMeta : (current.paymentMeta || {});
+    const shippingProvider = fields.shippingProvider !== undefined ? fields.shippingProvider : current.shippingProvider;
+    const shippingOrderId = fields.shippingOrderId !== undefined ? fields.shippingOrderId : current.shippingOrderId;
+    const shippingShipmentId = fields.shippingShipmentId !== undefined ? fields.shippingShipmentId : current.shippingShipmentId;
+    const awbCode = fields.awbCode !== undefined ? fields.awbCode : current.awbCode;
+    const courierName = fields.courierName !== undefined ? fields.courierName : current.courierName;
+    const shippingStatus = fields.shippingStatus !== undefined ? fields.shippingStatus : current.shippingStatus;
+    const shippingLabelUrl = fields.shippingLabelUrl !== undefined ? fields.shippingLabelUrl : current.shippingLabelUrl;
+    const estimatedDelivery = fields.estimatedDelivery !== undefined ? fields.estimatedDelivery : current.estimatedDelivery;
+    const trackingEvents = fields.trackingEvents !== undefined ? fields.trackingEvents : (current.trackingEvents || []);
 
     await query(
       `UPDATE orders SET
@@ -756,8 +810,12 @@ export async function updateOrder(id, fields) {
         razorpay_order_id = $8, razorpay_payment_id = $9, razorpay_signature = $10,
         payment_gateway_status = $11, payment_failure_reason = $12,
         refund_id = $13, refund_status = $14, refunded_amount = $15,
-        payment_meta = $16, updated_at = CURRENT_TIMESTAMP
-      WHERE id = $17`,
+        payment_meta = $16,
+        shipping_provider = $17, shipping_order_id = $18, shipping_shipment_id = $19,
+        awb_code = $20, courier_name = $21, shipping_status = $22,
+        shipping_label_url = $23, estimated_delivery = $24, tracking_events = $25::jsonb,
+        updated_at = CURRENT_TIMESTAMP
+      WHERE id = $26`,
       [
         status,
         paymentStatus,
@@ -775,6 +833,15 @@ export async function updateOrder(id, fields) {
         refundStatus || null,
         Number(refundedAmount || 0),
         JSON.stringify(paymentMeta || {}),
+        shippingProvider || null,
+        shippingOrderId || null,
+        shippingShipmentId || null,
+        awbCode || null,
+        courierName || null,
+        shippingStatus || null,
+        shippingLabelUrl || null,
+        estimatedDelivery || null,
+        JSON.stringify(Array.isArray(trackingEvents) ? trackingEvents : []),
         current.id
       ]
     );
@@ -801,7 +868,16 @@ export async function updateOrder(id, fields) {
     'refundId',
     'refundStatus',
     'refundedAmount',
-    'paymentMeta'
+    'paymentMeta',
+    'shippingProvider',
+    'shippingOrderId',
+    'shippingShipmentId',
+    'awbCode',
+    'courierName',
+    'shippingStatus',
+    'shippingLabelUrl',
+    'estimatedDelivery',
+    'trackingEvents'
   ];
   for (const key of copyKeys) {
     if (fields[key] !== undefined) {
